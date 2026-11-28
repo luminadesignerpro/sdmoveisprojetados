@@ -5880,6 +5880,7 @@
 
     function iniciarPortalCliente(sessao) {
       clienteSessao = sessao;
+      window._sdNomeLogadoPortal = (sessao && sessao.nome) ? sessao.nome : '';
       sessao.isFuncionario = true; // No portal do colaborador, é sempre funcionário
       const vLog = document.getElementById('view-login');
       const vPort = document.getElementById('view-portal');
@@ -16266,7 +16267,7 @@ function abrirModalRegistrarBatidaPonto() {
   if (inputData) inputData.value = a + '-' + m + '-' + d;
 
   // 2. Popular funcionários e clientes (e pré-selecionar o colaborador logado)
-  var _nomeLogadoRbp = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? clienteSessao.nome : 'Samuel David';
+  var _nomeLogadoRbp = (window._sdNomeLogadoPortal && window._sdNomeLogadoPortal.trim()) ? window._sdNomeLogadoPortal.trim() : 'Samuel David';
   popularFuncionariosModalPonto(_nomeLogadoRbp);
   var _selFuncRbp = document.getElementById('rbp-funcionario');
   if (_selFuncRbp && _nomeLogadoRbp) _selFuncRbp.value = _nomeLogadoRbp;
