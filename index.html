@@ -2022,7 +2022,6 @@
     <button id="tab-empresa" class="tab" data-tab="empresa" onclick="solicitarAcessoDadosEmpresa()"><span>🏢</span><span>Dados Empresa</span></button>
     <button id="tab-clientes" class="tab" data-tab="clientes" onclick="goTab('clientes')"><span>👤</span><span>Clientes</span></button>
     <button id="tab-ponto" class="tab" data-tab="ponto" onclick="goTab('ponto')" title="Ponto do Funcionário"><span>👷</span><span>Ponto do Funcionário</span></button>
-    <button type="button" id="tab-bater-ponto" class="tab" onclick="abrirModalRegistrarBatidaPonto()" title="Registrar Batida de Ponto"><span>🕒</span><span>Bater Ponto</span></button>
     <button id="tab-camera" class="tab" data-tab="camera" onclick="abrirOpcoesCamera(event)"><span>📷</span><span>Câmera</span></button>
     <button id="tab-contratos" class="tab" data-tab="contratos" onclick="goTab('contratos')"><span>📄</span><span>Contratos</span></button>
     <button id="tab-usuarios" class="tab" data-tab="usuarios" onclick="goTab('usuarios')"><span>👥</span><span>Usuários</span></button>
@@ -32724,12 +32723,6 @@ function restaurarOrdemAbasSalva() {
       else saved.push('tab-ponto');
     }
 
-    // Garantir que tab-bater-ponto esteja na lista se ainda não foi salvo
-    if (!saved.includes('tab-bater-ponto')) {
-      const idxPonto = saved.indexOf('tab-ponto');
-      if (idxPonto !== -1) saved.splice(idxPonto + 1, 0, 'tab-bater-ponto');
-      else saved.push('tab-bater-ponto');
-    }
 
     // Garantir que tab-msg-funcionarios esteja na lista se ainda não foi salvo
     if (!saved.includes('tab-msg-funcionarios')) {
@@ -32770,7 +32763,6 @@ const ABAS_PADRAO_INFO = {
   'tab-empresa': { icone: '🏢', nome: 'Dados Empresa' },
   'tab-clientes': { icone: '👤', nome: 'Clientes' },
   'tab-ponto': { icone: '👷', nome: 'Ponto do Funcionário' },
-  'tab-bater-ponto': { icone: '🕒', nome: 'Bater Ponto' },
   'tab-camera': { icone: '📷', nome: 'Câmera' },
   'tab-contratos': { icone: '📄', nome: 'Contratos' },
   'tab-usuarios': { icone: '👥', nome: 'Usuários' },
@@ -33010,7 +33002,7 @@ function restaurarOrdemAbasPadrao() {
     'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
     'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
-    'tab-bater-ponto', 'btn-central-mensagens', 'tab-msg-funcionarios'
+    'btn-central-mensagens', 'tab-msg-funcionarios'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
