@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.75 (Aba SD Veículos, controle de frota, licenciamento, abastecimento, KM e foto do comprovante)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.75';
+// Service Worker PWA – SD Móveis Projetados v9.5.76 (Aba SD Veículos, controle de frota, licenciamento, abastecimento, KM e foto do comprovante)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.76';
 const ASSETS = [
   '/',
   '/index.html',
