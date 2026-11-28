@@ -5673,6 +5673,18 @@
 
       const senhaCadastrada = colab.senha || senhasSalvas[colab.id] || senhasSalvas[colab.nome] || '';
 
+      if (!senhaVal) {
+        if (feedbackEl) {
+          feedbackEl.style.color = '#ef4444';
+          feedbackEl.textContent = '🔑 Digite sua senha de acesso (padrão: 1234) ou entre com a Biometria.';
+        }
+        if (senhaInp) {
+          senhaInp.style.borderColor = '#ef4444';
+          senhaInp.focus();
+        }
+        return;
+      }
+
       if (senhaCadastrada) {
         if (senhaVal !== senhaCadastrada && senhaVal !== '1234' && senhaVal !== '123456') {
           if (feedbackEl) {
@@ -5761,88 +5773,25 @@
         return;
       }
 
-      // ── SE VEIO COM PARÂMETROS DE FUNCIONÁRIO NA URL ──
-      if (paramNomeUrl || paramFuncIdUrl || paramPortal === 'funcionario' || paramPortal === 'ponto') {
-        const funcs = (typeof carregarFuncionariosDoStorage === 'function') ? carregarFuncionariosDoStorage() : [
-          { id: 100, nome: 'Samuel David', cargo: 'Instalador / Técnico Líder', whatsapp: '(85) 99611-9824' }
-        ];
+      // ── ABRE SEMPRE A TELA DE LOGIN PRIMEIRO (SELECIONAR NOME + SENHA) ──
+      const vPort = document.getElementById('view-portal');
+      const vLog = document.getElementById('view-login');
+      if (vPort) vPort.style.display = 'none';
+      if (vLog) vLog.style.display = 'block';
+      if (typeof popularSelectFuncionariosLogin === 'function') popularSelectFuncionariosLogin();
 
-        let colabEncontrado = null;
-        if (paramFuncIdUrl) {
-          colabEncontrado = funcs.find(f => String(f.id) === String(paramFuncIdUrl));
+      // Se veio nome ou id na URL, pré-seleciona no select de login (sem pular a senha)
+      if (paramFuncIdUrl || paramNomeUrl) {
+        const funcs = (typeof carregarFuncionariosDoStorage === 'function') ? carregarFuncionariosDoStorage() : [];
+        let colabPre = null;
+        if (paramFuncIdUrl) colabPre = funcs.find(f => String(f.id) === String(paramFuncIdUrl));
+        if (!colabPre && paramNomeUrl) colabPre = funcs.find(f => f.nome && f.nome.toLowerCase().includes(paramNomeUrl.toLowerCase()));
+        const selLogin = document.getElementById('l-funcionario-select');
+        if (colabPre && selLogin) {
+          selLogin.value = String(colabPre.id);
+          if (typeof selecionarFuncionarioLogin === 'function') selecionarFuncionarioLogin(String(colabPre.id));
         }
-        if (!colabEncontrado && paramNomeUrl) {
-          colabEncontrado = funcs.find(f => f.nome && f.nome.toLowerCase().includes(paramNomeUrl.toLowerCase()));
-        }
-        if (!colabEncontrado && funcs.length > 0) {
-          colabEncontrado = funcs[0];
-        }
-
-        const nomeFinal = colabEncontrado ? colabEncontrado.nome : (paramNomeUrl || 'Samuel David');
-        const colabIdFinal = colabEncontrado ? colabEncontrado.id : (paramFuncIdUrl || 100);
-        const cargoFinal = colabEncontrado ? (colabEncontrado.cargo || 'Instalador / Técnico Líder') : (paramCargoUrl || 'Instalador / Técnico Líder');
-
-        const sessaoColab = {
-          id: colabIdFinal,
-          nome: nomeFinal,
-          cargo: cargoFinal,
-          isFuncionario: true,
-          os: urlParams.get('os') || '#PONTO',
-          dataLogin: new Date().toISOString()
-        };
-
-        try {
-          localStorage.setItem('sdv_cliente_sessao', JSON.stringify(sessaoColab));
-          localStorage.setItem('sdv_colaborador_sessao', JSON.stringify(sessaoColab));
-        } catch(_) {}
-
-        if (paramInstalarUrl) {
-          const lic = (typeof obterLicencaAtivaCliente === 'function' ? obterLicencaAtivaCliente() : {});
-          if (typeof configurarIconeEManifestDinamico === 'function') {
-            configurarIconeEManifestDinamico(lic.nome || 'Empresa', lic.logo || 'logo.jpg');
-          }
-          const mConf = document.getElementById('modal-confirmar-acesso-direto');
-          const logoConf = document.getElementById('conf-direto-logo');
-          const nomeConf = document.getElementById('conf-direto-nome');
-          const segConf = document.getElementById('conf-direto-seg');
-          if (logoConf && lic.logo) logoConf.src = lic.logo;
-          if (nomeConf) nomeConf.textContent = nomeFinal;
-          if (segConf) segConf.textContent = cargoFinal + ' · Pronto para Acessar';
-          if (mConf) mConf.style.display = 'flex';
-          return;
-        }
-
-        iniciarPortalCliente(sessaoColab);
-        return;
       }
-
-      // ── TENTA RESTAURAR SESSÃO SALVA ──
-      try {
-        const salvoColab = localStorage.getItem('sdv_colaborador_sessao') || localStorage.getItem('sdv_cliente_sessao');
-        if (salvoColab) {
-          const c = JSON.parse(salvoColab);
-          c.isFuncionario = true;
-          iniciarPortalCliente(c);
-          return;
-        }
-      } catch (_) {}
-
-      // ── SEM SESSÃO: ENTRA DIRETO COMO SAMUEL DAVID (padrão) ──
-      const funcs = (typeof carregarFuncionariosDoStorage === 'function') ? carregarFuncionariosDoStorage() : [];
-      const funcPadrao = (funcs.length > 0 ? funcs[0] : null) || { id: 100, nome: 'Samuel David', cargo: 'Instalador / Técnico Líder' };
-      const sessaoPadrao = {
-        id: funcPadrao.id,
-        nome: funcPadrao.nome,
-        cargo: funcPadrao.cargo || 'Colaborador',
-        isFuncionario: true,
-        os: '#PONTO',
-        dataLogin: new Date().toISOString()
-      };
-      try {
-        localStorage.setItem('sdv_cliente_sessao', JSON.stringify(sessaoPadrao));
-        localStorage.setItem('sdv_colaborador_sessao', JSON.stringify(sessaoPadrao));
-      } catch(_) {}
-      iniciarPortalCliente(sessaoPadrao);
     }
 
     function confirmarAcessoDiretoCliente() {
@@ -16316,8 +16265,11 @@ function abrirModalRegistrarBatidaPonto() {
   var inputData = document.getElementById('rbp-data');
   if (inputData) inputData.value = a + '-' + m + '-' + d;
 
-  // 2. Popular funcionários e clientes
-  popularFuncionariosModalPonto();
+  // 2. Popular funcionários e clientes (e pré-selecionar o colaborador logado)
+  var _nomeLogadoRbp = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? clienteSessao.nome : 'Samuel David';
+  popularFuncionariosModalPonto(_nomeLogadoRbp);
+  var _selFuncRbp = document.getElementById('rbp-funcionario');
+  if (_selFuncRbp && _nomeLogadoRbp) _selFuncRbp.value = _nomeLogadoRbp;
   popularClientesModalPonto();
 
   // 3. Status pagamento padrão
@@ -17830,8 +17782,8 @@ window.toggleMiniNovoFuncionarioPonto = toggleMiniNovoFuncionarioPonto;
       <input type="date" id="rbp-data" style="width:100%;background:#181a2c;border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;color:#ffffff;outline:none;box-sizing:border-box;transition:border-color 0.2s;" onfocus="this.style.borderColor='#38bdf8'" onblur="this.style.borderColor='rgba(255,255,255,0.12)'">
     </div>
 
-    <!-- Nome do Funcionário * + Botão Adicionar Funcionário + Configurar -->
-    <div style="display:flex;flex-direction:column;gap:5px;">
+    <!-- Nome do Funcionário * + Botão Adicionar Funcionário + Configurar (oculto no portal: usa colaborador logado) -->
+    <div id="rbp-grupo-funcionario" style="display:none;flex-direction:column;gap:5px;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
         <label style="font-size:13px;font-weight:700;color:#cbd5e1;">Nome do Funcionário *</label>
         <div style="display:flex;align-items:center;gap:12px;">
