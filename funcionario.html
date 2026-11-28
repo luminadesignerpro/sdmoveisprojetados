@@ -8441,10 +8441,21 @@ function mudarAba(tab) {
     function carregarFuncionariosDoStorage() {
       let arr = [];
       try {
-        const raw = localStorage.getItem('sdv_funcionarios');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) arr = parsed;
+        // Tenta ler a chave com sufixo de empresa (como index.html salva)
+        const empId = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
+        const chaveEmpresa = 'sdv_funcionarios_' + empId;
+        const rawEmpresa = localStorage.getItem(chaveEmpresa);
+        if (rawEmpresa) {
+          const parsedEmpresa = JSON.parse(rawEmpresa);
+          if (Array.isArray(parsedEmpresa) && parsedEmpresa.length > 0) arr = parsedEmpresa;
+        }
+        // Fallback: tenta a chave sem sufixo
+        if (arr.length === 0) {
+          const raw = localStorage.getItem('sdv_funcionarios');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) arr = parsed;
+          }
         }
       } catch(_) {}
 
