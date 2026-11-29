@@ -916,8 +916,27 @@ module.exports = async (req, res) => {
   }
   try {
     // ── SUPORTE A PDF COMPLETO COM REGISTRO FOTOGRÁFICO DO PROJETO ──
+    const catboxId = (req.query && req.query.c) ? String(req.query.c).trim().replace(/[^a-zA-Z0-9._-]/g, '') : '';
     const fileId = (req.query && req.query.p) ? String(req.query.p).trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
     const numBuscPre = String((req.query && (req.query.num || req.query.os)) || '').replace(/\D/g, '');
+
+    // 0. Se veio c=<catboxFile> direto (armazenamento permanente com fotos)
+    if (catboxId && /^[a-zA-Z0-9_-]+\.pdf$/i.test(catboxId)) {
+      try {
+        const ctrlCat = new AbortController();
+        const toCat = setTimeout(() => ctrlCat.abort(), 7000);
+        const respCat = await fetch(`https://files.catbox.moe/${catboxId}`, { signal: ctrlCat.signal });
+        clearTimeout(toCat);
+        if (respCat.ok) {
+          const pdfBytes = Buffer.from(await respCat.arrayBuffer());
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', `inline; filename="Orcamento-${numBuscPre || '0001'}.pdf"`);
+          return res.status(200).send(pdfBytes);
+        }
+      } catch (errCat) {
+        console.warn('Erro ao carregar PDF do Catbox:', errCat);
+      }
+    }
 
     // A. Se veio p=<fileId> direto
     if (fileId) {
