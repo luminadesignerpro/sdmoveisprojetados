@@ -3517,7 +3517,10 @@
       <div id="cli-msg"></div>
     </div>
     <div class="card">
-      <div class="card-title">📋 Clientes salvos <span class="num-badge" id="cli-count">0</span></div>
+      <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span>📋 Clientes salvos <span class="num-badge" id="cli-count">0</span></span>
+        <button type="button" id="btn-cli-ordem" onclick="toggleOrdemCli()" style="padding:5px 13px;border-radius:8px;border:1.5px solid var(--gold);background:rgba(234,179,8,0.12);color:var(--gold-light);font-size:12px;font-weight:700;cursor:pointer;">🔤 A→Z</button>
+      </div>
       <div id="cli-lista"><div class="empty">Nenhum cliente cadastrado.</div></div>
     </div>
   </div>
@@ -15461,7 +15464,7 @@ function normalizarDadosParaPdf(orig) {
     desconto: d.valDesconto || d.desconto || (orig && (orig.valDesconto || orig.desconto)) || '0,00',
     taxaDesconto: d.taxaDesconto || (orig && orig.taxaDesconto) || '0,00',
     tipoDesconto: d.tipoDesconto || (orig && orig.tipoDesconto) || 'reais',
-    fotos: d.fotos || [],
+    fotos: (Array.isArray(orig.fotos) && orig.fotos.length ? orig.fotos : null) || d.fotos || [],
     status: d.status || '',
     assinatura_base64: d.assinatura_base64 || '',
     assinatura_digital: d.assinatura_digital || null,
@@ -15842,8 +15845,45 @@ async function visualizarPdfOrcamentoAtual() {
     return;
   }
 
+  // ── Garantir fotos do IndexedDB + localStorage + memória ──
+  try {
+    // 1. Prioridade: IndexedDB (armazenamento principal de fotos grandes)
+    if (typeof obterBancoMidias === 'function') {
+      const db = await obterBancoMidias();
+      if (db) {
+        await new Promise(resolve => {
+          try {
+            const tx = db.transaction(['fotos_orcamento'], 'readonly');
+            const req = tx.objectStore('fotos_orcamento').getAll();
+            req.onsuccess = function(e) {
+              const idbFotos = e.target.result || [];
+              if (idbFotos.length > 0) {
+                const atual = window._fotosOrcamentoMemoria || [];
+                const merged = [...idbFotos];
+                atual.forEach(f => { if (!merged.some(x => x.id === f.id)) merged.push(f); });
+                window._fotosOrcamentoMemoria = merged;
+              }
+              resolve();
+            };
+            req.onerror = () => resolve();
+          } catch(_) { resolve(); }
+        });
+      }
+    }
+  } catch(_) {}
+
+  // 2. Fallback: localStorage e memória
   if (!o.fotos || !o.fotos.length) {
-    o.fotos = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : [];
+    // Tenta memória RAM primeiro
+    if (window._fotosOrcamentoMemoria && window._fotosOrcamentoMemoria.length > 0) {
+      o.fotos = [...window._fotosOrcamentoMemoria];
+    } else {
+      o.fotos = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : [];
+    }
+  } else {
+    // Mesmo se já tem fotos, mescla com o que está na memória/IDB (pode ter mais)
+    const extraFotos = window._fotosOrcamentoMemoria || [];
+    if (extraFotos.length > o.fotos.length) o.fotos = [...extraFotos];
   }
   if (Array.isArray(o.fotos) && typeof desduplicarListaFotos === 'function') {
     o.fotos = desduplicarListaFotos(o.fotos);
@@ -20030,6 +20070,16 @@ function selecionarModoBuscaHist(modo) {
   renderHistFiltrado();
 }
 
+let _cliOrdemAlfabetica = false;
+function toggleOrdemCli() {
+  _cliOrdemAlfabetica = !_cliOrdemAlfabetica;
+  const btn = document.getElementById('btn-cli-ordem');
+  if (btn) {
+    btn.textContent = _cliOrdemAlfabetica ? '🕐 Recente' : '🔤 A→Z';
+    btn.style.background = _cliOrdemAlfabetica ? 'rgba(234,179,8,0.3)' : 'rgba(234,179,8,0.12)';
+  }
+  renderCli();
+}
 function renderCli(container='cli-lista', modoModal=false) {
   const el = document.getElementById(container);
   if (!el) return;
@@ -20037,7 +20087,15 @@ function renderCli(container='cli-lista', modoModal=false) {
   const badge = document.getElementById('cli-count');
   if (badge && !modoModal) badge.textContent = clientes.length;
   if (!clientes.length) { el.innerHTML = '<div class="empty">Nenhum cliente cadastrado.</div>'; return; }
-  el.innerHTML = clientes.slice().reverse().map(c => {
+  el.innerHTML = (function() {
+    let lista = clientes.slice();
+    if (_cliOrdemAlfabetica) {
+      lista.sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
+    } else {
+      lista.reverse();
+    }
+    return lista;
+  })().map(c => {
     const telLimpo = String(c.whatsapp||'').replace(/\D/g,'');
     const senhaExibir = c.senha ? c.senha : (telLimpo.length>=4 ? telLimpo.slice(-4) : '****');
     const numUnico = c.numero_unico || String(c.id).slice(-3);
@@ -25810,10 +25868,30 @@ async function enviarOuBaixarPdfOrcamento(orcObj = null) {
       endCompleto = endCompleto ? `${endCompleto}, Nº ${o.num}` : `Nº ${o.num}`;
     }
 
-    // Coletar fotos do orçamento para incluir no PDF
-    const fotosParaPdf = (typeof obterFotosOrcamentoParaPdf === 'function')
-      ? obterFotosOrcamentoParaPdf(o.numero)
-      : (o.fotos || []);
+    // Coletar fotos do orçamento para incluir no PDF (prioriza IndexedDB via _fotosOrcamentoMemoria)
+    // Garantir que o IndexedDB foi lido e _fotosOrcamentoMemoria está populado
+    try {
+      if (typeof obterBancoMidias === 'function' && (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length)) {
+        const dbF = await obterBancoMidias();
+        if (dbF) {
+          await new Promise(resolve => {
+            try {
+              const txF = dbF.transaction(['fotos_orcamento'], 'readonly');
+              const reqF = txF.objectStore('fotos_orcamento').getAll();
+              reqF.onsuccess = function(e) {
+                const idbF = e.target.result || [];
+                if (idbF.length > 0) window._fotosOrcamentoMemoria = idbF;
+                resolve();
+              };
+              reqF.onerror = () => resolve();
+            } catch(_) { resolve(); }
+          });
+        }
+      }
+    } catch(_) {}
+    const fotosParaPdf = (window._fotosOrcamentoMemoria && window._fotosOrcamentoMemoria.length)
+      ? (typeof desduplicarListaFotos === 'function' ? desduplicarListaFotos(window._fotosOrcamentoMemoria) : window._fotosOrcamentoMemoria)
+      : ((typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []));
 
     const dadosPdf = {
       numero: o.numero,
