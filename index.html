@@ -15845,45 +15845,32 @@ async function visualizarPdfOrcamentoAtual() {
     return;
   }
 
-  // ── Garantir fotos do IndexedDB + localStorage + memória ──
-  try {
-    // 1. Prioridade: IndexedDB (armazenamento principal de fotos grandes)
-    if (typeof obterBancoMidias === 'function') {
-      const db = await obterBancoMidias();
-      if (db) {
-        await new Promise(resolve => {
-          try {
-            const tx = db.transaction(['fotos_orcamento'], 'readonly');
-            const req = tx.objectStore('fotos_orcamento').getAll();
-            req.onsuccess = function(e) {
-              const idbFotos = e.target.result || [];
-              if (idbFotos.length > 0) {
-                const atual = window._fotosOrcamentoMemoria || [];
-                const merged = [...idbFotos];
-                atual.forEach(f => { if (!merged.some(x => x.id === f.id)) merged.push(f); });
-                window._fotosOrcamentoMemoria = merged;
-              }
-              resolve();
-            };
-            req.onerror = () => resolve();
-          } catch(_) { resolve(); }
-        });
-      }
-    }
-  } catch(_) {}
-
-  // 2. Fallback: localStorage e memória
+  // ── Garantir fotos da O.S. atual (memória/localStorage/histórico, com fallback IndexedDB filtrado por osNum) ──
+  o.fotos = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []);
   if (!o.fotos || !o.fotos.length) {
-    // Tenta memória RAM primeiro
-    if (window._fotosOrcamentoMemoria && window._fotosOrcamentoMemoria.length > 0) {
-      o.fotos = [...window._fotosOrcamentoMemoria];
-    } else {
-      o.fotos = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : [];
-    }
-  } else {
-    // Mesmo se já tem fotos, mescla com o que está na memória/IDB (pode ter mais)
-    const extraFotos = window._fotosOrcamentoMemoria || [];
-    if (extraFotos.length > o.fotos.length) o.fotos = [...extraFotos];
+    try {
+      const numLimpoVis = String(o.numero || '').replace(/\D/g, '');
+      if (numLimpoVis && typeof obterBancoMidias === 'function') {
+        const db = await obterBancoMidias();
+        if (db) {
+          await new Promise(resolve => {
+            try {
+              const tx = db.transaction(['fotos_orcamento'], 'readonly');
+              const req = tx.objectStore('fotos_orcamento').getAll();
+              req.onsuccess = function(e) {
+                const idbFotos = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoVis);
+                if (idbFotos.length > 0) {
+                  o.fotos = idbFotos;
+                  window._fotosOrcamentoMemoria = [...idbFotos];
+                }
+                resolve();
+              };
+              req.onerror = () => resolve();
+            } catch(_) { resolve(); }
+          });
+        }
+      }
+    } catch(_) {}
   }
   if (Array.isArray(o.fotos) && typeof desduplicarListaFotos === 'function') {
     o.fotos = desduplicarListaFotos(o.fotos);
@@ -23803,25 +23790,6 @@ async function enviarOrcamentoParaAssinaturaDigital() {
 
   try {
     // 0. 📸 Garante captura IMEDIATA das fotos da O.S. antes de qualquer mutação de número ou histórico
-    try {
-      if (typeof obterBancoMidias === 'function' && (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length)) {
-        const dbAssin = await obterBancoMidias();
-        if (dbAssin) {
-          await new Promise(resolve => {
-            try {
-              const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
-              const reqA = txA.objectStore('fotos_orcamento').getAll();
-              reqA.onsuccess = function(e) {
-                const idbA = e.target.result || [];
-                if (idbA.length > 0) window._fotosOrcamentoMemoria = idbA;
-                resolve();
-              };
-              reqA.onerror = () => resolve();
-            } catch(_) { resolve(); }
-          });
-        }
-      }
-    } catch(_) {}
     let fotosAtuaisOs = (Array.isArray(d.fotos) && d.fotos.length > 0) ? [...d.fotos] : [];
     if (!fotosAtuaisOs.length && window._fotosOrcamentoMemoria && Array.isArray(window._fotosOrcamentoMemoria) && window._fotosOrcamentoMemoria.length > 0) {
       fotosAtuaisOs = [...window._fotosOrcamentoMemoria];
@@ -23829,6 +23797,28 @@ async function enviarOrcamentoParaAssinaturaDigital() {
     if (!fotosAtuaisOs.length && typeof obterFotosOrcamentoParaPdf === 'function') {
       const fTemp = obterFotosOrcamentoParaPdf(d.numero);
       if (Array.isArray(fTemp) && fTemp.length > 0) fotosAtuaisOs = [...fTemp];
+    }
+    if (!fotosAtuaisOs.length) {
+      try {
+        const numLimpoIdb = String(d.numero || '').replace(/\D/g, '');
+        if (numLimpoIdb && typeof obterBancoMidias === 'function') {
+          const dbAssin = await obterBancoMidias();
+          if (dbAssin) {
+            await new Promise(resolve => {
+              try {
+                const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
+                const reqA = txA.objectStore('fotos_orcamento').getAll();
+                reqA.onsuccess = function(e) {
+                  const idbA = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoIdb);
+                  if (idbA.length > 0) fotosAtuaisOs = idbA;
+                  resolve();
+                };
+                reqA.onerror = () => resolve();
+              } catch(_) { resolve(); }
+            });
+          }
+        }
+      } catch(_) {}
     }
     if (!fotosAtuaisOs.length) {
       try {
@@ -24199,6 +24189,8 @@ async function enviarOrcamentoParaAssinaturaDigital() {
         ...d,
         fotos: fotosParaSalvar
       };
+      const dadosSemFotosDup = { ...dadosCompletosOs };
+      delete dadosSemFotosDup.fotos;
       const textoComDadosEmbutidos = textoContrato + "\n<!-- SDM_DADOS_OS_JSON:" + JSON.stringify(dadosCompletosOs) + "-->";
 
       const res = await fetch("/api/criar-contrato", {
@@ -24210,7 +24202,7 @@ async function enviarOrcamentoParaAssinaturaDigital() {
           cliente_tel: d.tel || "",
           empresa: lic.id || "sdmoveis",
           texto: textoComDadosEmbutidos,
-          dados: dadosCompletosOs
+          dados: dadosSemFotosDup
         })
       });
       const resData = await res.json().catch(() => ({}));
@@ -25884,30 +25876,33 @@ async function enviarOuBaixarPdfOrcamento(orcObj = null) {
       endCompleto = endCompleto ? `${endCompleto}, Nº ${o.num}` : `Nº ${o.num}`;
     }
 
-    // Coletar fotos do orçamento para incluir no PDF (prioriza IndexedDB via _fotosOrcamentoMemoria)
-    // Garantir que o IndexedDB foi lido e _fotosOrcamentoMemoria está populado
-    try {
-      if (typeof obterBancoMidias === 'function' && (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length)) {
-        const dbF = await obterBancoMidias();
-        if (dbF) {
-          await new Promise(resolve => {
-            try {
-              const txF = dbF.transaction(['fotos_orcamento'], 'readonly');
-              const reqF = txF.objectStore('fotos_orcamento').getAll();
-              reqF.onsuccess = function(e) {
-                const idbF = e.target.result || [];
-                if (idbF.length > 0) window._fotosOrcamentoMemoria = idbF;
-                resolve();
-              };
-              reqF.onerror = () => resolve();
-            } catch(_) { resolve(); }
-          });
+    // Coletar fotos da O.S. atual para incluir no PDF (sem misturar fotos de outras O.S. do IndexedDB)
+    let fotosParaPdf = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []);
+    if (!fotosParaPdf || !fotosParaPdf.length) {
+      try {
+        const numLimpoEnv = String(o.numero || '').replace(/\D/g, '');
+        if (numLimpoEnv && typeof obterBancoMidias === 'function') {
+          const dbF = await obterBancoMidias();
+          if (dbF) {
+            await new Promise(resolve => {
+              try {
+                const txF = dbF.transaction(['fotos_orcamento'], 'readonly');
+                const reqF = txF.objectStore('fotos_orcamento').getAll();
+                reqF.onsuccess = function(e) {
+                  const idbF = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoEnv);
+                  if (idbF.length > 0) {
+                    fotosParaPdf = idbF;
+                    window._fotosOrcamentoMemoria = [...idbF];
+                  }
+                  resolve();
+                };
+                reqF.onerror = () => resolve();
+              } catch(_) { resolve(); }
+            });
+          }
         }
-      }
-    } catch(_) {}
-    const fotosParaPdf = (window._fotosOrcamentoMemoria && window._fotosOrcamentoMemoria.length)
-      ? (typeof desduplicarListaFotos === 'function' ? desduplicarListaFotos(window._fotosOrcamentoMemoria) : window._fotosOrcamentoMemoria)
-      : ((typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []));
+      } catch(_) {}
+    }
 
     const dadosPdf = {
       numero: o.numero,
@@ -30061,6 +30056,7 @@ function aoAnexarArquivoOrcamento(event, tipo) {
 
         const novaCaptura = {
           id: 'foto_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+          osNum: String(osNum || '').replace(/\D/g, ''),
           dataUrl: dataUrl,
           data: new Date().toISOString(),
           zoom: 1.0,
