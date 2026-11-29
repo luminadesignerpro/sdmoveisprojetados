@@ -1181,15 +1181,26 @@ module.exports = async (req, res) => {
       try {
         const { getClient } = require('./_supabase');
         const supabase = getClient();
-        if (supabase && numBusc) {
-          const numHash = '#' + numBusc.padStart(4, '0');
-          const { data: records } = await supabase
-            .from('contratos')
-            .select('*')
-            .or(`numero_os.eq.${numHash},numero_os.eq.${numBusc},numero_os.ilike.%${numBusc}%`)
-            .order('id', { ascending: false })
-            .limit(1);
-          const data = (records && records[0]) || null;
+        if (supabase && (numBusc || (req.query && req.query.id))) {
+          let data = null;
+          if (req.query && req.query.id) {
+            const { data: recById } = await supabase
+              .from('contratos')
+              .select('*')
+              .eq('id', req.query.id)
+              .limit(1);
+            if (recById && recById[0]) data = recById[0];
+          }
+          if (!data && numBusc) {
+            const numHash = '#' + numBusc.padStart(4, '0');
+            const { data: records } = await supabase
+              .from('contratos')
+              .select('*')
+              .or(`numero_os.eq.${numHash},numero_os.eq.${numBusc},numero_os.ilike.%${numBusc}%`)
+              .order('id', { ascending: false })
+              .limit(1);
+            data = (records && records[0]) || null;
+          }
           if (data) {
             let dbDados = null;
             if (data.dados && typeof data.dados === 'object' && Object.keys(data.dados).length) {
