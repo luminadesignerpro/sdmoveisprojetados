@@ -2074,9 +2074,6 @@
           <span id="dados-cli-nome-preview" style="font-size:12px;color:#94a3b8;font-weight:600;"></span>
         </span>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" onclick="event.stopPropagation();salvarClienteDoOrcamento()" class="btn btn-sm" style="font-size:11px;padding:4px 10px;background:rgba(16,185,129,0.18);border:1px solid #10b981;color:#34d399;font-weight:800;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
-            💾 Salvar
-          </button>
           <span id="dados-cli-toggle-icon" style="font-size:16px;color:#64748b;transition:transform 0.3s;">▼</span>
         </div>
       </div>
@@ -19915,17 +19912,18 @@ function salvarClienteDoOrcamento() {
   const telDigitos = tel.replace(/\D/g, '');
   const senhaPadrao = telDigitos.length >= 4 ? telDigitos.slice(-4) : '1234';
 
-  // Verifica se já existe cliente cadastrado com este nome ou telefone
+  // Verifica se já existe cliente cadastrado com este mesmo nome
   const idx = clientes.findIndex(c => {
-    const cTelDigitos = String(c.whatsapp || '').replace(/\D/g, '');
-    const mesmoTel = telDigitos && cTelDigitos && (telDigitos === cTelDigitos);
     const mesmoNome = c.nome && c.nome.trim().toLowerCase() === nome.toLowerCase();
-    return mesmoTel || mesmoNome;
+    return mesmoNome;
   });
+
+  const numUnicoAuto = (typeof obterProximoNumeroUnicoCliente === 'function') ? obterProximoNumeroUnicoCliente() : '001';
 
   const cliData = {
     nome,
     whatsapp: tel,
+    cpf: cnpj,
     cnpj,
     bairro,
     cidade,
@@ -19937,18 +19935,28 @@ function salvarClienteDoOrcamento() {
   };
 
   if (idx !== -1) {
+    if (!clientes[idx].numero_unico) cliData.numero_unico = numUnicoAuto;
     clientes[idx] = { ...clientes[idx], ...cliData };
     try { showMsg('cli-msg', '✅ Cliente "' + nome + '" atualizado com sucesso!', true); } catch(_) {}
     alert('✅ Cliente "' + nome + '" atualizado com sucesso no cadastro!');
   } else {
     cliData.id = Date.now();
+    cliData.numero_unico = numUnicoAuto;
     clientes.push(cliData);
     try { showMsg('cli-msg', '✅ Cliente "' + nome + '" cadastrado com sucesso!', true); } catch(_) {}
     alert('✅ Cliente "' + nome + '" salvo com sucesso no cadastro!');
   }
 
   save(K.clients, clientes);
+  try {
+    const lic = (typeof obterLicencaAtiva === 'function' && obterLicencaAtiva()) ? obterLicencaAtiva() : { id: 'sdmoveis' };
+    localStorage.setItem('sdv_clientes_' + (lic.id || 'sdmoveis'), JSON.stringify(clientes));
+  } catch (_) {}
   if (typeof renderCli === 'function') renderCli();
+  try {
+    const elNum = document.getElementById('c-numero-unico');
+    if (elNum && typeof obterProximoNumeroUnicoCliente === 'function') elNum.value = obterProximoNumeroUnicoCliente();
+  } catch(_) {}
 }
 
 
