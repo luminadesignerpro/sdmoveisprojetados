@@ -3091,7 +3091,17 @@
       <div class="card-title">➕ Cadastrar / Editar Produto ou Serviço</div>
       <div class="field-row">
         <div class="field"><label>Nome do Produto / Serviço</label><input id="p-nome" placeholder="Ex: Box de Vidro Temperado 8mm" /></div>
-        <div class="field"><label>Categoria</label><input id="p-cat" placeholder="Ex: Box, Espelhos, Janelas..." /></div>
+        <div class="field"><label>Categoria</label><input id="p-cat" list="lista-categorias-prod" placeholder="Ex: MDF Branco, Portas, Ferragens..." />
+          <datalist id="lista-categorias-prod">
+            <option value="MDF Branco">
+            <option value="MDF Madeirado">
+            <option value="MDF Brilhante">
+            <option value="Perfis de Alumínio">
+            <option value="Portas">
+            <option value="Puxadores">
+            <option value="Ferragens">
+          </datalist>
+        </div>
       </div>
       <div class="field-row">
         <div class="field"><label>Valor Padrão m² (R$)</label><input id="p-vm2" type="text" inputmode="decimal" placeholder="0,00" /></div>
@@ -3115,6 +3125,17 @@
           <input id="busca-prod-filtro" placeholder="🔍 Filtrar produtos..." oninput="renderProdutos(this.value)" style="max-width:200px;padding:6px 12px;font-size:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:#08080f;color:var(--text);">
           <button type="button" class="btn btn-danger btn-sm" onclick="excluirTodosProdutos()" title="Excluir todos os produtos do catálogo" style="font-size:11px;padding:6px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">🗑️ Excluir Todos</button>
         </div>
+      </div>
+      <!-- Abas de Categorias do Catálogo -->
+      <div id="prod-cat-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <button type="button" class="prod-cat-tab active" data-cat="todos" onclick="selecionarAbaCategoriaProd('todos', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1.5px solid #c9a84c;background:rgba(201,168,76,0.2);color:#fcd34d;transition:all 0.15s;">Todos</button>
+        <button type="button" class="prod-cat-tab" data-cat="MDF Branco" onclick="selecionarAbaCategoriaProd('MDF Branco', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">MDF Branco</button>
+        <button type="button" class="prod-cat-tab" data-cat="MDF Madeirado" onclick="selecionarAbaCategoriaProd('MDF Madeirado', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">MDF Madeirado</button>
+        <button type="button" class="prod-cat-tab" data-cat="MDF Brilhante" onclick="selecionarAbaCategoriaProd('MDF Brilhante', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">MDF Brilhante</button>
+        <button type="button" class="prod-cat-tab" data-cat="Perfis de Alumínio" onclick="selecionarAbaCategoriaProd('Perfis de Alumínio', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">Perfis de Alumínio</button>
+        <button type="button" class="prod-cat-tab" data-cat="Portas" onclick="selecionarAbaCategoriaProd('Portas', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">Portas</button>
+        <button type="button" class="prod-cat-tab" data-cat="Puxadores" onclick="selecionarAbaCategoriaProd('Puxadores', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">Puxadores</button>
+        <button type="button" class="prod-cat-tab" data-cat="Ferragens" onclick="selecionarAbaCategoriaProd('Ferragens', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;transition:all 0.15s;">Ferragens</button>
       </div>
       <div id="prod-lista"><div class="empty">Nenhum produto cadastrado.</div></div>
     </div>
@@ -19405,22 +19426,83 @@ function aoMudarQtdProdCatalogo(pId, nome, novaQtd) {
   }
 }
 
+window._prodAbaCategoriaAtiva = window._prodAbaCategoriaAtiva || 'todos';
+
+function _normalizarCatProd(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function selecionarAbaCategoriaProd(cat, btn) {
+  window._prodAbaCategoriaAtiva = cat || 'todos';
+  const tabs = document.querySelectorAll('#prod-cat-tabs .prod-cat-tab');
+  tabs.forEach(t => {
+    const ativo = (t === btn) || (!btn && t.getAttribute('data-cat') === window._prodAbaCategoriaAtiva);
+    t.classList.toggle('active', ativo);
+    if (ativo) {
+      t.style.border = '1.5px solid #c9a84c';
+      t.style.background = 'rgba(201,168,76,0.2)';
+      t.style.color = '#fcd34d';
+      t.style.fontWeight = '800';
+    } else {
+      t.style.border = '1px solid rgba(255,255,255,0.14)';
+      t.style.background = 'rgba(255,255,255,0.04)';
+      t.style.color = '#cbd5e1';
+      t.style.fontWeight = '700';
+    }
+  });
+  renderProdutos();
+}
+
+function _produtoPertenceAba(p, aba) {
+  const abaNorm = _normalizarCatProd(aba);
+  if (!abaNorm || abaNorm === 'todos') return true;
+  const catNorm = _normalizarCatProd(p.cat);
+  const nomeNorm = _normalizarCatProd(p.nome);
+  if (catNorm === abaNorm || catNorm.includes(abaNorm) || nomeNorm.includes(abaNorm)) return true;
+  if (abaNorm === 'perfis de aluminio') {
+    return (catNorm.includes('perfil') && catNorm.includes('aluminio')) || (nomeNorm.includes('perfil') && nomeNorm.includes('aluminio'));
+  }
+  if (abaNorm === 'portas') return catNorm.includes('porta') || nomeNorm.includes('porta');
+  if (abaNorm === 'puxadores') return catNorm.includes('puxador') || nomeNorm.includes('puxador');
+  if (abaNorm === 'ferragens') {
+    return catNorm.includes('ferragem') || catNorm.includes('ferragens') || nomeNorm.includes('ferragem') || nomeNorm.includes('ferragens')
+      || nomeNorm.includes('dobradica') || nomeNorm.includes('corredica') || nomeNorm.includes('pistao') || nomeNorm.includes('amortecedor');
+  }
+  return false;
+}
+
 function renderProdutos(filtro = '') {
   const el = document.getElementById('prod-lista');
   const badge = document.getElementById('prod-count');
-  if (badge) badge.textContent = produtos.length;
-  if (!produtos.length) { el.innerHTML = '<div class="empty">Nenhum produto cadastrado no catálogo.</div>'; return; }
+  if (!produtos.length) {
+    if (badge) badge.textContent = 0;
+    el.innerHTML = '<div class="empty">Nenhum produto cadastrado no catálogo.</div>';
+    return;
+  }
 
   let lista = produtos.slice().reverse();
+  const abaAtiva = window._prodAbaCategoriaAtiva || 'todos';
+  if (_normalizarCatProd(abaAtiva) !== 'todos') {
+    lista = lista.filter(p => _produtoPertenceAba(p, abaAtiva));
+  }
+
   const inputFiltro = document.getElementById('busca-prod-filtro');
   const termo = (typeof filtro === 'string' && filtro.trim()) ? filtro.trim().toLowerCase() : (inputFiltro && inputFiltro.value.trim().toLowerCase());
 
   if (termo) {
     lista = lista.filter(p => (p.nome && p.nome.toLowerCase().includes(termo)) || (p.cat && p.cat.toLowerCase().includes(termo)));
-    if (!lista.length) {
-      el.innerHTML = `<div class="empty">Nenhum produto encontrado para "${esc(termo)}".</div>`;
-      return;
-    }
+  }
+
+  if (badge) {
+    badge.textContent = (_normalizarCatProd(abaAtiva) !== 'todos' || termo)
+      ? `${lista.length} / ${produtos.length}`
+      : produtos.length;
+  }
+
+  if (!lista.length) {
+    const labelFiltro = termo ? `"${esc(termo)}"` : `a categoria "${esc(abaAtiva)}"`;
+    el.innerHTML = `<div class="empty">Nenhum produto encontrado para ${labelFiltro}.</div>`;
+    return;
   }
 
   el.innerHTML = lista.map(p => {
