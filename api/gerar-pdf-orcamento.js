@@ -910,8 +910,89 @@ async function gerarPdfOrcamento(dados, fetchLogo, empInfo) {
   return pdfDoc.save();
 }
 
+// ── UPLOAD DE PDF PARA CATBOX.MOE (handler POST) ──
+function uploadPdfToCatbox(pdfBuffer, fileName) {
+  const https = require('https');
+  return new Promise((resolve) => {
+    const boundary = '----FormBoundary' + Math.random().toString(36).slice(2);
+    const part1 = Buffer.from(
+      '--' + boundary + '\r\n' +
+      'Content-Disposition: form-data; name="reqtype"\r\n\r\n' +
+      'fileupload\r\n' +
+      '--' + boundary + '\r\n' +
+      'Content-Disposition: form-data; name="fileToUpload"; filename="' + fileName + '"\r\n' +
+      'Content-Type: application/pdf\r\n\r\n'
+    );
+    const part2 = Buffer.from('\r\n--' + boundary + '--\r\n');
+    const body = Buffer.concat([part1, pdfBuffer, part2]);
+    const options = {
+      hostname: 'catbox.moe', path: '/user/api.php', method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Content-Length': body.length, 'User-Agent': 'SDMoveis/1.0' },
+      timeout: 12000
+    };
+    const req2 = https.request(options, (r) => {
+      let data = '';
+      r.on('data', (c) => { data += c; });
+      r.on('end', () => {
+        const txt = data.trim();
+        resolve(txt.startsWith('https://files.catbox.moe/') ? txt.replace('https://files.catbox.moe/', '').trim() : '');
+      });
+    });
+    req2.on('error', () => resolve(''));
+    req2.on('timeout', () => { req2.destroy(); resolve(''); });
+    req2.write(body);
+    req2.end();
+  });
+}
+
+function uploadPdfToNtfy(pdfBuffer, fileName, numOs) {
+  const https = require('https');
+  return new Promise((resolve) => {
+    const numLimpo = String(numOs || '0001').replace(/\D/g, '') || '0001';
+    const options = {
+      hostname: 'ntfy.sh', path: '/sdm_os_' + numLimpo + '_pdf', method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf', 'Content-Length': pdfBuffer.length, 'Filename': fileName },
+      timeout: 10000
+    };
+    const req2 = https.request(options, (r) => {
+      let data = '';
+      r.on('data', (c) => { data += c; });
+      r.on('end', () => {
+        try {
+          const dN = JSON.parse(data);
+          if (dN.attachment && dN.attachment.url) {
+            const parts = dN.attachment.url.split('/');
+            resolve(dN.id || parts[parts.length - 1].split('.')[0]);
+          } else { resolve(dN.id || ''); }
+        } catch (_) { resolve(''); }
+      });
+    });
+    req2.on('error', () => resolve(''));
+    req2.on('timeout', () => { req2.destroy(); resolve(''); });
+    req2.write(pdfBuffer);
+    req2.end();
+  });
+}
+
 module.exports = async (req, res) => {
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  // ── POST: upload de PDF completo com fotos para Catbox.moe/ntfy ──
+  if (req.method === 'POST' && req.body && req.body.pdfBase64) {
+    try {
+      const { pdfBase64, fileName, numOs } = req.body;
+      const cleanB64 = pdfBase64.includes(',') ? pdfBase64.split(',')[1] : pdfBase64;
+      const pdfBuffer = Buffer.from(cleanB64, 'base64');
+      const safeName = (fileName || ('Orcamento-' + (numOs || '0001') + '.pdf')).replace(/[^a-zA-Z0-9._-]/g, '_');
+      const catboxFile = await uploadPdfToCatbox(pdfBuffer, safeName);
+      let ntfyFileId = '';
+      if (!catboxFile && numOs) ntfyFileId = await uploadPdfToNtfy(pdfBuffer, safeName, numOs);
+      if (!catboxFile && !ntfyFileId) return res.status(502).json({ error: 'Falha ao armazenar PDF na nuvem.' });
+      return res.status(200).json({ c: catboxFile, p: ntfyFileId });
+    } catch (ePost) {
+      return res.status(500).json({ error: ePost.message || 'Erro ao salvar PDF.' });
+    }
+  }
+
+  if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Método não permitido' });
   }
   try {

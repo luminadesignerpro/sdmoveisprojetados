@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.89 (PDF com fotos via Catbox.moe para Enviar PDF, Baixar PDF Oficial e Baixar O.S. em PDF)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.89';
+// Service Worker PWA – SD Móveis Projetados v9.5.90 (Upload PDF via POST gerar-pdf-orcamento para Catbox.moe)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.90';
 const ASSETS = [
   '/',
   '/index.html',
