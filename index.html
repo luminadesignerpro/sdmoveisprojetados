@@ -24177,7 +24177,7 @@ async function enviarOrcamentoParaAssinaturaDigital() {
           : d;
         const pdfBlobCompleto = await gerarPdfOrcamentoDoc(dadosPdfIgualVisualizar);
         if (pdfBlobCompleto) {
-          // 1. Upload permanente via servidor (/api/upload-pdf -> Catbox.moe + fallback ntfy)
+          // 1. Upload permanente via servidor (/api/gerar-pdf-orcamento POST -> Catbox.moe + fallback ntfy)
           try {
             const pdfB64 = await new Promise((resolve, reject) => {
               const rd = new FileReader();
@@ -24185,7 +24185,7 @@ async function enviarOrcamentoParaAssinaturaDigital() {
               rd.onerror = reject;
               rd.readAsDataURL(pdfBlobCompleto);
             });
-            const rUp = await fetch('/api/upload-pdf', {
+            const rUp = await fetch('/api/gerar-pdf-orcamento', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -24200,7 +24200,7 @@ async function enviarOrcamentoParaAssinaturaDigital() {
               if (dUp.p) pdfFileId = dUp.p;
             }
           } catch (eUp) {
-            console.warn('Erro ao enviar PDF para /api/upload-pdf:', eUp);
+            console.warn('Erro ao enviar PDF para upload:', eUp);
           }
 
           // 2. Fallback direto ntfy caso upload-pdf não tenha retornado IDs
