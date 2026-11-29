@@ -23789,49 +23789,47 @@ async function enviarOrcamentoParaAssinaturaDigital() {
   if (btnTxt) btnTxt.textContent = ehReenvio ? ' Preparando reenvio...' : ' Preparando assinatura...';
 
   try {
-    // 0. 📸 Garante captura IMEDIATA das fotos da O.S. antes de qualquer mutação de número ou histórico
-    let fotosAtuaisOs = (Array.isArray(d.fotos) && d.fotos.length > 0) ? [...d.fotos] : [];
-    if (!fotosAtuaisOs.length && window._fotosOrcamentoMemoria && Array.isArray(window._fotosOrcamentoMemoria) && window._fotosOrcamentoMemoria.length > 0) {
-      fotosAtuaisOs = [...window._fotosOrcamentoMemoria];
+    // 0. 📸 Garante captura IMEDIATA de TODAS as fotos da O.S. (memória + getOrc + IndexedDB) antes de qualquer mutação
+    let listaCombinadaFotos = [];
+    if (Array.isArray(d.fotos) && d.fotos.length > 0) listaCombinadaFotos.push(...d.fotos);
+    if (window._fotosOrcamentoMemoria && Array.isArray(window._fotosOrcamentoMemoria) && window._fotosOrcamentoMemoria.length > 0) {
+      listaCombinadaFotos.push(...window._fotosOrcamentoMemoria);
     }
-    if (!fotosAtuaisOs.length && typeof obterFotosOrcamentoParaPdf === 'function') {
+    if (typeof obterFotosOrcamentoParaPdf === 'function') {
       const fTemp = obterFotosOrcamentoParaPdf(d.numero);
-      if (Array.isArray(fTemp) && fTemp.length > 0) fotosAtuaisOs = [...fTemp];
+      if (Array.isArray(fTemp) && fTemp.length > 0) listaCombinadaFotos.push(...fTemp);
     }
-    if (!fotosAtuaisOs.length) {
-      try {
-        const numLimpoIdb = String(d.numero || '').replace(/\D/g, '');
-        if (numLimpoIdb && typeof obterBancoMidias === 'function') {
-          const dbAssin = await obterBancoMidias();
-          if (dbAssin) {
-            await new Promise(resolve => {
-              try {
-                const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
-                const reqA = txA.objectStore('fotos_orcamento').getAll();
-                reqA.onsuccess = function(e) {
-                  const idbA = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoIdb);
-                  if (idbA.length > 0) fotosAtuaisOs = idbA;
-                  resolve();
-                };
-                reqA.onerror = () => resolve();
-              } catch(_) { resolve(); }
-            });
-          }
+    try {
+      const numLimpoIdb = String(d.numero || '').replace(/\D/g, '');
+      if (numLimpoIdb && typeof obterBancoMidias === 'function') {
+        const dbAssin = await obterBancoMidias();
+        if (dbAssin) {
+          await new Promise(resolve => {
+            try {
+              const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
+              const reqA = txA.objectStore('fotos_orcamento').getAll();
+              reqA.onsuccess = function(e) {
+                const idbA = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoIdb);
+                if (idbA.length > 0) listaCombinadaFotos.push(...idbA);
+                resolve();
+              };
+              reqA.onerror = () => resolve();
+            } catch(_) { resolve(); }
+          });
         }
-      } catch(_) {}
-    }
-    if (!fotosAtuaisOs.length) {
+      }
+    } catch(_) {}
+    if (!listaCombinadaFotos.length) {
       try {
         const salvTemp = localStorage.getItem('sdm_orc_fotos_temp') || localStorage.getItem('sdm_cam_capturas');
         if (salvTemp) {
           const arrTemp = JSON.parse(salvTemp);
-          if (Array.isArray(arrTemp) && arrTemp.length > 0) fotosAtuaisOs = arrTemp;
+          if (Array.isArray(arrTemp) && arrTemp.length > 0) listaCombinadaFotos.push(...arrTemp);
         }
       } catch(_) {}
     }
-    if (typeof desduplicarListaFotos === 'function') {
-      fotosAtuaisOs = desduplicarListaFotos(fotosAtuaisOs);
-    }
+    let fotosAtuaisOs = (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(listaCombinadaFotos) : listaCombinadaFotos;
+    const fotosOriginaisCompletasOs = [...fotosAtuaisOs];
     d.fotos = fotosAtuaisOs;
 
     // Salva na galeria local persistente da OS
@@ -24143,41 +24141,21 @@ async function enviarOrcamentoParaAssinaturaDigital() {
     let catboxFileId = '';
     try {
       if (typeof gerarPdfOrcamentoDoc === 'function') {
-        // Busca as fotos do IndexedDB + memória para garantir que estejam no PDF
-        let fotosParaUploadPdf = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(d.numero) : (d.fotos || []);
-        if (!fotosParaUploadPdf || !fotosParaUploadPdf.length) {
-          try {
-            const numLimpoUp = String(d.numero || '').replace(/\D/g, '');
-            if (numLimpoUp && typeof obterBancoMidias === 'function') {
-              const dbUp = await obterBancoMidias();
-              if (dbUp) {
-                await new Promise(resolve => {
-                  try {
-                    const txUp = dbUp.transaction(['fotos_orcamento'], 'readonly');
-                    const reqUp = txUp.objectStore('fotos_orcamento').getAll();
-                    reqUp.onsuccess = function(e) {
-                      const idbUp = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoUp);
-                      if (idbUp.length > 0) fotosParaUploadPdf = idbUp;
-                      resolve();
-                    };
-                    reqUp.onerror = () => resolve();
-                  } catch(_) { resolve(); }
-                });
-              }
-            }
-          } catch(_) {}
-        }
+        // Usa as fotos originais completas capturadas no Passo 0 (antes de proxNumero++ alterar o painel)
+        const fotosFinaisPdf = (Array.isArray(fotosOriginaisCompletasOs) && fotosOriginaisCompletasOs.length > 0)
+          ? fotosOriginaisCompletasOs
+          : (d.fotos || []);
         const dadosPdfIgualVisualizar = (typeof normalizarDadosParaPdf === 'function')
           ? normalizarDadosParaPdf({
               ...d,
               formatoPdf: _modoPdfOrcamentoSelecionado || 'detalhado',
-              ambientes: (typeof obterResumoAmbientesParaPdf === 'function') ? obterResumoAmbientesParaPdf() : (d.ambientes || []),
-              fotos: (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(fotosParaUploadPdf) : (fotosParaUploadPdf || [])
+              ambientes: (Array.isArray(d.ambientes) && d.ambientes.length) ? d.ambientes : ((typeof obterResumoAmbientesParaPdf === 'function') ? obterResumoAmbientesParaPdf() : []),
+              fotos: (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(fotosFinaisPdf) : fotosFinaisPdf
             })
           : d;
         const pdfBlobCompleto = await gerarPdfOrcamentoDoc(dadosPdfIgualVisualizar);
         if (pdfBlobCompleto) {
-          // 1. Upload permanente via servidor (/api/gerar-pdf-orcamento POST -> Catbox.moe + fallback ntfy)
+          // 1. Upload permanente via servidor (/api/gerar-pdf-orcamento POST -> Catbox.moe + fallback ntfy) se couber no limite Vercel (~4.5MB)
           try {
             const pdfB64 = await new Promise((resolve, reject) => {
               const rd = new FileReader();
@@ -24185,19 +24163,21 @@ async function enviarOrcamentoParaAssinaturaDigital() {
               rd.onerror = reject;
               rd.readAsDataURL(pdfBlobCompleto);
             });
-            const rUp = await fetch('/api/gerar-pdf-orcamento', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                pdfBase64: pdfB64,
-                fileName: `Orcamento-${numOsLimpo}.pdf`,
-                numOs: numOsLimpo
-              })
-            });
-            if (rUp.ok) {
-              const dUp = await rUp.json().catch(() => ({}));
-              if (dUp.c) catboxFileId = dUp.c;
-              if (dUp.p) pdfFileId = dUp.p;
+            if (pdfB64 && pdfB64.length <= 3800000) {
+              const rUp = await fetch('/api/gerar-pdf-orcamento', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  pdfBase64: pdfB64,
+                  fileName: `Orcamento-${numOsLimpo}.pdf`,
+                  numOs: numOsLimpo
+                })
+              });
+              if (rUp.ok) {
+                const dUp = await rUp.json().catch(() => ({}));
+                if (dUp.c) catboxFileId = dUp.c;
+                if (dUp.p) pdfFileId = dUp.p;
+              }
             }
           } catch (eUp) {
             console.warn('Erro ao enviar PDF para upload:', eUp);
