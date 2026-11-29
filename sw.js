@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.92 (Portal do Cliente: seletor de OS + Visualizar PDF no Setor Financeiro; remove feed Ordens Geradas em Mensagens e adiciona seletor de OS)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.92';
+// Service Worker PWA – SD Móveis Projetados v9.5.93 (Botão Instagram @sdmoveisprojetados no Portal do Cliente)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.93';
 const ASSETS = [
   '/',
   '/index.html',
