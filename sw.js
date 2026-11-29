@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.91 (Fix captura completa de todas as fotos da O.S. antes de proxNumero++ no envio de Assinatura Digital)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.91';
+// Service Worker PWA – SD Móveis Projetados v9.5.92 (Portal do Cliente: seletor de OS + Visualizar PDF no Setor Financeiro; remove feed Ordens Geradas em Mensagens e adiciona seletor de OS)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.92';
 const ASSETS = [
   '/',
   '/index.html',
