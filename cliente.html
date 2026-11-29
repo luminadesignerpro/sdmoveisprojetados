@@ -2649,25 +2649,14 @@
       <!-- ── ABA 3: CHAT / MENSAGENS ── -->
       <div id="pane-mensagens" class="tab-pane">
 
-        <!-- Feed de Ordens de Serviço Geradas (Card Separado e Independente) -->
-        <div id="portal-mensagens-ordens-box" style="padding:14px;background:rgba(14,14,24,0.92);border:1px solid rgba(201,168,76,0.3);border-radius:var(--r-lg);margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
-          <div style="font-size:12px;font-weight:800;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <span>📋</span>
-              <span>Ordens de Serviço Geradas</span>
-            </span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span id="badge-total-os-geradas" style="background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.4);color:var(--gold-light);font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:800;">
-                0 O.S.
-              </span>
-              <button type="button" id="btn-toggle-ordens-msg" onclick="toggleFeedOrdensMsg()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);color:var(--text2);padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;">
-                Recolher ▲
-              </button>
-            </div>
-          </div>
-          <div id="lista-os-mensagens-feed" style="display:flex;flex-direction:column;gap:10px;max-height:260px;overflow-y:auto;padding-right:4px;">
-            <!-- Cards das ordens de serviço geradas sem valores -->
-          </div>
+        <!-- Seletor Compacto de O.S. para Mensagens -->
+        <div style="padding:12px 14px;background:rgba(14,14,24,0.92);border:1px solid rgba(201,168,76,0.3);border-radius:var(--r-lg);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <label for="msg-seletor-os" style="font-size:12px;font-weight:800;color:var(--gold-light);display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            <span>📋</span>
+            <span>Escolher O.S.:</span>
+          </label>
+          <select id="msg-seletor-os" onchange="if(this.value) selecionarOsNoPortal(this.value)" style="flex:1;min-width:190px;background:#141422;border:1px solid rgba(201,168,76,0.45);color:#fff;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:700;outline:none;cursor:pointer;">
+          </select>
         </div>
 
         <!-- Chat Exclusivo com Suporte & Técnico SD Móveis Projetados -->
@@ -2719,6 +2708,23 @@
             </div>
             <div id="fin-status-badge" style="background:rgba(201,168,76,0.18);border:1px solid var(--gold);color:var(--gold-light);padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:800;">
               Aguardando
+            </div>
+          </div>
+
+          <!-- Seletor de O.S. Cadastrada + Botão Visualizar PDF -->
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <label for="fin-seletor-os" style="display:block;font-size:10.5px;font-weight:800;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">
+                📋 Selecionar O.S. Cadastrada
+              </label>
+              <select id="fin-seletor-os" onchange="if(this.value) selecionarOsNoPortal(this.value)" style="width:100%;background:#12121f;border:1px solid rgba(201,168,76,0.45);color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;outline:none;cursor:pointer;">
+              </select>
+            </div>
+            <div>
+              <button type="button" id="btn-fin-visualizar-pdf" onclick="visualizarPdfOsFinanceiro()" style="background:linear-gradient(135deg,#c9a84c,#e6c66a);color:#0f141e;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(201,168,76,0.3);">
+                <span>📄</span>
+                <span>Visualizar PDF</span>
+              </button>
             </div>
           </div>
 
@@ -7422,115 +7428,182 @@ function mudarAba(tab) {
     }
 
     // ══════════════════════════════════════════════
-    //  FEED DE ORDENS DE SERVIÇO GERADAS (SEM VALORES)
+    //  SELETORES DE O.S. NO PORTAL (MENSAGENS & FINANCEIRO) + VISUALIZAR PDF
     // ══════════════════════════════════════════════
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    
-    function toggleFeedOrdensMsg() {
-      const feed = document.getElementById('lista-os-mensagens-feed');
-      const btn = document.getElementById('btn-toggle-ordens-msg');
-      if (!feed || !btn) return;
-      if (feed.style.display === 'none') {
-        feed.style.display = 'flex';
-        btn.textContent = 'Recolher ▲';
-      } else {
-        feed.style.display = 'none';
-        btn.textContent = 'Expandir ▼';
+    function obterOrdensDoClienteLogado() {
+      const todasOrdens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+      if (!clienteSessao || (!clienteSessao.nome && !clienteSessao.telefone && !clienteSessao.os)) {
+        return todasOrdens;
       }
+      const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
+      const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
+      const osNumLimpo = String(clienteSessao.os || '').replace(/\D/g, '');
+
+      const encontradas = todasOrdens.filter(o => {
+        const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
+        const oTel = String(o.telefone || (o.dados && (o.dados.tel || o.dados.telefone)) || '').replace(/\D/g, '');
+        const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
+
+        if (osNumLimpo && oNum === osNumLimpo) return true;
+        if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
+        if (nLimpo && nLimpo !== 'cliente' && oNome) {
+          const pFirst = nLimpo.split(' ')[0];
+          if (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome) || (pFirst && pFirst.length >= 3 && oNome.includes(pFirst))) return true;
+        }
+        return false;
+      });
+
+      return encontradas.length > 0 ? encontradas : todasOrdens;
+    }
+
+    function toggleFeedOrdensMsg() {
+      // Feed removido conforme solicitação; mantido apenas para compatibilidade
+    }
+
+    function popularSeletoresOsPortal() {
+      const selMsg = document.getElementById('msg-seletor-os');
+      const selFin = document.getElementById('fin-seletor-os');
+      if (!selMsg && !selFin) return;
+
+      const ordens = obterOrdensDoClienteLogado();
+      const listaRev = [...ordens].reverse();
+
+      // Remove duplicadas pelo número da O.S.
+      const vistas = new Set();
+      const listaUnica = [];
+      for (const o of listaRev) {
+        const numRaw = String(o.numero || (o.dados && o.dados.numero) || '#0001').trim();
+        const numFmt = numRaw.startsWith('#') ? numRaw : ('#' + numRaw);
+        const dig = numFmt.replace(/\D/g, '');
+        if (dig && vistas.has(dig)) continue;
+        if (dig) vistas.add(dig);
+        listaUnica.push({ o, numFmt, dig });
+      }
+
+      // Garante que a O.S. ativa da sessão apareça mesmo se não estiver no storage local
+      const osAtivaRaw = (clienteSessao && clienteSessao.os) ? String(clienteSessao.os).trim() : '';
+      const osAtivaFmt = osAtivaRaw ? (osAtivaRaw.startsWith('#') ? osAtivaRaw : ('#' + osAtivaRaw)) : '';
+      const osAtivaDig = osAtivaFmt.replace(/\D/g, '');
+      if (osAtivaDig && !vistas.has(osAtivaDig)) {
+        listaUnica.unshift({
+          o: (clienteSessao && clienteSessao.ordem) || { numero: osAtivaFmt, nome: clienteSessao.nome || 'Cliente' },
+          numFmt: osAtivaFmt,
+          dig: osAtivaDig
+        });
+      }
+
+      const preencherSelect = (sel, incluirValor) => {
+        if (!sel) return;
+        if (!listaUnica.length) {
+          sel.innerHTML = '<option value="">Nenhuma O.S. cadastrada</option>';
+          return;
+        }
+        sel.innerHTML = listaUnica.map(({ o, numFmt }) => {
+          const dataOs = o.data_orc || (o.dados && o.dados.data) || '';
+          const totalOs = o.total || (o.dados && o.dados.total) || '';
+          const extras = [incluirValor && totalOs ? totalOs : '', dataOs].filter(Boolean).join(' · ');
+          const label = `O.S. ${numFmt}` + (extras ? ` — ${extras}` : '');
+          return `<option value="${esc(numFmt)}">${esc(label)}</option>`;
+        }).join('');
+
+        if (osAtivaFmt) {
+          const match = Array.from(sel.options).find(opt => opt.value.replace(/\D/g, '') === osAtivaDig);
+          if (match) sel.value = match.value;
+        }
+      };
+
+      preencherSelect(selMsg, false);
+      preencherSelect(selFin, true);
     }
 
     function renderizarOrdensMensagens() {
-      const container = document.getElementById('lista-os-mensagens-feed');
-      const badge = document.getElementById('badge-total-os-geradas');
-      if (!container) return;
+      popularSeletoresOsPortal();
+    }
 
-      const todasOrdens = carregarOrdensDoStorage();
+    function visualizarPdfOsFinanceiro() {
+      const selFin = document.getElementById('fin-seletor-os');
+      const numOsEscolhida = (selFin && selFin.value) || (clienteSessao && clienteSessao.os) || '#0001';
+      const numLimpo = String(numOsEscolhida).replace(/\D/g, '') || '0001';
+      const numPuro = numLimpo.replace(/^0+/, '') || '1';
 
-      // Filtrar O.S. apenas do cliente logado
-      const _nomeSessao = (clienteSessao && clienteSessao.nome) ? clienteSessao.nome.toLowerCase().trim() : '';
-      const _osSessao = (clienteSessao && clienteSessao.os) ? String(clienteSessao.os).replace(/\D/g,'') : '';
-      let ordens = todasOrdens.filter(o => {
-        const nomeOs = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
-        const numOs = String(o.numero || '').replace(/\D/g,'');
-        if (_nomeSessao && nomeOs) {
-          const pFirst = _nomeSessao.split(' ')[0];
-          if (nomeOs.includes(pFirst) || _nomeSessao.includes((nomeOs.split(' ')[0])||'')) return true;
+      const btn = document.getElementById('btn-fin-visualizar-pdf');
+      const txtOrig = btn ? btn.innerHTML : '';
+      if (btn) btn.innerHTML = '<span>⏳</span><span>Abrindo PDF...</span>';
+
+      const lic = (typeof obterLicencaAtivaCliente === 'function' ? obterLicencaAtivaCliente() : {}) || {};
+      const empId = lic.id || 'sdmoveis';
+      const empNome = lic.nome || 'SD Móveis Projetados';
+      const ehMoveis = (lic.tipoContrato === 'moveis' || empId === 'sdmoveis' || empNome.toLowerCase().includes('moveis'));
+      const empTipo = ehMoveis ? 'moveis' : 'vidros';
+
+      let cFinal = '';
+      let pFinal = '';
+      try {
+        cFinal = localStorage.getItem('sdv_catbox_id_' + numLimpo) || localStorage.getItem('sdv_catbox_id_' + numPuro) || '';
+        pFinal = localStorage.getItem('sdv_pdf_id_' + numLimpo) || localStorage.getItem('sdv_pdf_id_' + numPuro) || '';
+      } catch (_) {}
+
+      let urlApi = '/api/gerar-pdf-orcamento?num=' + encodeURIComponent(numLimpo)
+        + '&empresa=' + encodeURIComponent(empId)
+        + '&empNome=' + encodeURIComponent(empNome)
+        + '&empTipo=' + encodeURIComponent(empTipo);
+      if (cFinal) urlApi += '&c=' + encodeURIComponent(cFinal);
+      if (pFinal) urlApi += '&p=' + encodeURIComponent(pFinal);
+
+      // Fallback de dados caso o servidor não tenha o PDF pré-salvo no ntfy/Catbox
+      try {
+        const ordens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+        const osData = ordens.find(o => {
+          const oDig = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
+          return oDig === numLimpo || oDig === numPuro;
+        }) || (clienteSessao && clienteSessao.ordem);
+        if (osData) {
+          const dOrig = osData.dados ? { ...osData.dados } : { ...osData };
+          delete dOrig.fotos; // Fotos vêm do ntfy/nuvem no servidor; evita URL gigante
+          const payload = {
+            n: osData.numero || ('#' + numLimpo),
+            c: osData.nome || dOrig.nome || (clienteSessao && clienteSessao.nome) || '',
+            t: osData.telefone || dOrig.tel || dOrig.telefone || '',
+            v: osData.total || dOrig.total || '',
+            d: osData.data_orc || dOrig.data || '',
+            f: dOrig.forma || '',
+            p: dOrig.prazo || '',
+            g: dOrig.garantia || '',
+            e: dOrig.end || '',
+            b: dOrig.bairro || '',
+            num: dOrig.num || '',
+            obs: dOrig.obs || '',
+            vp: dOrig.valProdutos,
+            vs: dOrig.valServico,
+            vf: dOrig.valFrete,
+            vd: dOrig.valDesconto,
+            fpdf: dOrig.formatoPdf || 'detalhado',
+            amb: Array.isArray(dOrig.ambientes) ? dOrig.ambientes.map(a => [a.nome || '', a.obs || '', Math.round(a.produtosVal || 0), Math.round(a.servicosVal || 0), Math.round(a.totalVal || 0)]) : undefined,
+            i: Array.isArray(dOrig.itens) ? dOrig.itens.map(it => [it.desc || '', it.qtd || 1, it.larg || '', it.alt || '', it.m2 || '', it.v_unit || '', it.total || '', it.cor || '', it.bizt || '', it.ambiente || 'Sala']) : undefined
+          };
+          const jsonStr = JSON.stringify(payload);
+          const u8 = new TextEncoder().encode(jsonStr);
+          let binStr = '';
+          for (let i = 0; i < u8.length; i++) binStr += String.fromCharCode(u8[i]);
+          const dParam = btoa(binStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          urlApi += '&d=' + encodeURIComponent(dParam);
         }
-        if (_osSessao && numOs === _osSessao) return true;
-        return false;
-      });
-      if (!ordens.length) ordens = todasOrdens; // fallback: mostra todas se não encontrar
+      } catch (_) {}
 
-      if (badge) badge.textContent = ordens.length + (ordens.length === 1 ? ' O.S.' : ' O.S.');
-
-      if (!ordens.length) {
-        container.innerHTML = `
-          <div style="text-align:center;padding:16px;color:var(--muted);font-size:12px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px dashed rgba(255,255,255,0.1);">
-            Nenhuma Ordem de Serviço gerada ainda no sistema.
-          </div>
-        `;
-        return;
+      try {
+        const win = window.open(urlApi, '_blank');
+        if (!win || win.closed || typeof win.closed === 'undefined') {
+          window.location.href = urlApi;
+        }
+      } catch (_) {
+        window.location.href = urlApi;
+      } finally {
+        setTimeout(() => { if (btn) btn.innerHTML = txtOrig; }, 2500);
       }
-
-      // Ordena da mais recente para a mais antiga
-      const lista = [...ordens].reverse();
-
-      container.innerHTML = lista.map(o => {
-        const numOs = esc(o.numero || (o.dados && o.dados.numero) || '#0001');
-        const nomeCliente = esc(o.nome || (o.dados && o.dados.nome) || 'Cliente');
-        const dataOs = esc(o.data_orc || (o.dados && o.dados.data) || 'Data não informada');
-        const local = esc([o.dados && o.dados.end, o.dados && o.dados.bairro].filter(Boolean).join(' - ') || (o.dados && o.dados.cidade) || '');
-        const tel = esc((o.dados && (o.dados.tel || o.dados.telefone)) || o.telefone || '');
-        const itens = (o.dados && Array.isArray(o.dados.itens)) ? o.dados.itens : [];
-
-        let itensHtml = '';
-        if (itens.length > 0) {
-          itensHtml = `
-            <details style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:11.5px;" open>
-              <summary style="color:var(--gold-light);cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:3px 0;user-select:none;">
-                <span>📋 Itens / Especificações (${itens.length} itens)</span>
-                <span style="font-size:10px;color:var(--text2);background:rgba(255,255,255,0.05);padding:1px 6px;border-radius:4px;">toque p/ recolher</span>
-              </summary>
-              <ul style="margin:6px 0 0 0;padding-left:16px;line-height:1.5;color:rgba(255,255,255,0.9);max-height:160px;overflow-y:auto;">
-                ${itens.map(it => {
-                  const medidas = (it.larg && it.alt) ? ` (${esc(it.larg)}m x ${esc(it.alt)}m)` : '';
-                  const qtd = it.qtd ? `${esc(it.qtd)}x ` : '';
-                  const cor = it.cor ? ` - Cor: ${esc(it.cor)}` : '';
-                  const bizt = it.bizt ? ` (${esc(it.bizt)})` : '';
-                  return `<li style="margin-bottom:2px;">${qtd}<strong>${esc(it.desc || 'Item sob medida')}</strong>${medidas}${cor}${bizt}</li>`;
-                }).join('')}
-              </ul>
-            </details>
-          `;
-        }
-
-        const isAtiva = (clienteSessao && String(clienteSessao.os).replace(/\D/g,'') === String(o.numero).replace(/\D/g,''));
-
-        return `
-          <div style="background:${isAtiva ? 'linear-gradient(135deg,rgba(201,168,76,0.15),rgba(20,20,32,0.95))' : 'rgba(255,255,255,0.03)'};border:1.5px solid ${isAtiva ? 'var(--gold)' : 'rgba(255,255,255,0.09)'};border-radius:10px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,0.3);position:relative;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:13.5px;font-weight:900;color:#fff;">${numOs}</span>
-                <span style="font-size:10px;background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.4);color:#4ade80;padding:1px 7px;border-radius:999px;font-weight:700;">O.S. Registrada</span>
-              </div>
-              <button type="button" onclick="visualizarOsCentralMensagens('${numOs}', '${nomeCliente}', '${tel}')" style="background:${isAtiva ? 'var(--gold)' : 'rgba(255,255,255,0.12)'};color:${isAtiva ? '#000' : '#fff'};border:none;padding:5px 12px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;transition:transform 0.15s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                Visualizar O.S.
-              </button>
-            </div>
-            <div style="font-size:13.5px;font-weight:800;color:var(--gold-light);margin-bottom:4px;">
-              👤 Cliente: <span style="color:#fff;">${nomeCliente}</span>
-            </div>
-            <div style="font-size:11.5px;color:var(--text2);display:flex;gap:12px;flex-wrap:wrap;">
-              <span>📅 Emissão: ${dataOs}</span>
-              ${local ? `<span>📍 Obra: ${local}</span>` : ''}
-            </div>
-            ${itensHtml}
-          </div>
-        `;
-      }).join('');
     }
 
     function selecionarOsNoPortal(numOs, nomeCliente) {
@@ -8322,6 +8395,7 @@ function mudarAba(tab) {
 
     function carregarDadosFinanceiros(sessao) {
       if (!sessao) return;
+      try { if (typeof popularSeletoresOsPortal === 'function') popularSeletoresOsPortal(); } catch (_) {}
       const ordens = carregarOrdensDoStorage();
       const osDigitos = String(sessao.os || '').replace(/\D/g, '');
       const osData = ordens.find(o => {
