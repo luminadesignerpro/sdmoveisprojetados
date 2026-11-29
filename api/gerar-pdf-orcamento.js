@@ -1205,10 +1205,15 @@ module.exports = async (req, res) => {
             let dbDados = null;
             if (data.dados && typeof data.dados === 'object' && Object.keys(data.dados).length) {
               dbDados = data.dados;
-            } else if (data.texto && data.texto.includes('<!-- SDM_DADOS_OS_JSON:')) {
+            }
+            if ((!dbDados || !temFotosCompletas(dbDados.fotos)) && data.texto && data.texto.includes('<!-- SDM_DADOS_OS_JSON:')) {
               const m = data.texto.match(/<!-- SDM_DADOS_OS_JSON:([\s\S]+?)-->/);
               if (m) {
-                try { dbDados = JSON.parse(m[1]); } catch (_) { }
+                try {
+                  const parsedTxt = JSON.parse(m[1]);
+                  if (!dbDados) dbDados = parsedTxt;
+                  else if (temFotosCompletas(parsedTxt.fotos)) dbDados.fotos = parsedTxt.fotos;
+                } catch (_) { }
               }
             }
             if (dbDados) {
