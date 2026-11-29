@@ -24140,24 +24140,93 @@ async function enviarOrcamentoParaAssinaturaDigital() {
 
     // ── GERAÇÃO DO PDF COMPLETO COM REGISTRO FOTOGRÁFICO DO PROJETO EM ALTA DEFINIÇÃO ──
     let pdfFileId = '';
+    let catboxFileId = '';
     try {
       if (typeof gerarPdfOrcamentoDoc === 'function') {
-        const pdfBlobCompleto = await gerarPdfOrcamentoDoc(d);
-        if (pdfBlobCompleto) {
-          const resNtfy = await fetch(`https://ntfy.sh/sdm_os_${numOsLimpo}_pdf`, {
-            method: 'POST',
-            body: pdfBlobCompleto,
-            headers: { 'Filename': `Orcamento-${numOsLimpo}.pdf` }
-          });
-          if (resNtfy.ok) {
-            const dataNtfy = await resNtfy.json().catch(() => ({}));
-            if (dataNtfy.attachment && dataNtfy.attachment.url) {
-              const urlParts = dataNtfy.attachment.url.split('/');
-              const lastPart = urlParts[urlParts.length - 1];
-              pdfFileId = (dataNtfy.id || lastPart.split('.')[0]);
-            } else if (dataNtfy.id) {
-              pdfFileId = dataNtfy.id;
+        // Busca as fotos do IndexedDB + memória para garantir que estejam no PDF
+        let fotosParaUploadPdf = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(d.numero) : (d.fotos || []);
+        if (!fotosParaUploadPdf || !fotosParaUploadPdf.length) {
+          try {
+            const numLimpoUp = String(d.numero || '').replace(/\D/g, '');
+            if (numLimpoUp && typeof obterBancoMidias === 'function') {
+              const dbUp = await obterBancoMidias();
+              if (dbUp) {
+                await new Promise(resolve => {
+                  try {
+                    const txUp = dbUp.transaction(['fotos_orcamento'], 'readonly');
+                    const reqUp = txUp.objectStore('fotos_orcamento').getAll();
+                    reqUp.onsuccess = function(e) {
+                      const idbUp = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoUp);
+                      if (idbUp.length > 0) fotosParaUploadPdf = idbUp;
+                      resolve();
+                    };
+                    reqUp.onerror = () => resolve();
+                  } catch(_) { resolve(); }
+                });
+              }
             }
+          } catch(_) {}
+        }
+        const dadosPdfIgualVisualizar = (typeof normalizarDadosParaPdf === 'function')
+          ? normalizarDadosParaPdf({
+              ...d,
+              formatoPdf: _modoPdfOrcamentoSelecionado || 'detalhado',
+              ambientes: (typeof obterResumoAmbientesParaPdf === 'function') ? obterResumoAmbientesParaPdf() : (d.ambientes || []),
+              fotos: (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(fotosParaUploadPdf) : (fotosParaUploadPdf || [])
+            })
+          : d;
+        const pdfBlobCompleto = await gerarPdfOrcamentoDoc(dadosPdfIgualVisualizar);
+        if (pdfBlobCompleto) {
+          // 1. Upload permanente via servidor (/api/upload-pdf -> Catbox.moe + fallback ntfy)
+          try {
+            const pdfB64 = await new Promise((resolve, reject) => {
+              const rd = new FileReader();
+              rd.onload = () => resolve(rd.result);
+              rd.onerror = reject;
+              rd.readAsDataURL(pdfBlobCompleto);
+            });
+            const rUp = await fetch('/api/upload-pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                pdfBase64: pdfB64,
+                fileName: `Orcamento-${numOsLimpo}.pdf`,
+                numOs: numOsLimpo
+              })
+            });
+            if (rUp.ok) {
+              const dUp = await rUp.json().catch(() => ({}));
+              if (dUp.c) catboxFileId = dUp.c;
+              if (dUp.p) pdfFileId = dUp.p;
+            }
+          } catch (eUp) {
+            console.warn('Erro ao enviar PDF para /api/upload-pdf:', eUp);
+          }
+
+          // 2. Fallback direto ntfy caso upload-pdf não tenha retornado IDs
+          if (!catboxFileId && !pdfFileId) {
+            const resNtfy = await fetch(`https://ntfy.sh/sdm_os_${numOsLimpo}_pdf`, {
+              method: 'POST',
+              body: pdfBlobCompleto,
+              headers: { 'Filename': `Orcamento-${numOsLimpo}.pdf` }
+            });
+            if (resNtfy.ok) {
+              const dataNtfy = await resNtfy.json().catch(() => ({}));
+              if (dataNtfy.attachment && dataNtfy.attachment.url) {
+                const urlParts = dataNtfy.attachment.url.split('/');
+                const lastPart = urlParts[urlParts.length - 1];
+                pdfFileId = (dataNtfy.id || lastPart.split('.')[0]);
+              } else if (dataNtfy.id) {
+                pdfFileId = dataNtfy.id;
+              }
+            }
+          }
+
+          if (catboxFileId) {
+            try {
+              localStorage.setItem('sdv_catbox_id_' + numOsLimpo, catboxFileId);
+              if (numOsPuro !== numOsLimpo) localStorage.setItem('sdv_catbox_id_' + numOsPuro, catboxFileId);
+            } catch (_) {}
           }
           if (pdfFileId) {
             try {
@@ -24165,22 +24234,19 @@ async function enviarOrcamentoParaAssinaturaDigital() {
               if (numOsPuro !== numOsLimpo) localStorage.setItem('sdv_pdf_id_' + numOsPuro, pdfFileId);
             } catch (_) {}
           }
-          if (numOsPuro !== numOsLimpo) {
-            fetch(`https://ntfy.sh/sdm_os_${numOsPuro}_pdf`, {
-              method: 'POST',
-              body: pdfBlobCompleto,
-              headers: { 'Filename': `Orcamento-${numOsPuro}.pdf` }
-            }).catch(() => {});
-          }
         }
       }
     } catch(errPdfUpload) {
-      console.warn('Erro ao enviar PDF completo para armazenamento ntfy:', errPdfUpload);
+      console.warn('Erro ao enviar PDF completo para armazenamento em nuvem:', errPdfUpload);
     }
 
+    const cParam = catboxFileId ? ('&c=' + encodeURIComponent(catboxFileId)) : '';
     const pParam = pdfFileId ? ('&p=' + encodeURIComponent(pdfFileId)) : '';
-    let linkAssinatura = window.location.origin + "/assinar.html?num=" + encodeURIComponent(numOsLimpo) + "&d=" + dParam + pParam + empParamUrl;
-    let linkPdf = pdfFileId ? (window.location.origin + "/api/gerar-pdf-orcamento?p=" + encodeURIComponent(pdfFileId) + "&num=" + encodeURIComponent(numOsLimpo) + empParamUrl) : (window.location.origin + "/api/gerar-pdf-orcamento?num=" + encodeURIComponent(numOsLimpo) + "&d=" + dParam + empParamUrl);
+    const cloudPdfParams = cParam + pParam;
+    let linkAssinatura = window.location.origin + "/assinar.html?num=" + encodeURIComponent(numOsLimpo) + cloudPdfParams + "&d=" + dParam + empParamUrl;
+    let linkPdf = (catboxFileId || pdfFileId)
+      ? (window.location.origin + "/api/gerar-pdf-orcamento?num=" + encodeURIComponent(numOsLimpo) + cloudPdfParams + empParamUrl)
+      : (window.location.origin + "/api/gerar-pdf-orcamento?num=" + encodeURIComponent(numOsLimpo) + "&d=" + dParam + empParamUrl);
 
     // 3. Tentar criar registro no Supabase
     try {
@@ -24207,9 +24273,9 @@ async function enviarOrcamentoParaAssinaturaDigital() {
       });
       const resData = await res.json().catch(() => ({}));
       if (res.ok && resData.id) {
-        linkAssinatura = window.location.origin + "/assinar.html?id=" + resData.id + "&num=" + encodeURIComponent(numOsLimpo) + pParam + "&d=" + dParam + empParamUrl;
-        linkPdf = pdfFileId
-          ? (window.location.origin + "/api/gerar-pdf-orcamento?p=" + encodeURIComponent(pdfFileId) + "&id=" + resData.id + "&num=" + encodeURIComponent(numOsLimpo) + empParamUrl)
+        linkAssinatura = window.location.origin + "/assinar.html?id=" + resData.id + "&num=" + encodeURIComponent(numOsLimpo) + cloudPdfParams + "&d=" + dParam + empParamUrl;
+        linkPdf = (catboxFileId || pdfFileId)
+          ? (window.location.origin + "/api/gerar-pdf-orcamento?num=" + encodeURIComponent(numOsLimpo) + cloudPdfParams + "&id=" + resData.id + empParamUrl)
           : (window.location.origin + "/api/gerar-pdf-orcamento?id=" + resData.id + "&num=" + encodeURIComponent(numOsLimpo) + "&d=" + dParam + empParamUrl);
       }
     } catch (e) {

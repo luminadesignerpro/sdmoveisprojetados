@@ -3157,6 +3157,7 @@ window.selecionarPagamento = function(metodo) {
 
   
   window.baixarPdfOsComercial = function() {
+    const cParam = extractParam('c');
     const pParam = extractParam('p');
     const dParam = extractParam('d') || extractParam('data');
     const contratoId = extractParam('id');
@@ -3180,6 +3181,12 @@ window.selecionarPagamento = function(metodo) {
     }
 
     // Monta a URL direta da API que abre nativamente no leitor de PDF do navegador (com barra superior e botão X)
+    let cFinal = cParam || '';
+    if (!cFinal) {
+      try {
+        cFinal = localStorage.getItem('sdv_catbox_id_' + numLimpo) || localStorage.getItem('sdv_catbox_id_' + numLimpo.replace(/^0+/, '')) || '';
+      } catch (_) {}
+    }
     let pFinal = pParam || '';
     if (!pFinal) {
       try {
@@ -3188,6 +3195,9 @@ window.selecionarPagamento = function(metodo) {
     }
 
     let urlApi = '/api/gerar-pdf-orcamento?num=' + encodeURIComponent(numLimpo) + '&empresa=' + encodeURIComponent(empParam);
+    if (cFinal) {
+      urlApi += '&c=' + encodeURIComponent(cFinal);
+    }
     if (pFinal) {
       urlApi += '&p=' + encodeURIComponent(pFinal);
     }

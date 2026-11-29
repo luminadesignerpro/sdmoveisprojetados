@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.88 (Isola fotos por O.S. no IndexedDB + evita duplicação no contrato)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.88';
+// Service Worker PWA – SD Móveis Projetados v9.5.89 (PDF com fotos via Catbox.moe para Enviar PDF, Baixar PDF Oficial e Baixar O.S. em PDF)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.89';
 const ASSETS = [
   '/',
   '/index.html',
