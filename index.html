@@ -23803,6 +23803,25 @@ async function enviarOrcamentoParaAssinaturaDigital() {
 
   try {
     // 0. 📸 Garante captura IMEDIATA das fotos da O.S. antes de qualquer mutação de número ou histórico
+    try {
+      if (typeof obterBancoMidias === 'function' && (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length)) {
+        const dbAssin = await obterBancoMidias();
+        if (dbAssin) {
+          await new Promise(resolve => {
+            try {
+              const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
+              const reqA = txA.objectStore('fotos_orcamento').getAll();
+              reqA.onsuccess = function(e) {
+                const idbA = e.target.result || [];
+                if (idbA.length > 0) window._fotosOrcamentoMemoria = idbA;
+                resolve();
+              };
+              reqA.onerror = () => resolve();
+            } catch(_) { resolve(); }
+          });
+        }
+      }
+    } catch(_) {}
     let fotosAtuaisOs = (Array.isArray(d.fotos) && d.fotos.length > 0) ? [...d.fotos] : [];
     if (!fotosAtuaisOs.length && window._fotosOrcamentoMemoria && Array.isArray(window._fotosOrcamentoMemoria) && window._fotosOrcamentoMemoria.length > 0) {
       fotosAtuaisOs = [...window._fotosOrcamentoMemoria];
@@ -29584,7 +29603,7 @@ function desduplicarListaFotos(arr) {
 
   for (let i = 0; i < arr.length; i++) {
     const item = arr[i];
-    if (!item || (!item.dataUrl && !item.url)) continue;
+    if (!item || (!item.dataUrl && !item.url && !item.src && !item.data)) continue;
 
     // 0. Verificar por ID único
     if (item.id && idsVistos.has(item.id)) {

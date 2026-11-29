@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.85 (Fix fotos no PDF + ordem alfabética clientes)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.85';
+// Service Worker PWA – SD Móveis Projetados v9.5.86 (Fix fotos IndexedDB na assinatura digital + ordem alfabética clientes)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.86';
 const ASSETS = [
   '/',
   '/index.html',
