@@ -35142,6 +35142,25 @@ function iniciarPollingMateriais() {
 // ════════════════════════════════════════════════════════════════
 //  SINCRONIZAÇÃO AUTOMÁTICA DOS PRODUTOS DO ORÇAMENTO / COMPARATIVO PARA PEDIDO DE MATERIAL
 // ════════════════════════════════════════════════════════════════
+function _chaveMaterialExcluido(osStr, cliStr, nomeStr) {
+  return (String(osStr || '').trim().toLowerCase() + '|' + String(cliStr || '').trim().toLowerCase() + '|' + String(nomeStr || '').trim().toLowerCase());
+}
+
+function _carregarMateriaisExcluidos() {
+  try {
+    const key = (typeof getEmpresaStorageKey === 'function') ? getEmpresaStorageKey('sdv_materiais_excluidos') : 'sdv_materiais_excluidos';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function _materialFoiExcluido(excluidosSet, osStr, cliStr, nomeStr) {
+  if (!excluidosSet || excluidosSet.size === 0) return false;
+  return excluidosSet.has(_chaveMaterialExcluido(osStr, cliStr, nomeStr))
+    || excluidosSet.has(_chaveMaterialExcluido('', cliStr, nomeStr))
+    || excluidosSet.has(_chaveMaterialExcluido(osStr, '', nomeStr));
+}
+
 function sincronizarProdutosOrcamentoParaPedidosMaterial(dadosOrc, nomeCli, numOs) {
   if (!dadosOrc) return 0;
   const clienteFinal = (nomeCli || dadosOrc.nome || dadosOrc.cliente || '').trim();
@@ -35184,10 +35203,13 @@ function sincronizarProdutosOrcamentoParaPedidosMaterial(dadosOrc, nomeCli, numO
     }
   } catch(_) {}
 
+  const excluidosMatSet = new Set(_carregarMateriaisExcluidos());
+
   // Insere itens do comparativo de preços
   itensComp.forEach((comp, idx) => {
     const nomeComp = (comp.productName || comp.nome || '').trim();
     if (!nomeComp) return;
+    if (_materialFoiExcluido(excluidosMatSet, osFinal, clienteFinal, nomeComp)) return;
     const jaTem = listaMateriais.some(m => 
       ((m.cliente && m.cliente.toLowerCase() === clienteFinal.toLowerCase()) || (osFinal && m.os === osFinal)) &&
       (m.nome || '').trim().toLowerCase() === nomeComp.toLowerCase()
@@ -35221,6 +35243,7 @@ function sincronizarProdutosOrcamentoParaPedidosMaterial(dadosOrc, nomeCli, numO
     if (desc.toLowerCase().includes('mão de obra') || desc.toLowerCase().includes('mao de obra') || it.isServico) {
       return;
     }
+    if (_materialFoiExcluido(excluidosMatSet, osFinal, clienteFinal, desc)) return;
 
     const jaTem = listaMateriais.some(m =>
       ((m.cliente && m.cliente.toLowerCase() === clienteFinal.toLowerCase()) || (osFinal && m.os === osFinal)) &&
@@ -35772,7 +35795,29 @@ function editarPedidoMaterial(id) {
 
 function excluirPedidoMaterial(id) {
   if (!confirm('Excluir este item?')) return;
-  salvarMateriais(carregarMateriais().filter(x => x.id !== id));
+  const listaAtual = carregarMateriais();
+  const itemRemovido = listaAtual.find(x => String(x.id) === String(id));
+  if (itemRemovido) {
+    try {
+      let cliEx = (itemRemovido.cliente || '').trim();
+      let osEx = (itemRemovido.os || '').trim();
+      if ((!cliEx || !osEx) && itemRemovido.obs) {
+        const mObs = itemRemovido.obs.match(/OS\s*#?([0-9a-zA-Z]+)?\s*\(([^)]+)\)/i);
+        if (mObs) {
+          if (!osEx && mObs[1]) osEx = '#' + mObs[1].trim();
+          if (!cliEx && mObs[2]) cliEx = mObs[2].trim();
+        }
+      }
+      const keyEx = (typeof getEmpresaStorageKey === 'function') ? getEmpresaStorageKey('sdv_materiais_excluidos') : 'sdv_materiais_excluidos';
+      const arrEx = _carregarMateriaisExcluidos();
+      const chave = _chaveMaterialExcluido(osEx, cliEx, itemRemovido.nome);
+      if (!arrEx.includes(chave)) {
+        arrEx.push(chave);
+        localStorage.setItem(keyEx, JSON.stringify(arrEx));
+      }
+    } catch(_) {}
+  }
+  salvarMateriais(listaAtual.filter(x => String(x.id) !== String(id)));
   renderPedidosMaterial();
 }
 
