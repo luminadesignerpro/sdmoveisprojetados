@@ -13131,18 +13131,28 @@ function salvarOrdemInterna(silencioso = false, navegarParaHistorico = true) {
     notificarNovaOrdemGerada(ord);
     ordRetorno = ord;
 
-    // Reseta editandoOsId para que novas ordens sejam sempre independentes e nunca sobrescrevam esta
-    editandoOsId = null;
-
-    proxNumero++;
-    save(K.nextNum, proxNumero);
-    atualizarNumeroDisplay();
-
+    // Mantém a ordem salva acessível se for auto-save silencioso sem navegar (ex: Enviar PDF)
     if (!silencioso) {
+      editandoOsId = null;
+      proxNumero++;
+      save(K.nextNum, proxNumero);
+      atualizarNumeroDisplay();
       alert('✅ Ordem ' + o.numero + ' salva com sucesso!');
       limparRascunhoOrcamento();
       cancelarEdicaoOs();
+    } else if (!navegarParaHistorico) {
+      // Auto-save antes de Enviar PDF: mantém a O.S. e as fotos na tela para permitir Visualizar PDF / Assinatura em seguida
+      editandoOsId = ord.id;
+      proxNumero++;
+      save(K.nextNum, proxNumero);
+      if (typeof mostrarToastAprovacao === 'function') {
+        mostrarToastAprovacao('✅ Ordem de Serviço ' + o.numero + ' salva automaticamente!');
+      }
     } else {
+      editandoOsId = null;
+      proxNumero++;
+      save(K.nextNum, proxNumero);
+      atualizarNumeroDisplay();
       if (typeof mostrarToastAprovacao === 'function') {
         mostrarToastAprovacao('✅ Ordem de Serviço ' + o.numero + ' salva automaticamente!');
       }
@@ -14762,6 +14772,84 @@ function obterFotosOrcamentoParaPdf(osNum) {
   return [];
 }
 
+function fotoPossuiImagemValida(f) {
+  if (!f) return false;
+  if (typeof f === 'string') return f.length > 50;
+  const u = f.dataUrl || f.src || f.url || f.data || '';
+  return typeof u === 'string' && u.length > 50;
+}
+
+async function coletarTodasFotosValidasDaOs(osNum, fotosIniciais) {
+  const numLimpo = String(osNum || '').replace(/\D/g, '');
+  const numPuro = numLimpo.replace(/^0+/, '');
+  const combinadas = [];
+  const idsMetaSemImagem = new Set();
+
+  const coletarDeLista = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const f of arr) {
+      if (!f) continue;
+      if (fotoPossuiImagemValida(f)) {
+        combinadas.push(typeof f === 'string' ? { dataUrl: f, ambiente: 'Sala', origem: 'Câmera' } : f);
+      } else if (f.id) {
+        idsMetaSemImagem.add(f.id);
+      }
+    }
+  };
+
+  coletarDeLista(fotosIniciais);
+  if (typeof obterFotosOrcamentoParaPdf === 'function') {
+    coletarDeLista(obterFotosOrcamentoParaPdf(osNum));
+  }
+  if (Array.isArray(window._fotosOrcamentoMemoria)) {
+    coletarDeLista(window._fotosOrcamentoMemoria);
+  }
+  try {
+    if (numLimpo) {
+      const kGal = typeof getGaleriaKey === 'function' ? getGaleriaKey(osNum) : ('sdv_galeria_' + numLimpo);
+      const sGal = localStorage.getItem(kGal);
+      if (sGal) coletarDeLista(JSON.parse(sGal));
+    }
+    const numPainel = String((document.getElementById('orc-numero-display') || {}).textContent || '').replace(/\D/g, '');
+    if (!numLimpo || (numPainel && numPainel === numLimpo)) {
+      const sTemp = localStorage.getItem('sdm_orc_fotos_temp') || localStorage.getItem('sdm_cam_capturas');
+      if (sTemp) coletarDeLista(JSON.parse(sTemp));
+    }
+  } catch (_) {}
+
+  // Sempre verifica IndexedDB para recuperar fotos em alta resolução (caso localStorage tenha estourado a cota ou tenha só metadados)
+  try {
+    if (typeof obterBancoMidias === 'function') {
+      const db = await obterBancoMidias();
+      if (db) {
+        await new Promise(resolve => {
+          try {
+            const tx = db.transaction(['fotos_orcamento'], 'readonly');
+            const req = tx.objectStore('fotos_orcamento').getAll();
+            req.onsuccess = function(e) {
+              const allIdb = e.target.result || [];
+              const idbOs = allIdb.filter(f => {
+                if (!f || !fotoPossuiImagemValida(f)) return false;
+                const fOs = String(f.osNum || '').replace(/\D/g, '');
+                const fOsPuro = fOs.replace(/^0+/, '');
+                if (numLimpo && fOs && (fOs === numLimpo || (numPuro && fOsPuro === numPuro))) return true;
+                if (f.id && idsMetaSemImagem.has(f.id)) return true;
+                return false;
+              });
+              if (idbOs.length > 0) combinadas.push(...idbOs);
+              resolve();
+            };
+            req.onerror = () => resolve();
+          } catch(_) { resolve(); }
+        });
+      }
+    }
+  } catch(_) {}
+
+  const validas = combinadas.filter(fotoPossuiImagemValida);
+  return (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(validas) : validas;
+}
+
 function atualizarBadgeGaleriaOrcamento() {
   try {
     const numEl = document.getElementById('orc-numero-display');
@@ -15884,35 +15972,10 @@ async function visualizarPdfOrcamentoAtual() {
     return;
   }
 
-  // ── Garantir fotos da O.S. atual (memória/localStorage/histórico, com fallback IndexedDB filtrado por osNum) ──
-  o.fotos = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []);
-  if (!o.fotos || !o.fotos.length) {
-    try {
-      const numLimpoVis = String(o.numero || '').replace(/\D/g, '');
-      if (numLimpoVis && typeof obterBancoMidias === 'function') {
-        const db = await obterBancoMidias();
-        if (db) {
-          await new Promise(resolve => {
-            try {
-              const tx = db.transaction(['fotos_orcamento'], 'readonly');
-              const req = tx.objectStore('fotos_orcamento').getAll();
-              req.onsuccess = function(e) {
-                const idbFotos = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoVis);
-                if (idbFotos.length > 0) {
-                  o.fotos = idbFotos;
-                  window._fotosOrcamentoMemoria = [...idbFotos];
-                }
-                resolve();
-              };
-              req.onerror = () => resolve();
-            } catch(_) { resolve(); }
-          });
-        }
-      }
-    } catch(_) {}
-  }
-  if (Array.isArray(o.fotos) && typeof desduplicarListaFotos === 'function') {
-    o.fotos = desduplicarListaFotos(o.fotos);
+  // ── Garantir fotos da O.S. atual (memória/localStorage/histórico/IndexedDB) ──
+  o.fotos = await coletarTodasFotosValidasDaOs(o.numero, o.fotos);
+  if (o.fotos.length > 0 && (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length)) {
+    window._fotosOrcamentoMemoria = [...o.fotos];
   }
 
   o.formatoPdf = _modoPdfOrcamentoSelecionado || 'detalhado';
@@ -23829,45 +23892,7 @@ async function enviarOrcamentoParaAssinaturaDigital() {
 
   try {
     // 0. 📸 Garante captura IMEDIATA de TODAS as fotos da O.S. (memória + getOrc + IndexedDB) antes de qualquer mutação
-    let listaCombinadaFotos = [];
-    if (Array.isArray(d.fotos) && d.fotos.length > 0) listaCombinadaFotos.push(...d.fotos);
-    if (window._fotosOrcamentoMemoria && Array.isArray(window._fotosOrcamentoMemoria) && window._fotosOrcamentoMemoria.length > 0) {
-      listaCombinadaFotos.push(...window._fotosOrcamentoMemoria);
-    }
-    if (typeof obterFotosOrcamentoParaPdf === 'function') {
-      const fTemp = obterFotosOrcamentoParaPdf(d.numero);
-      if (Array.isArray(fTemp) && fTemp.length > 0) listaCombinadaFotos.push(...fTemp);
-    }
-    try {
-      const numLimpoIdb = String(d.numero || '').replace(/\D/g, '');
-      if (numLimpoIdb && typeof obterBancoMidias === 'function') {
-        const dbAssin = await obterBancoMidias();
-        if (dbAssin) {
-          await new Promise(resolve => {
-            try {
-              const txA = dbAssin.transaction(['fotos_orcamento'], 'readonly');
-              const reqA = txA.objectStore('fotos_orcamento').getAll();
-              reqA.onsuccess = function(e) {
-                const idbA = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoIdb);
-                if (idbA.length > 0) listaCombinadaFotos.push(...idbA);
-                resolve();
-              };
-              reqA.onerror = () => resolve();
-            } catch(_) { resolve(); }
-          });
-        }
-      }
-    } catch(_) {}
-    if (!listaCombinadaFotos.length) {
-      try {
-        const salvTemp = localStorage.getItem('sdm_orc_fotos_temp') || localStorage.getItem('sdm_cam_capturas');
-        if (salvTemp) {
-          const arrTemp = JSON.parse(salvTemp);
-          if (Array.isArray(arrTemp) && arrTemp.length > 0) listaCombinadaFotos.push(...arrTemp);
-        }
-      } catch(_) {}
-    }
-    let fotosAtuaisOs = (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(listaCombinadaFotos) : listaCombinadaFotos;
+    let fotosAtuaisOs = await coletarTodasFotosValidasDaOs(d.numero, d.fotos);
     const fotosOriginaisCompletasOs = [...fotosAtuaisOs];
     d.fotos = fotosAtuaisOs;
 
@@ -25732,7 +25757,11 @@ async function gerarPdfOrcamentoDoc(dados) {
     if (dados.fotos && Array.isArray(dados.fotos)) fotosParaEmbed = dados.fotos;
   }
   // Filtra estritamente fotos que tenham dados de imagem válidos (> 50 chars)
-  fotosParaEmbed = (fotosParaEmbed || []).filter(f => f && (f.dataUrl || f.src || f.url || f.data || '').length > 50);
+  fotosParaEmbed = (fotosParaEmbed || []).filter(f => {
+    if (!f) return false;
+    if (typeof f === 'string') return f.length > 50;
+    return (f.dataUrl || f.src || f.url || f.data || '').length > 50;
+  });
   // GARANTIA ABSOLUTA CONTRA DUPLICAÇÃO NO PDF
   if (typeof desduplicarListaFotos === 'function') {
     fotosParaEmbed = desduplicarListaFotos(fotosParaEmbed);
@@ -25927,9 +25956,18 @@ async function enviarOuBaixarPdfOrcamento(orcObj = null) {
     return;
   }
 
-  // ✅ SALVA A ORDEM DE SERVIÇO AUTOMATICAMENTE AO ENVIAR PDF
+  // 📸 Coleta todas as fotos válidas ANTES de salvar (para nunca perder fotos durante o auto-save)
+  const fotosPreColetadasEnv = await coletarTodasFotosValidasDaOs(o.numero, o.fotos);
+  if (fotosPreColetadasEnv.length > 0) {
+    o.fotos = fotosPreColetadasEnv;
+    if (!window._fotosOrcamentoMemoria || !window._fotosOrcamentoMemoria.length) {
+      window._fotosOrcamentoMemoria = [...fotosPreColetadasEnv];
+    }
+  }
+
+  // ✅ SALVA A ORDEM DE SERVIÇO AUTOMATICAMENTE AO ENVIAR PDF (sem limpar fotos da tela)
   try {
-    if (typeof salvarOrdemInterna === 'function') {
+    if (!orcObj && typeof salvarOrdemInterna === 'function') {
       salvarOrdemInterna(true, false);
     }
   } catch (errAutoSave) {
@@ -25961,33 +25999,10 @@ async function enviarOuBaixarPdfOrcamento(orcObj = null) {
       endCompleto = endCompleto ? `${endCompleto}, Nº ${o.num}` : `Nº ${o.num}`;
     }
 
-    // Coletar fotos da O.S. atual para incluir no PDF (sem misturar fotos de outras O.S. do IndexedDB)
-    let fotosParaPdf = (typeof obterFotosOrcamentoParaPdf === 'function') ? obterFotosOrcamentoParaPdf(o.numero) : (o.fotos || []);
-    if (!fotosParaPdf || !fotosParaPdf.length) {
-      try {
-        const numLimpoEnv = String(o.numero || '').replace(/\D/g, '');
-        if (numLimpoEnv && typeof obterBancoMidias === 'function') {
-          const dbF = await obterBancoMidias();
-          if (dbF) {
-            await new Promise(resolve => {
-              try {
-                const txF = dbF.transaction(['fotos_orcamento'], 'readonly');
-                const reqF = txF.objectStore('fotos_orcamento').getAll();
-                reqF.onsuccess = function(e) {
-                  const idbF = (e.target.result || []).filter(f => f && f.osNum && f.osNum === numLimpoEnv);
-                  if (idbF.length > 0) {
-                    fotosParaPdf = idbF;
-                    window._fotosOrcamentoMemoria = [...idbF];
-                  }
-                  resolve();
-                };
-                reqF.onerror = () => resolve();
-              } catch(_) { resolve(); }
-            });
-          }
-        }
-      } catch(_) {}
-    }
+    // Coletar fotos da O.S. atual para incluir no PDF
+    let fotosParaPdf = (fotosPreColetadasEnv && fotosPreColetadasEnv.length)
+      ? fotosPreColetadasEnv
+      : await coletarTodasFotosValidasDaOs(o.numero, o.fotos);
 
     const dadosPdf = {
       numero: o.numero,
@@ -29688,7 +29703,7 @@ function desduplicarListaFotos(arr) {
     }
 
     const ambItem = (item.ambiente || '').trim().toLowerCase();
-    const rawUrlItem = String(item.dataUrl || item.url || '');
+    const rawUrlItem = String(item.dataUrl || item.url || item.src || '');
     const lenItem = rawUrlItem.length;
     const timeItem = item.data ? new Date(item.data).getTime() : 0;
     const ehCameraItem = String(item.origem || '').toLowerCase().includes('câmera') || String(item.origem || '').toLowerCase().includes('camera');
@@ -29700,7 +29715,7 @@ function desduplicarListaFotos(arr) {
       // Fotos de ambientes diferentes NUNCA são consideradas duplicadas
       if (ambItem !== ambExist) return false;
 
-      const rawUrlExist = String(existente.dataUrl || existente.url || '');
+      const rawUrlExist = String(existente.dataUrl || existente.url || existente.src || '');
       const lenExist = rawUrlExist.length;
       const timeExist = existente.data ? new Date(existente.data).getTime() : 0;
       const ehCameraExist = String(existente.origem || '').toLowerCase().includes('câmera') || String(existente.origem || '').toLowerCase().includes('camera');
