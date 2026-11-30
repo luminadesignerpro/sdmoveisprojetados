@@ -15396,6 +15396,9 @@ function abrirModalVersoesPdf(id) {
           <button type="button" class="btn btn-whats btn-sm" onclick="enviarWhatsVersaoEspecifica('${esc(o.id)}', ${v.versao})" style="flex:1;min-width:120px;">
             📱 WhatsApp
           </button>
+          <button type="button" class="btn btn-sm" onclick="excluirVersaoPdfEspecifica('${esc(o.id)}', ${i})" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#f87171;font-weight:800;padding:6px 12px;" title="Excluir esta versão do PDF">
+            🗑️ Excluir
+          </button>
           ${(v.assinado_por || o.assinado_por) ? `<button type="button" class="btn btn-sm" onclick="abrirModalAssinaturaOs('${esc(o.id)}', ${v.versao})" style="background:rgba(74,222,128,0.18);border:1px solid #4ade80;color:#4ade80;font-weight:700;">✍️ Ver Assinatura</button>` : ''}
         </div>
       </div>
@@ -15404,6 +15407,42 @@ function abrirModalVersoesPdf(id) {
 
   modal.style.zIndex = '99999';
   modal.style.display = 'flex';
+}
+
+function excluirVersaoPdfEspecifica(osId, idxVersao) {
+  const idxOs = historico.findIndex(x => String(x.id) === String(osId));
+  if (idxOs === -1) return;
+  const o = historico[idxOs];
+  if (!Array.isArray(o.versoes_pdf) || o.versoes_pdf.length <= 1) {
+    if (!confirm(`Esta é a única versão da O.S. ${o.numero || ''}. Deseja excluir esta Ordem de Serviço do Histórico?`)) return;
+    historico.splice(idxOs, 1);
+    save(K.orders, historico);
+    fecharModalVersoesPdf();
+    if (typeof renderHist === 'function') renderHist();
+    if (typeof renderSelectContratos === 'function') renderSelectContratos();
+    return;
+  }
+
+  const v = o.versoes_pdf[idxVersao];
+  if (!v) return;
+  const labelV = v.titulo || ('Versão ' + v.versao);
+  if (!confirm(`Deseja excluir "${labelV}" (${v.total || 'R$ 0,00'}) da O.S. ${o.numero || ''}?`)) return;
+
+  o.versoes_pdf.splice(idxVersao, 1);
+  // Atualiza dados principais da O.S. para refletir a versão mais recente restante
+  const ultima = o.versoes_pdf[o.versoes_pdf.length - 1];
+  if (ultima) {
+    if (ultima.total) o.total = ultima.total;
+    if (ultima.status) o.status = ultima.status;
+    if (ultima.data) o.data_orc = ultima.data;
+    if (ultima.dados && typeof ultima.dados === 'object') {
+      o.dados = JSON.parse(JSON.stringify(ultima.dados));
+    }
+  }
+  save(K.orders, historico);
+  if (typeof renderHist === 'function') renderHist();
+  if (typeof renderSelectContratos === 'function') renderSelectContratos();
+  abrirModalVersoesPdf(osId);
 }
 
 function fecharModalVersoesPdf(e) {
