@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.93 (Botão Instagram @sdmoveisprojetados no Portal do Cliente)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.93';
+// Service Worker PWA – SD Móveis Projetados v9.5.94 (Botão Excluir nas versões do PDF no Histórico)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.94';
 const ASSETS = [
   '/',
   '/index.html',
