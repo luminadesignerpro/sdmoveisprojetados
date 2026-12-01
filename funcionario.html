@@ -16527,8 +16527,6 @@ function abrirModalRegistrarBatidaPonto() {
   // 5. Descrição e Justificativa de Falta
   var txtDesc = document.getElementById('rbp-descricao');
   if (txtDesc) txtDesc.value = '';
-  var selFaltaMotivo = document.getElementById('rbp-falta-motivo');
-  if (selFaltaMotivo) selFaltaMotivo.selectedIndex = 0;
   var txtFaltaJust = document.getElementById('rbp-falta-justificativa');
   if (txtFaltaJust) txtFaltaJust.value = '';
   var chkFaltaWhats = document.getElementById('rbp-falta-avisar-whats');
@@ -17136,7 +17134,7 @@ function notificarEmpresaFaltaPonto(regFalta, enviarWhats) {
         colaborador: funcNome,
         cliente: 'Aviso de Falta (' + dataFmt + ')',
         os: 'FALTA ' + dataFmt,
-        texto: '🚫 FALTA JUSTIFICADA EM ' + dataFmt + '\nMotivo: ' + motivo + '\nJustificativa: ' + just,
+        texto: '🚫 FALTA JUSTIFICADA EM ' + dataFmt + '\nJustificativa: ' + just,
         midias: [],
         dataHora: new Date().toLocaleString('pt-BR'),
         timestamp: Date.now(),
@@ -17204,7 +17202,6 @@ function notificarEmpresaFaltaPonto(regFalta, enviarWhats) {
         var msgZap = '🚫 *AVISO DE FALTA — SD MÓVEIS PROJETADOS*\n\n' +
           '👤 *Funcionário:* ' + funcNome + '\n' +
           '📅 *Data:* ' + dataFmt + '\n' +
-          '📋 *Motivo:* ' + motivo + '\n' +
           '📝 *Justificativa:* ' + just;
         window.open('https://wa.me/' + telEmpresa + '?text=' + encodeURIComponent(msgZap), '_blank');
       } catch(_) {}
@@ -17236,25 +17233,24 @@ function salvarBatidaPontoModal() {
 
   // ── MODO FALTA / AUSÊNCIA COM JUSTIFICATIVA ──
   if (_jornadaPontoAtiva === 'falta') {
-    var selMotivo = document.getElementById('rbp-falta-motivo');
     var txtJust = document.getElementById('rbp-falta-justificativa');
     var chkWhats = document.getElementById('rbp-falta-avisar-whats');
-    var motivoFalta = selMotivo ? selMotivo.value : 'Falta Justificada';
     var justDetalhes = txtJust ? txtJust.value.trim() : '';
-    if (motivoFalta === 'Outro Motivo' && !justDetalhes) {
-      if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, descreva a justificativa da falta para a empresa!', 'aviso');
-      else alert('Por favor, descreva a justificativa da falta para a empresa!');
+    if (!justDetalhes) {
+      if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, digite a justificativa da falta para a empresa!', 'aviso');
+      else alert('Por favor, digite a justificativa da falta para a empresa!');
       if (txtJust) txtJust.focus();
       return;
     }
-    var justCompleta = justDetalhes ? (motivoFalta + ': ' + justDetalhes) : motivoFalta;
+    var motivoFalta = 'Falta Justificada';
+    var justCompleta = justDetalhes;
     var registroFalta = {
       id: 'falta_' + Date.now(),
       data: dataVal,
       dataFormatada: dataFormatada,
       funcionario: funcVal,
       jornada: 'falta',
-      jornadaTexto: 'Falta (' + motivoFalta + ')',
+      jornadaTexto: 'Falta Justificada',
       cliente: 'Ausência / Falta',
       valor: '0,00',
       statusPagamento: 'Falta Justificada',
@@ -18332,18 +18328,7 @@ window.toggleMiniNovoFuncionarioPonto = toggleMiniNovoFuncionarioPonto;
         <span>📋</span> <span>Justificativa da Falta</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:12px;font-weight:700;color:#fecaca;">Motivo da Falta *</label>
-        <select id="rbp-falta-motivo" style="width:100%;background:#181a2c;border:1.5px solid rgba(239,68,68,0.35);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:#ffffff;outline:none;box-sizing:border-box;cursor:pointer;">
-          <option value="Atestado Médico / Consulta" style="background:#181a2c;color:#ffffff;">🩺 Atestado Médico / Consulta</option>
-          <option value="Problema de Saúde / Repouso" style="background:#181a2c;color:#ffffff;">💊 Problema de Saúde / Repouso</option>
-          <option value="Emergência Familiar" style="background:#181a2c;color:#ffffff;">🚨 Emergência Familiar</option>
-          <option value="Imprevisto de Transporte" style="background:#181a2c;color:#ffffff;">🚗 Imprevisto de Transporte</option>
-          <option value="Assuntos Jurídicos / Pessoais" style="background:#181a2c;color:#ffffff;">🏛️ Assuntos Jurídicos / Pessoais</option>
-          <option value="Outro Motivo" style="background:#181a2c;color:#ffffff;">✏️ Outro Motivo</option>
-        </select>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-size:12px;font-weight:700;color:#fecaca;">Detalhes da Justificativa *</label>
+        <label style="font-size:12px;font-weight:700;color:#fecaca;">Justificativa *</label>
         <textarea id="rbp-falta-justificativa" rows="3" placeholder="Explique brevemente o motivo da falta para a empresa..." style="width:100%;background:#181a2c;border:1.5px solid rgba(239,68,68,0.35);border-radius:10px;padding:10px 12px;font-size:13px;color:#ffffff;outline:none;box-sizing:border-box;resize:vertical;font-family:inherit;"></textarea>
       </div>
       <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#86efac;cursor:pointer;">
