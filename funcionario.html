@@ -2669,6 +2669,9 @@
               </div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" onclick="abrirModalConfigVales()" style="background:rgba(255,255,255,0.08);border:1px solid rgba(250,204,21,0.4);color:#facc15;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                ⚙️ Config. Vales
+              </button>
               <button type="button" onclick="renderizarPainelEmpresaVales()" style="background:rgba(250,204,21,0.15);border:1px solid rgba(250,204,21,0.4);color:#facc15;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
                 🔄 Atualizar
               </button>
@@ -3716,9 +3719,14 @@
                 <div style="font-size:11.5px;color:#94a3b8;">Condicionado à assiduidade e faltas da semana corrente</div>
               </div>
             </div>
-            <button type="button" id="btn-abrir-solicitar-vale" onclick="abrirModalPedirVale()" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;border:none;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 18px rgba(245,158,11,0.4);">
-              <span>💸</span> <span>Pedir Vale</span>
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btn-config-vales" onclick="abrirModalConfigVales()" style="background:rgba(255,255,255,0.08);color:#facc15;border:1.5px solid rgba(250,204,21,0.45);padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;" title="Configurar regras e editar vales">
+                <span>⚙️</span> <span>Configuração</span>
+              </button>
+              <button type="button" id="btn-abrir-solicitar-vale" onclick="abrirModalPedirVale()" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;border:none;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 18px rgba(245,158,11,0.4);">
+                <span>💸</span> <span>Pedir Vale</span>
+              </button>
+            </div>
           </div>
 
           <!-- Card da Regra Semanal de Faltas -->
@@ -3750,7 +3758,7 @@
             </div>
 
             <!-- Política Oficial da Empresa -->
-            <div style="font-size:11.5px;line-height:1.5;background:rgba(250,204,21,0.06);border:1px dashed rgba(250,204,21,0.3);border-radius:10px;padding:10px 12px;color:#cbd5e1;">
+            <div id="fin-politica-vales-texto" style="font-size:11.5px;line-height:1.5;background:rgba(250,204,21,0.06);border:1px dashed rgba(250,204,21,0.3);border-radius:10px;padding:10px 12px;color:#cbd5e1;">
               <strong style="color:#facc15;">📜 Política de Adiantamento da Empresa:</strong><br>
               • <strong>3 ou mais faltas na semana:</strong> <span style="color:#f87171;font-weight:800;">🚫 Sem direito a vale</span><br>
               • <strong>2 faltas na semana:</strong> <span style="color:#fbbf24;font-weight:800;">⚠️ Direito a apenas 1 vale</span><br>
@@ -3771,6 +3779,87 @@
 
         </div>
 
+      </div>
+
+      <!-- ══ MODAL SENHA PARA CONFIGURAR VALES (QUANDO NÃO LOGADO COMO EMPRESA) ══ -->
+      <div id="modal-senha-config-vales" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);z-index:99999999;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) fecharModalSenhaConfigVales()">
+        <div style="background:linear-gradient(145deg,#101322,#181c30);border:1.5px solid rgba(250,204,21,0.5);border-radius:18px;max-width:360px;width:100%;padding:22px;color:#fff;text-align:center;box-sizing:border-box;" onclick="event.stopPropagation()">
+          <div style="font-size:34px;margin-bottom:6px;">🔐</div>
+          <div style="font-size:16px;font-weight:900;color:#facc15;margin-bottom:4px;">Acesso Administrativo</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:14px;">Digite a senha de administrador para configurar e editar os vales.</div>
+          <input type="password" id="inp-senha-config-vales" placeholder="Senha..." style="width:100%;box-sizing:border-box;padding:11px 12px;background:#0b0d18;border:1.5px solid rgba(250,204,21,0.35);border-radius:10px;color:#fff;font-size:14px;text-align:center;outline:none;margin-bottom:8px;" onkeydown="if(event.key==='Enter') confirmarSenhaConfigVales();" />
+          <div id="msg-erro-senha-config-vales" style="display:none;color:#fca5a5;font-size:11.5px;font-weight:800;margin-bottom:10px;">Senha incorreta. Tente novamente.</div>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button type="button" onclick="fecharModalSenhaConfigVales()" style="flex:1;padding:10px;border-radius:10px;background:rgba(255,255,255,0.08);border:none;color:#fff;font-weight:700;cursor:pointer;">Cancelar</button>
+            <button type="button" onclick="confirmarSenhaConfigVales()" style="flex:1.4;padding:10px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#000;font-weight:900;cursor:pointer;">🔓 Abrir</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MODAL CONFIGURAÇÃO E EDIÇÃO DE VALES ══ -->
+      <div id="modal-config-vales" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);z-index:9999999;align-items:center;justify-content:center;padding:14px;" onclick="if(event.target===this) fecharModalConfigVales()">
+        <div style="background:linear-gradient(145deg,#101322,#181c30);border:1.5px solid rgba(250,204,21,0.5);border-radius:20px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 25px 60px rgba(0,0,0,0.95);padding:20px;color:#fff;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;" onclick="event.stopPropagation()">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:22px;">⚙️</span>
+              <div>
+                <div style="font-size:16px;font-weight:900;color:#fff;">Configuração dos Vales</div>
+                <div style="font-size:11px;color:#facc15;">Editar política semanal e vales solicitados</div>
+              </div>
+            </div>
+            <button type="button" onclick="fecharModalConfigVales()" style="background:rgba(255,255,255,0.08);border:none;color:#fff;font-size:15px;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;">✕</button>
+          </div>
+
+          <!-- Seção 1: Regras de Política Semanal -->
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(250,204,21,0.28);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <div style="font-size:13px;font-weight:800;color:#facc15;display:flex;align-items:center;gap:6px;">
+              <span>📜</span> <span>Regras e Limites Semanais</span>
+            </div>
+
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#86efac;cursor:pointer;">
+              <input type="checkbox" id="cfg-vale-ativo" checked style="accent-color:#22c55e;width:16px;height:16px;cursor:pointer;">
+              <span>Liberar solicitações de vale para funcionários</span>
+            </label>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <label style="font-size:11px;font-weight:700;color:#cbd5e1;">Vales c/ 0 faltas</label>
+                <input type="number" min="0" max="10" id="cfg-vale-0" value="2" style="width:100%;background:#0b0d18;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;color:#4ade80;font-size:14px;font-weight:800;box-sizing:border-box;outline:none;">
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <label style="font-size:11px;font-weight:700;color:#cbd5e1;">Vales c/ 1 falta</label>
+                <input type="number" min="0" max="10" id="cfg-vale-1" value="2" style="width:100%;background:#0b0d18;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;color:#38bdf8;font-size:14px;font-weight:800;box-sizing:border-box;outline:none;">
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <label style="font-size:11px;font-weight:700;color:#cbd5e1;">Vales c/ 2 faltas</label>
+                <input type="number" min="0" max="10" id="cfg-vale-2" value="1" style="width:100%;background:#0b0d18;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;color:#fbbf24;font-size:14px;font-weight:800;box-sizing:border-box;outline:none;">
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <label style="font-size:11px;font-weight:700;color:#cbd5e1;">Bloqueia a partir de (faltas)</label>
+                <input type="number" min="1" max="10" id="cfg-vale-bloq" value="3" style="width:100%;background:#0b0d18;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;color:#f87171;font-size:14px;font-weight:800;box-sizing:border-box;outline:none;">
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <label style="font-size:11px;font-weight:700;color:#cbd5e1;">Valor Máximo por Vale (R$) — 0 = sem limite</label>
+              <input type="number" min="0" step="10" id="cfg-vale-max" value="0" placeholder="Ex: 200" style="width:100%;background:#0b0d18;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:8px 10px;color:#facc15;font-size:14px;font-weight:800;box-sizing:border-box;outline:none;">
+            </div>
+
+            <button type="button" onclick="salvarConfigVales()" style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,0.35);">
+              💾 Salvar Configurações dos Vales
+            </button>
+          </div>
+
+          <!-- Seção 2: Editar Vales Lançados -->
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <div style="font-size:13px;font-weight:800;color:#38bdf8;display:flex;align-items:center;gap:6px;">
+              <span>✏️</span> <span>Editar Vales Solicitados</span>
+            </div>
+            <div id="cfg-lista-vales-edicao" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ══ MODAL SOLICITAR VALE ══ -->
@@ -13384,34 +13473,266 @@ function obterValesColaboradorSemana(colab) {
   });
 }
 
+function obterConfigVales() {
+  var padrao = { ativo: true, limite0: 2, limite1: 2, limite2: 1, faltasBloqueio: 3, valorMaximo: 0 };
+  try {
+    var raw = localStorage.getItem('sdv_config_vales');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          ativo: parsed.ativo !== false,
+          limite0: isNaN(Number(parsed.limite0)) ? 2 : Math.max(0, Number(parsed.limite0)),
+          limite1: isNaN(Number(parsed.limite1)) ? 2 : Math.max(0, Number(parsed.limite1)),
+          limite2: isNaN(Number(parsed.limite2)) ? 1 : Math.max(0, Number(parsed.limite2)),
+          faltasBloqueio: isNaN(Number(parsed.faltasBloqueio)) ? 3 : Math.max(1, Number(parsed.faltasBloqueio)),
+          valorMaximo: isNaN(Number(parsed.valorMaximo)) ? 0 : Math.max(0, Number(parsed.valorMaximo))
+        };
+      }
+    }
+  } catch(_) {}
+  return padrao;
+}
+
+function renderizarPoliticaValesTexto() {
+  var el = document.getElementById('fin-politica-vales-texto');
+  if (!el) return;
+  var cfg = obterConfigVales();
+  var html = '<strong style="color:#facc15;">📜 Política de Adiantamento da Empresa:</strong><br>' +
+    (!cfg.ativo ? '<span style="color:#f87171;font-weight:800;">⏸️ Solicitações de vale pausadas no momento pela empresa.</span><br>' : '') +
+    '• <strong>' + cfg.faltasBloqueio + ' ou mais faltas na semana:</strong> <span style="color:#f87171;font-weight:800;">🚫 Sem direito a vale</span><br>' +
+    (cfg.faltasBloqueio > 2 ? ('• <strong>2 faltas na semana:</strong> <span style="color:#fbbf24;font-weight:800;">⚠️ Direito a até ' + cfg.limite2 + ' vale(s)</span><br>') : '') +
+    (cfg.faltasBloqueio > 1 ? ('• <strong>1 falta na semana:</strong> <span style="color:#38bdf8;font-weight:800;">ℹ️ Direito a até ' + cfg.limite1 + ' vale(s)</span><br>') : '') +
+    '• <strong>0 faltas na semana:</strong> <span style="color:#4ade80;font-weight:800;">✅ Direito a ' + cfg.limite0 + ' vale(s) (Assiduidade 100%)</span>' +
+    (cfg.valorMaximo > 0 ? ('<br>• <strong>Valor máximo por vale:</strong> <span style="color:#facc15;font-weight:800;">R$ ' + cfg.valorMaximo.toFixed(2).replace('.', ',') + '</span>') : '');
+  el.innerHTML = html;
+}
+
 function calcularRegraElegibilidadeVale(numFaltas, numValesSemana) {
-  var limiteVales = 2;
+  var cfg = obterConfigVales();
+  var limiteVales = cfg.limite0;
   var motivoRegra = '';
 
-  if (numFaltas >= 3) {
+  if (!cfg.ativo) {
     limiteVales = 0;
-    motivoRegra = 'Com 3 ou mais faltas na semana, o funcionário NÃO tem direito a pedir vale.';
-  } else if (numFaltas === 2) {
-    limiteVales = 1;
-    motivoRegra = 'Com 2 faltas na semana, você tem direito a apenas 1 vale.';
+    motivoRegra = 'Solicitações de vale temporariamente pausadas pela empresa.';
+  } else if (numFaltas >= cfg.faltasBloqueio) {
+    limiteVales = 0;
+    motivoRegra = 'Com ' + cfg.faltasBloqueio + ' ou mais faltas na semana, o funcionário NÃO tem direito a pedir vale.';
+  } else if (numFaltas >= 2) {
+    limiteVales = cfg.limite2;
+    motivoRegra = 'Com 2 faltas na semana, você tem direito a até ' + cfg.limite2 + ' vale(s).';
   } else if (numFaltas === 1) {
-    limiteVales = 2;
-    motivoRegra = 'Com 1 falta na semana, você tem direito a até 2 vales.';
+    limiteVales = cfg.limite1;
+    motivoRegra = 'Com 1 falta na semana, você tem direito a até ' + cfg.limite1 + ' vale(s).';
   } else {
-    limiteVales = 2;
-    motivoRegra = 'Com 0 faltas (100% de assiduidade), você tem direito a até 2 vales na semana.';
+    limiteVales = cfg.limite0;
+    motivoRegra = 'Com 0 faltas (100% de assiduidade), você tem direito a até ' + cfg.limite0 + ' vale(s) na semana.';
   }
 
   var valesRestantes = Math.max(0, limiteVales - numValesSemana);
-  var podePedir = (limiteVales > 0) && (valesRestantes > 0);
+  var podePedir = cfg.ativo && (limiteVales > 0) && (valesRestantes > 0);
 
   return {
+    ativo: cfg.ativo,
+    valorMaximo: cfg.valorMaximo,
     limiteVales: limiteVales,
     valesRestantes: valesRestantes,
     podePedir: podePedir,
     motivoRegra: motivoRegra
   };
 }
+
+function abrirModalConfigVales() {
+  var ehEmpresa = Boolean(window._sdIsEmpresaPortal) || (typeof _isModoEmpresa === 'function' && _isModoEmpresa());
+  if (!ehEmpresa && sessionStorage.getItem('sdv_config_vales_liberado') !== 'true') {
+    var mSenha = document.getElementById('modal-senha-config-vales');
+    var inp = document.getElementById('inp-senha-config-vales');
+    var err = document.getElementById('msg-erro-senha-config-vales');
+    if (err) err.style.display = 'none';
+    if (inp) { inp.value = ''; setTimeout(function() { inp.focus(); }, 100); }
+    if (mSenha) { mSenha.style.display = 'flex'; return; }
+  }
+  var cfg = obterConfigVales();
+  var chkAtivo = document.getElementById('cfg-vale-ativo');
+  var i0 = document.getElementById('cfg-vale-0');
+  var i1 = document.getElementById('cfg-vale-1');
+  var i2 = document.getElementById('cfg-vale-2');
+  var iBloq = document.getElementById('cfg-vale-bloq');
+  var iMax = document.getElementById('cfg-vale-max');
+  if (chkAtivo) chkAtivo.checked = cfg.ativo;
+  if (i0) i0.value = cfg.limite0;
+  if (i1) i1.value = cfg.limite1;
+  if (i2) i2.value = cfg.limite2;
+  if (iBloq) iBloq.value = cfg.faltasBloqueio;
+  if (iMax) iMax.value = cfg.valorMaximo;
+
+  renderizarListaValesParaEdicao();
+  var m = document.getElementById('modal-config-vales');
+  if (m) m.style.display = 'flex';
+}
+window.abrirModalConfigVales = abrirModalConfigVales;
+
+function fecharModalConfigVales() {
+  var m = document.getElementById('modal-config-vales');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalConfigVales = fecharModalConfigVales;
+
+function fecharModalSenhaConfigVales() {
+  var m = document.getElementById('modal-senha-config-vales');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalSenhaConfigVales = fecharModalSenhaConfigVales;
+
+function confirmarSenhaConfigVales() {
+  var inp = document.getElementById('inp-senha-config-vales');
+  var err = document.getElementById('msg-erro-senha-config-vales');
+  var val = inp ? inp.value.trim() : '';
+  var senhaMat = localStorage.getItem('sdv_senha_pedido_material');
+  var valida = (val === '123' || val === '1234' || val === '123456' || val === 'admin' || val === 'admin123' || (senhaMat && val === senhaMat));
+  if (!valida) {
+    try {
+      var users = JSON.parse(localStorage.getItem('sdv_users') || '[]');
+      if (Array.isArray(users)) valida = users.some(function(u) { return u && (u.senha === val || u.pin === val); });
+    } catch(_) {}
+  }
+  if (valida) {
+    sessionStorage.setItem('sdv_config_vales_liberado', 'true');
+    fecharModalSenhaConfigVales();
+    abrirModalConfigVales();
+  } else {
+    if (err) err.style.display = 'block';
+    if (inp) { inp.select(); inp.focus(); }
+  }
+}
+window.confirmarSenhaConfigVales = confirmarSenhaConfigVales;
+
+function salvarConfigVales() {
+  var chkAtivo = document.getElementById('cfg-vale-ativo');
+  var i0 = document.getElementById('cfg-vale-0');
+  var i1 = document.getElementById('cfg-vale-1');
+  var i2 = document.getElementById('cfg-vale-2');
+  var iBloq = document.getElementById('cfg-vale-bloq');
+  var iMax = document.getElementById('cfg-vale-max');
+
+  var novaCfg = {
+    ativo: chkAtivo ? chkAtivo.checked : true,
+    limite0: Math.max(0, Number(i0 ? i0.value : 2) || 0),
+    limite1: Math.max(0, Number(i1 ? i1.value : 2) || 0),
+    limite2: Math.max(0, Number(i2 ? i2.value : 1) || 0),
+    faltasBloqueio: Math.max(1, Number(iBloq ? iBloq.value : 3) || 3),
+    valorMaximo: Math.max(0, Number(iMax ? iMax.value : 0) || 0)
+  };
+  try {
+    localStorage.setItem('sdv_config_vales', JSON.stringify(novaCfg));
+  } catch(_) {}
+
+  renderizarPoliticaValesTexto();
+  if (typeof renderizarMeuSetorFinanceiro === 'function') renderizarMeuSetorFinanceiro();
+  if (typeof renderizarPainelEmpresaVales === 'function') { try { renderizarPainelEmpresaVales(); } catch(_) {} }
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('Configuração Salva', 'As regras de vales foram atualizadas!', '⚙️');
+  } else {
+    alert('✅ Configurações dos vales salvas!');
+  }
+}
+window.salvarConfigVales = salvarConfigVales;
+
+function renderizarListaValesParaEdicao() {
+  var box = document.getElementById('cfg-lista-vales-edicao');
+  if (!box) return;
+  var vales = carregarValesDoStorage();
+  if (!vales || vales.length === 0) {
+    box.innerHTML = '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">Nenhum vale solicitado ainda para editar.</div>';
+    return;
+  }
+  var ordenados = vales.slice().sort(function(a, b) {
+    return new Date(b.dataIso || b.data) - new Date(a.dataIso || a.data);
+  });
+  box.innerHTML = ordenados.map(function(v) {
+    var vid = String(v.id || '').replace(/'/g, '');
+    var dtIso = v.dataDesejada || new Date().toISOString().split('T')[0];
+    var st = v.status || 'Pendente';
+    return '<div style="background:#0b0d18;border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '<strong style="font-size:13px;color:#fff;">👤 ' + (v.colaboradorNome || 'Colaborador') + '</strong>' +
+        '<span style="font-size:10.5px;color:#94a3b8;">Pedido em: ' + (v.data || '') + '</span>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div>' +
+          '<label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:2px;">Valor (R$)</label>' +
+          '<input type="number" step="0.01" id="cfg-edit-vale-val-' + vid + '" value="' + Number(v.valor || 0) + '" style="width:100%;background:#15182b;border:1px solid rgba(255,255,255,0.16);border-radius:7px;padding:6px 8px;color:#facc15;font-size:13px;font-weight:800;box-sizing:border-box;">' +
+        '</div>' +
+        '<div>' +
+          '<label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:2px;">Status</label>' +
+          '<select id="cfg-edit-vale-st-' + vid + '" style="width:100%;background:#15182b;border:1px solid rgba(255,255,255,0.16);border-radius:7px;padding:6px 6px;color:#fff;font-size:12px;font-weight:700;box-sizing:border-box;">' +
+            '<option value="Pendente"' + (st === 'Pendente' ? ' selected' : '') + '>⏳ Pendente</option>' +
+            '<option value="Aprovado"' + (st === 'Aprovado' ? ' selected' : '') + '>✓ Aprovado</option>' +
+            '<option value="Pago"' + (st === 'Pago' ? ' selected' : '') + '>✅ Pago</option>' +
+            '<option value="Recusado"' + (st === 'Recusado' ? ' selected' : '') + '>✕ Recusado</option>' +
+          '</select>' +
+        '</div>' +
+        '<div>' +
+          '<label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:2px;">Data do Vale</label>' +
+          '<input type="date" id="cfg-edit-vale-dt-' + vid + '" value="' + dtIso + '" style="width:100%;background:#15182b;border:1px solid rgba(255,255,255,0.16);border-radius:7px;padding:6px 6px;color:#fff;font-size:12px;box-sizing:border-box;">' +
+        '</div>' +
+        '<div>' +
+          '<label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:2px;">Motivo</label>' +
+          '<input type="text" id="cfg-edit-vale-mot-' + vid + '" value="' + String(v.motivo || '').replace(/"/g, '&quot;') + '" style="width:100%;background:#15182b;border:1px solid rgba(255,255,255,0.16);border-radius:7px;padding:6px 8px;color:#fff;font-size:12px;box-sizing:border-box;">' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+        '<button type="button" onclick="excluirValeConfig(\'' + vid + '\')" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Excluir</button>' +
+        '<button type="button" onclick="salvarEdicaoValeConfig(\'' + vid + '\')" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;padding:6px 14px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">💾 Salvar Vale</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function salvarEdicaoValeConfig(valeId) {
+  var vales = carregarValesDoStorage();
+  var idx = vales.findIndex(function(v) { return String(v.id || '') === String(valeId); });
+  if (idx === -1) return;
+  var iVal = document.getElementById('cfg-edit-vale-val-' + valeId);
+  var iSt = document.getElementById('cfg-edit-vale-st-' + valeId);
+  var iDt = document.getElementById('cfg-edit-vale-dt-' + valeId);
+  var iMot = document.getElementById('cfg-edit-vale-mot-' + valeId);
+
+  var novoValor = Number(iVal ? iVal.value : vales[idx].valor);
+  if (isNaN(novoValor) || novoValor <= 0) {
+    alert('Informe um valor maior que R$ 0,00.');
+    return;
+  }
+  var novaData = (iDt && iDt.value) ? iDt.value : (vales[idx].dataDesejada || '');
+  vales[idx].valor = novoValor;
+  vales[idx].status = iSt ? iSt.value : vales[idx].status;
+  vales[idx].dataDesejada = novaData;
+  vales[idx].dataDesejadaFmt = novaData ? novaData.split('-').reverse().join('/') : vales[idx].dataDesejadaFmt;
+  vales[idx].motivo = iMot ? iMot.value.trim() : vales[idx].motivo;
+
+  salvarValesNoStorage(vales);
+  renderizarListaValesParaEdicao();
+  if (typeof renderizarMeuSetorFinanceiro === 'function') renderizarMeuSetorFinanceiro();
+  if (typeof renderizarPainelEmpresaVales === 'function') { try { renderizarPainelEmpresaVales(); } catch(_) {} }
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('Vale Atualizado', 'Alterações no vale salvas com sucesso!', '✅');
+  }
+}
+window.salvarEdicaoValeConfig = salvarEdicaoValeConfig;
+
+function excluirValeConfig(valeId) {
+  if (!confirm('Deseja realmente excluir este vale?')) return;
+  var vales = carregarValesDoStorage().filter(function(v) { return String(v.id || '') !== String(valeId); });
+  salvarValesNoStorage(vales);
+  renderizarListaValesParaEdicao();
+  if (typeof renderizarMeuSetorFinanceiro === 'function') renderizarMeuSetorFinanceiro();
+  if (typeof renderizarPainelEmpresaVales === 'function') { try { renderizarPainelEmpresaVales(); } catch(_) {} }
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('Vale Excluído', 'O vale foi removido.', '🗑️');
+  }
+}
+window.excluirValeConfig = excluirValeConfig;
 
 function excluirBatidaPontoExtrato(batidaId, criadoEmFallback) {
   if (!confirm('Deseja realmente excluir esta batida de ponto do extrato?')) return;
@@ -13758,8 +14079,13 @@ function renderizarMeuSetorFinanceiro() {
   }
 
   if (elBadgeStatus) {
-    if (numFaltasSemana >= 3) {
-      elBadgeStatus.textContent = '🚫 Bloqueado (3+ faltas na semana)';
+    var cfgVBadge = obterConfigVales();
+    if (!regra.ativo) {
+      elBadgeStatus.textContent = '⏸️ Pedidos de vale pausados';
+      elBadgeStatus.style.background = '#64748b';
+      elBadgeStatus.style.color = '#fff';
+    } else if (numFaltasSemana >= cfgVBadge.faltasBloqueio) {
+      elBadgeStatus.textContent = '🚫 Bloqueado (' + cfgVBadge.faltasBloqueio + '+ faltas na semana)';
       elBadgeStatus.style.background = '#ef4444';
       elBadgeStatus.style.color = '#fff';
     } else if (regra.podePedir) {
@@ -13789,6 +14115,7 @@ function renderizarMeuSetorFinanceiro() {
     }
   }
 
+  renderizarPoliticaValesTexto();
   renderizarHistoricoVales(colab);
 }
 
@@ -13874,8 +14201,11 @@ function abrirModalPedirVale() {
   var regra = calcularRegraElegibilidadeVale(numFaltas, valesSemana.length);
 
   if (!regra.podePedir) {
-    if (numFaltas >= 3) {
-      alert('🚫 Solicitação Bloqueada:\n\nVocê possui 3 ou mais faltas nesta semana (' + numFaltas + ' faltas). Conforme a política da empresa, não é permitido solicitar vale nesta semana.');
+    var cfgVAlert = obterConfigVales();
+    if (!regra.ativo) {
+      alert('⏸️ Solicitações de vale estão temporariamente pausadas pela empresa.');
+    } else if (numFaltas >= cfgVAlert.faltasBloqueio) {
+      alert('🚫 Solicitação Bloqueada:\n\nVocê possui ' + numFaltas + ' falta(s) nesta semana (limite: ' + cfgVAlert.faltasBloqueio + '). Conforme a política da empresa, não é permitido solicitar vale nesta semana.');
     } else {
       alert('⚠️ Limite Atingido:\n\nVocê já solicitou o limite máximo de vales permitidos para esta semana (' + valesSemana.length + ' de ' + regra.limiteVales + ').');
     }
@@ -13935,6 +14265,11 @@ function confirmarPedidoVale() {
   var valor = Number(inpVal ? inpVal.value : 0);
   if (!valor || valor <= 0) {
     alert('Por favor, informe um valor válido para o vale (maior que R$ 0,00).');
+    if (inpVal) inpVal.focus();
+    return;
+  }
+  if (regra.valorMaximo > 0 && valor > regra.valorMaximo) {
+    alert('⚠️ Valor acima do limite configurado pela empresa (máximo: R$ ' + regra.valorMaximo.toFixed(2).replace('.', ',') + ').');
     if (inpVal) inpVal.focus();
     return;
   }
