@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.98 (Opção de Falta com Justificativa no modal Bater Ponto e notificação automática para a empresa)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.98';
+// Service Worker PWA – SD Móveis Projetados v9.5.99 (Exclusão do seletor Motivo da Falta mantendo justificativa livre no modal Bater Ponto)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.99';
 const ASSETS = [
   '/',
   '/index.html',
