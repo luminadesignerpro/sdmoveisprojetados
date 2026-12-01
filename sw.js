@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.96 (Compressão de fotos 480px/0.4 + retry 3x no upload Catbox e ntfy para PDF com fotos no link WhatsApp)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.96';
+// Service Worker PWA – SD Móveis Projetados v9.5.97 (Unificação da lista de funcionários cadastrados no Login do Portal do Funcionário e Modal Bater Ponto)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.97';
 const ASSETS = [
   '/',
   '/index.html',

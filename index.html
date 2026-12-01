@@ -47094,6 +47094,16 @@ function popularFuncionariosModalPonto(selecionarNome) {
     }
   } catch(_) {}
 
+  // Funcionários cadastrados em sdv_funcionarios e configurações
+  try {
+    if (typeof load === 'function' && typeof K !== 'undefined' && K.employees) {
+      var sEmp = load(K.employees, []);
+      if (Array.isArray(sEmp)) sEmp.forEach(function(f) { if (f && f.nome && f.nome.trim()) nomes.add(f.nome.trim()); });
+    }
+    var cfgs = JSON.parse(localStorage.getItem('sdv_dados_funcionarios_config') || '{}');
+    Object.keys(cfgs).forEach(function(k) { if (cfgs[k] && cfgs[k].nome && cfgs[k].nome.trim()) nomes.add(cfgs[k].nome.trim()); });
+  } catch(_) {}
+
   // Se vazio, adiciona apenas o colaborador padrão
   if (nomes.size === 0) {
     nomes.add('Samuel David');
