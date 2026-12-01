@@ -24205,21 +24205,73 @@ async function enviarOrcamentoParaAssinaturaDigital() {
     let catboxFileId = '';
     try {
       if (typeof gerarPdfOrcamentoDoc === 'function') {
+        // ✅ v9.5.96: Comprime fotos para upload (480px / 0.40 qualidade) → PDF menor, mais chances de upload
+        const comprimirFotoParaUpload = (f) => new Promise(res => {
+          const rawUrl = f.src || f.dataUrl || f.url || f.data || (typeof f === 'string' ? f : '');
+          if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.startsWith('data:image')) return res(f);
+          const safeT = setTimeout(() => res(f), 4000);
+          const img = new Image();
+          img.onload = () => {
+            clearTimeout(safeT);
+            const maxD = 480;
+            let w = img.width, h = img.height;
+            if (w > maxD || h > maxD) {
+              if (w > h) { h = Math.round((h * maxD) / w); w = maxD; }
+              else { w = Math.round((w * maxD) / h); h = maxD; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            res({ id: f.id, dataUrl: cv.toDataURL('image/jpeg', 0.40), src: cv.toDataURL('image/jpeg', 0.40), ambiente: f.ambiente || 'Sala', origem: f.origem || 'Câmera' });
+          };
+          img.onerror = () => { clearTimeout(safeT); res(f); };
+          img.src = rawUrl;
+        });
+
         // Usa as fotos originais completas capturadas no Passo 0 (antes de proxNumero++ alterar o painel)
         const fotosFinaisPdf = (Array.isArray(fotosOriginaisCompletasOs) && fotosOriginaisCompletasOs.length > 0)
           ? fotosOriginaisCompletasOs
           : (d.fotos || []);
-        const dadosPdfIgualVisualizar = (typeof normalizarDadosParaPdf === 'function')
+
+        // ✅ v9.5.96: Comprime fotos antes de gerar o PDF para upload (PDF menor = upload mais confiável)
+        let fotosParaUploadPdf = fotosFinaisPdf;
+        if (fotosFinaisPdf.length > 0) {
+          try {
+            fotosParaUploadPdf = await Promise.all(fotosFinaisPdf.map(comprimirFotoParaUpload));
+          } catch(_) { fotosParaUploadPdf = fotosFinaisPdf; }
+        }
+
+        const dadosPdfUpload = (typeof normalizarDadosParaPdf === 'function')
           ? normalizarDadosParaPdf({
               ...d,
               formatoPdf: _modoPdfOrcamentoSelecionado || 'detalhado',
               ambientes: (Array.isArray(d.ambientes) && d.ambientes.length) ? d.ambientes : ((typeof obterResumoAmbientesParaPdf === 'function') ? obterResumoAmbientesParaPdf() : []),
-              fotos: (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(fotosFinaisPdf) : fotosFinaisPdf
+              fotos: (typeof desduplicarListaFotos === 'function') ? desduplicarListaFotos(fotosParaUploadPdf) : fotosParaUploadPdf
             })
-          : d;
-        const pdfBlobCompleto = await gerarPdfOrcamentoDoc(dadosPdfIgualVisualizar);
+          : { ...d, fotos: fotosParaUploadPdf };
+        const pdfBlobCompleto = await gerarPdfOrcamentoDoc(dadosPdfUpload);
         if (pdfBlobCompleto) {
-          // 1. Upload permanente via servidor (/api/gerar-pdf-orcamento POST -> Catbox.moe + fallback ntfy) se couber no limite Vercel (~4.5MB)
+          // 1. Upload permanente via servidor (/api/gerar-pdf-orcamento POST -> Catbox.moe) com retry 3x
+          const uploadComRetry = async (pdfB64, tentativas = 3) => {
+            for (let t = 1; t <= tentativas; t++) {
+              try {
+                const rUp = await fetch('/api/gerar-pdf-orcamento', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ pdfBase64: pdfB64, fileName: `Orcamento-${numOsLimpo}.pdf`, numOs: numOsLimpo })
+                });
+                if (rUp.ok) {
+                  const dUp = await rUp.json().catch(() => ({}));
+                  if (dUp.c || dUp.p) return dUp;
+                }
+              } catch (eT) {
+                console.warn(`Upload tentativa ${t} falhou:`, eT);
+                if (t < tentativas) await new Promise(r => setTimeout(r, 1200 * t));
+              }
+            }
+            return {};
+          };
+
           try {
             const pdfB64 = await new Promise((resolve, reject) => {
               const rd = new FileReader();
@@ -24227,41 +24279,38 @@ async function enviarOrcamentoParaAssinaturaDigital() {
               rd.onerror = reject;
               rd.readAsDataURL(pdfBlobCompleto);
             });
-            if (pdfB64 && pdfB64.length <= 3800000) {
-              const rUp = await fetch('/api/gerar-pdf-orcamento', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  pdfBase64: pdfB64,
-                  fileName: `Orcamento-${numOsLimpo}.pdf`,
-                  numOs: numOsLimpo
-                })
-              });
-              if (rUp.ok) {
-                const dUp = await rUp.json().catch(() => ({}));
-                if (dUp.c) catboxFileId = dUp.c;
-                if (dUp.p) pdfFileId = dUp.p;
-              }
+            // ✅ v9.5.96: Aceita PDFs até 4.5MB (comprimidos com fotos em 480px cabem bem)
+            if (pdfB64 && pdfB64.length <= 4500000) {
+              const dUp = await uploadComRetry(pdfB64);
+              if (dUp.c) catboxFileId = dUp.c;
+              if (dUp.p) pdfFileId = dUp.p;
             }
           } catch (eUp) {
             console.warn('Erro ao enviar PDF para upload:', eUp);
           }
 
-          // 2. Fallback direto ntfy caso upload-pdf não tenha retornado IDs
+          // 2. Fallback direto ntfy com retry (3 tentativas) caso upload não tenha retornado IDs
           if (!catboxFileId && !pdfFileId) {
-            const resNtfy = await fetch(`https://ntfy.sh/sdm_os_${numOsLimpo}_pdf`, {
-              method: 'POST',
-              body: pdfBlobCompleto,
-              headers: { 'Filename': `Orcamento-${numOsLimpo}.pdf` }
-            });
-            if (resNtfy.ok) {
-              const dataNtfy = await resNtfy.json().catch(() => ({}));
-              if (dataNtfy.attachment && dataNtfy.attachment.url) {
-                const urlParts = dataNtfy.attachment.url.split('/');
-                const lastPart = urlParts[urlParts.length - 1];
-                pdfFileId = (dataNtfy.id || lastPart.split('.')[0]);
-              } else if (dataNtfy.id) {
-                pdfFileId = dataNtfy.id;
+            for (let nt = 1; nt <= 3; nt++) {
+              try {
+                const resNtfy = await fetch(`https://ntfy.sh/sdm_os_${numOsLimpo}_pdf`, {
+                  method: 'POST',
+                  body: pdfBlobCompleto,
+                  headers: { 'Filename': `Orcamento-${numOsLimpo}.pdf` }
+                });
+                if (resNtfy.ok) {
+                  const dataNtfy = await resNtfy.json().catch(() => ({}));
+                  if (dataNtfy.attachment && dataNtfy.attachment.url) {
+                    const urlParts = dataNtfy.attachment.url.split('/');
+                    pdfFileId = (dataNtfy.id || urlParts[urlParts.length - 1].split('.')[0]);
+                  } else if (dataNtfy.id) {
+                    pdfFileId = dataNtfy.id;
+                  }
+                  if (pdfFileId) break;
+                }
+              } catch(eNt) {
+                console.warn(`ntfy tentativa ${nt} falhou:`, eNt);
+                if (nt < 3) await new Promise(r => setTimeout(r, 1000 * nt));
               }
             }
           }

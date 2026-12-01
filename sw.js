@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.95 (Fix preservação e coleta completa de fotos nos botões Enviar PDF, Visualizar PDF e Enviar para Assinatura Digital)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.95';
+// Service Worker PWA – SD Móveis Projetados v9.5.96 (Compressão de fotos 480px/0.4 + retry 3x no upload Catbox e ntfy para PDF com fotos no link WhatsApp)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.96';
 const ASSETS = [
   '/',
   '/index.html',
