@@ -5556,12 +5556,12 @@
         ];
       }
 
-      // Garante unicidade estrita: nenhum colaborador duplicado por nome e cargo
+      // Garante unicidade estrita: nenhum colaborador duplicado por nome
       const vistos = new Set();
       const funcsUnicos = [];
       funcs.forEach(f => {
         if (!f || !f.nome) return;
-        const norm = (f.nome.trim().toLowerCase() + '___' + (f.cargo || '').trim().toLowerCase());
+        const norm = f.nome.trim().toLowerCase();
         if (!vistos.has(norm)) {
           vistos.add(norm);
           funcsUnicos.push(f);
@@ -5576,9 +5576,10 @@
         sel.appendChild(opt);
       });
 
-      // Tenta recuperar sessão anterior ou seleciona primeiro colaborador
-      let idPre = funcsUnicos[0] ? String(funcsUnicos[0].id) : '100';
-      let nomePre = funcsUnicos[0] ? funcsUnicos[0].nome : 'Samuel David';
+      // Tenta recuperar sessão anterior, ou seleciona Samuel David / primeiro colaborador
+      const funcPadrao = funcsUnicos.find(x => x.id === 100 || (x.nome && x.nome.toLowerCase().includes('samuel'))) || funcsUnicos[0];
+      let idPre = funcPadrao ? String(funcPadrao.id) : '100';
+      let nomePre = funcPadrao ? funcPadrao.nome : 'Samuel David';
       try {
         const salvo = localStorage.getItem('sdv_colaborador_sessao') || localStorage.getItem('sdv_cliente_sessao');
         if (salvo) {
@@ -8438,38 +8439,87 @@ function mudarAba(tab) {
       return colab;
     }
 
+    function gerarIdNumericoFuncionario(nome) {
+      const s = String(nome || '').trim().toLowerCase();
+      let h = 0;
+      for (let i = 0; i < s.length; i++) {
+        h = ((h << 5) - h) + s.charCodeAt(i);
+        h |= 0;
+      }
+      return 100000 + (Math.abs(h) % 899999);
+    }
+
     function carregarFuncionariosDoStorage() {
       let arr = [];
+      let configsPorNome = {};
       try {
-        // Tenta ler a chave com sufixo de empresa (como index.html salva)
-        const empId = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
-        const chaveEmpresa = 'sdv_funcionarios_' + empId;
-        const rawEmpresa = localStorage.getItem(chaveEmpresa);
-        if (rawEmpresa) {
-          const parsedEmpresa = JSON.parse(rawEmpresa);
-          if (Array.isArray(parsedEmpresa) && parsedEmpresa.length > 0) arr = parsedEmpresa;
+        const rawCfg = localStorage.getItem('sdv_dados_funcionarios_config');
+        if (rawCfg) {
+          const parsedCfg = JSON.parse(rawCfg);
+          if (parsedCfg && typeof parsedCfg === 'object') configsPorNome = parsedCfg;
         }
-        // Fallback: tenta a chave sem sufixo
-        if (arr.length === 0) {
-          const raw = localStorage.getItem('sdv_funcionarios');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) arr = parsed;
+      } catch(_) {}
+
+      const adicionarSeArray = (rawJson) => {
+        if (!rawJson) return;
+        try {
+          const parsed = JSON.parse(rawJson);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(item => {
+              if (!item) return;
+              if (typeof item === 'string') {
+                const nm = item.trim();
+                if (nm) arr.push({ id: gerarIdNumericoFuncionario(nm), nome: nm, cargo: 'Colaborador', status: 'Presente' });
+              } else if (item.nome && String(item.nome).trim()) {
+                arr.push({ ...item, nome: String(item.nome).trim() });
+              }
+            });
+          }
+        } catch(_) {}
+      };
+
+      try {
+        // 1. Lê chave específica da empresa ativa e a chave global sdv_funcionarios
+        const empId = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
+        adicionarSeArray(localStorage.getItem('sdv_funcionarios_' + empId));
+        adicionarSeArray(localStorage.getItem('sdv_funcionarios'));
+
+        // 2. Lê eventuais outras chaves sdv_funcionarios_* (ex: empresa vs colaborador)
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('sdv_funcionarios_') && k !== ('sdv_funcionarios_' + empId) && k !== 'sdv_funcionarios_custom') {
+            adicionarSeArray(localStorage.getItem(k));
           }
         }
+
+        // 3. Lê funcionários cadastrados pelo modal de ponto (+ Novo) e Gestão Empresa
+        adicionarSeArray(localStorage.getItem('sdv_funcionarios_custom'));
+      } catch(_) {}
+
+      // 4. Lê configurações individuais salvas (sdv_dados_funcionarios_config)
+      try {
+        Object.keys(configsPorNome).forEach(chave => {
+          const cfg = configsPorNome[chave];
+          if (cfg && cfg.nome && String(cfg.nome).trim()) {
+            const nm = String(cfg.nome).trim();
+            arr.push({
+              id: gerarIdNumericoFuncionario(nm),
+              nome: nm,
+              cargo: cfg.cargo || 'Colaborador',
+              whatsapp: cfg.telefone || '',
+              status: 'Presente'
+            });
+          }
+        });
       } catch(_) {}
 
       const nomesFicticios = ['lucas ferreira', 'rafael alencar', 'camila rocha', 'juliana costa'];
       if (arr && arr.length > 0) {
-        const antes = arr.length;
         arr = arr.filter(f => {
           if (!f || !f.nome) return false;
           const n = String(f.nome).trim().toLowerCase();
           return !nomesFicticios.some(b => n.includes(b));
         });
-        if (arr.length !== antes) {
-          try { localStorage.setItem('sdv_funcionarios', JSON.stringify(arr)); } catch(_) {}
-        }
       }
 
       if (!arr || arr.length === 0) {
@@ -8479,23 +8529,40 @@ function mudarAba(tab) {
         try { localStorage.setItem('sdv_funcionarios', JSON.stringify(arr)); } catch(_) {}
       }
 
-      // Deduplica por Nome + Cargo e ID
-      const vistos = new Set();
-      const dedup = [];
+      // Deduplica por nome normalizado (preserva o registro mais completo e enriquece com config salva)
+      const mapaPorNome = new Map();
+      const idsUsados = new Set();
       arr.forEach(f => {
         if (!f || !f.nome) return;
-        const chave = (String(f.nome).trim().toLowerCase() + '___' + String(f.cargo || '').trim().toLowerCase());
-        if (!vistos.has(chave) && !vistos.has(String(f.id))) {
-          vistos.add(chave);
-          vistos.add(String(f.id));
-          dedup.push(f);
+        const nomeLimpo = String(f.nome).trim();
+        const nomeKey = nomeLimpo.toLowerCase();
+        const cfg = configsPorNome[nomeKey];
+        if (!mapaPorNome.has(nomeKey)) {
+          let idFinal = f.id;
+          if (!idFinal || idsUsados.has(String(idFinal))) {
+            idFinal = gerarIdNumericoFuncionario(nomeLimpo);
+            while (idsUsados.has(String(idFinal))) idFinal++;
+          }
+          idsUsados.add(String(idFinal));
+          mapaPorNome.set(nomeKey, {
+            ...f,
+            id: idFinal,
+            nome: nomeLimpo,
+            cargo: (f.cargo && f.cargo !== 'Colaborador') ? f.cargo : ((cfg && cfg.cargo) || f.cargo || 'Colaborador'),
+            whatsapp: f.whatsapp || (cfg && cfg.telefone) || ''
+          });
+        } else {
+          const existente = mapaPorNome.get(nomeKey);
+          if ((!existente.cargo || existente.cargo === 'Colaborador') && f.cargo && f.cargo !== 'Colaborador') {
+            existente.cargo = f.cargo;
+          }
+          if (!existente.whatsapp && (f.whatsapp || (cfg && cfg.telefone))) {
+            existente.whatsapp = f.whatsapp || (cfg && cfg.telefone) || '';
+          }
         }
       });
 
-      if (dedup.length !== arr.length) {
-        try { localStorage.setItem('sdv_funcionarios', JSON.stringify(dedup)); } catch(_) {}
-      }
-      return dedup;
+      return Array.from(mapaPorNome.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     }
 
     function carregarPontosDoStorage() {
@@ -16634,6 +16701,7 @@ function salvarConfigFuncionarioPonto() {
 
   // Atualiza o select de funcionários
   popularFuncionariosModalPonto(nome);
+  if (typeof popularSelectFuncionariosLogin === 'function') { try { popularSelectFuncionariosLogin(); } catch(_) {} }
   aoTrocarFuncionarioPonto(nome);
 
   fecharModalConfigFuncionarioPonto();
@@ -16663,15 +16731,21 @@ function popularFuncionariosModalPonto(selecionarNome) {
     }
   } catch(_) {}
 
-  // Ler cadastrados de sdv_funcionarios
+  // Ler todos os funcionários cadastrados (sdv_funcionarios, empresa, custom e config)
   try {
-    var rawSF = localStorage.getItem('sdv_funcionarios');
-    if (rawSF) {
-      var arrSF = JSON.parse(rawSF);
-      if (Array.isArray(arrSF)) {
-        arrSF.forEach(function(f) {
-          if (f && f.nome && f.nome.trim()) nomes.add(f.nome.trim());
-        });
+    if (typeof carregarFuncionariosDoStorage === 'function') {
+      carregarFuncionariosDoStorage().forEach(function(f) {
+        if (f && f.nome && f.nome.trim()) nomes.add(f.nome.trim());
+      });
+    } else {
+      var rawSF = localStorage.getItem('sdv_funcionarios');
+      if (rawSF) {
+        var arrSF = JSON.parse(rawSF);
+        if (Array.isArray(arrSF)) {
+          arrSF.forEach(function(f) {
+            if (f && f.nome && f.nome.trim()) nomes.add(f.nome.trim());
+          });
+        }
       }
     }
   } catch(_) {}
@@ -16724,6 +16798,7 @@ function salvarMiniNovoFuncionarioPonto() {
   }
 
   popularFuncionariosModalPonto(nome);
+  if (typeof popularSelectFuncionariosLogin === 'function') { try { popularSelectFuncionariosLogin(); } catch(_) {} }
   toggleMiniNovoFuncionarioPonto(false);
   if (typeof mostrarToast === 'function') mostrarToast('✅ Funcionário "' + nome + '" adicionado!', 'sucesso');
 }
