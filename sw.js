@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.97 (Unificação da lista de funcionários cadastrados no Login do Portal do Funcionário e Modal Bater Ponto)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.97';
+// Service Worker PWA – SD Móveis Projetados v9.5.98 (Opção de Falta com Justificativa no modal Bater Ponto e notificação automática para a empresa)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.98';
 const ASSETS = [
   '/',
   '/index.html',
