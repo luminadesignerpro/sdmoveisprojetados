@@ -13595,8 +13595,8 @@ function renderizarMeuSetorFinanceiro() {
   var elReceber = document.getElementById('fin-val-a-receber');
   var elReceberSub = document.getElementById('fin-val-a-receber-sub');
 
-  // Sempre exibe no padrão Diárias / Pontos Batidos / Almoço / Combustível / Valor Líquido (mesmo com 0 batidas)
-  var valorAReceber = Math.max(0, totalPontosPendentes + totalAlmocoPendente + totalCombustivelPendente - totalValesAbatidos);
+  // Sempre exibe no padrão Diárias / Pontos Batidos / Almoço / Combustível / Valor Líquido (Valor Líquido = Diárias a receber + Combustível a receber - Vales)
+  var valorAReceber = Math.max(0, totalPontosPendentes + totalCombustivelPendente - totalValesAbatidos);
 
   if (elSalario) {
     elSalario.textContent = 'R$ ' + totalGanhosPontos.toFixed(2).replace('.', ',');
@@ -13653,7 +13653,6 @@ function renderizarMeuSetorFinanceiro() {
   if (elReceberSub) {
     var partesDet = [];
     if (totalPontosPendentes > 0) partesDet.push('Diárias a receber: <strong>R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',') + '</strong>');
-    if (totalAlmocoPendente > 0) partesDet.push('Almoço pendente: <strong>R$ ' + totalAlmocoPendente.toFixed(2).replace('.', ',') + '</strong>');
     if (totalCombustivelPendente > 0) partesDet.push('Combustível a receber: <strong>R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',') + '</strong>');
     if (totalValesAbatidos > 0) partesDet.push('Vales deduzidos: <strong>-R$ ' + totalValesAbatidos.toFixed(2).replace('.', ',') + '</strong>');
     if (totalPontosPagos > 0) partesDet.push('Diárias pagas: R$ ' + totalPontosPagos.toFixed(2).replace('.', ','));
