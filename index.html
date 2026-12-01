@@ -6473,17 +6473,51 @@
           <div style="font-size:14px;font-weight:800;color:#cbd5e1;pointer-events:none;">Meio Dia</div>
           <div style="font-size:11.5px;color:#94a3b8;font-weight:500;pointer-events:none;">Turno Parcial (Manhã/Tarde)</div>
         </div>
+        <!-- Falta (Justificar e Avisar Empresa) -->
+        <div id="rbp-card-falta" onclick="selecionarJornadaPonto('falta')" style="grid-column:1 / -1;padding:12px 10px;border:1.5px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.08);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+          <div style="font-size:14px;font-weight:800;color:#fca5a5;pointer-events:none;">🚫 Falta / Ausência</div>
+          <div style="font-size:11.5px;color:#f87171;font-weight:600;pointer-events:none;">Justificar falta e avisar a empresa</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO: JUSTIFICATIVA DA FALTA (EXIBIDA SOMENTE QUANDO FALTA SELECIONADA) -->
+    <div id="rbp-grupo-falta" style="display:none;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.4);border-radius:14px;padding:13px 14px;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#fca5a5;">
+        <span>📋</span> <span>Justificativa da Falta</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label style="font-size:12px;font-weight:700;color:#fecaca;">Motivo da Falta *</label>
+        <select id="rbp-falta-motivo" style="width:100%;background:#181a2c;border:1.5px solid rgba(239,68,68,0.35);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:#ffffff;outline:none;box-sizing:border-box;cursor:pointer;">
+          <option value="Atestado Médico / Consulta" style="background:#181a2c;color:#ffffff;">🩺 Atestado Médico / Consulta</option>
+          <option value="Problema de Saúde / Repouso" style="background:#181a2c;color:#ffffff;">💊 Problema de Saúde / Repouso</option>
+          <option value="Emergência Familiar" style="background:#181a2c;color:#ffffff;">🚨 Emergência Familiar</option>
+          <option value="Imprevisto de Transporte" style="background:#181a2c;color:#ffffff;">🚗 Imprevisto de Transporte</option>
+          <option value="Assuntos Jurídicos / Pessoais" style="background:#181a2c;color:#ffffff;">🏛️ Assuntos Jurídicos / Pessoais</option>
+          <option value="Outro Motivo" style="background:#181a2c;color:#ffffff;">✏️ Outro Motivo</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label style="font-size:12px;font-weight:700;color:#fecaca;">Detalhes da Justificativa *</label>
+        <textarea id="rbp-falta-justificativa" rows="3" placeholder="Explique brevemente o motivo da falta para a empresa..." style="width:100%;background:#181a2c;border:1.5px solid rgba(239,68,68,0.35);border-radius:10px;padding:10px 12px;font-size:13px;color:#ffffff;outline:none;box-sizing:border-box;resize:vertical;font-family:inherit;"></textarea>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#86efac;cursor:pointer;">
+        <input type="checkbox" id="rbp-falta-avisar-whats" checked style="accent-color:#22c55e;cursor:pointer;width:16px;height:16px;">
+        <span>📲 Avisar a empresa também pelo WhatsApp</span>
+      </label>
+      <div style="font-size:11px;color:#fca5a5;line-height:1.35;">
+        🔔 Ao confirmar, a empresa receberá um aviso automático no painel e histórico de notificações.
       </div>
     </div>
 
     <!-- Cliente que Trabalhou * -->
-    <div style="display:flex;flex-direction:column;gap:5px;">
+    <div id="rbp-grupo-cliente" style="display:flex;flex-direction:column;gap:5px;">
       <label style="font-size:13px;font-weight:700;color:#cbd5e1;">Cliente que Trabalhou *</label>
       <input type="text" id="rbp-cliente" placeholder="Digite o nome do cliente..." style="width:100%;background:#181a2c;border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:11px 14px;font-size:14px;color:#ffffff;outline:none;box-sizing:border-box;font-weight:600;" onfocus="this.style.borderColor='#38bdf8'" onblur="this.style.borderColor='rgba(255,255,255,0.12)'">
     </div>
 
     <!-- Valor do Ponto (R$) * e Status Pagamento -->
-    <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:12px;">
+    <div id="rbp-grupo-valor-status" style="display:grid;grid-template-columns:1fr 1.2fr;gap:12px;">
       <div style="display:flex;flex-direction:column;gap:5px;">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <label style="font-size:13px;font-weight:700;color:#cbd5e1;">Valor do Ponto (R$) *</label>
@@ -6502,7 +6536,7 @@
     </div>
 
     <!-- SEÇÃO: ALMOÇO / REFEIÇÃO (RESTAURANTE, VALOR, FORMA PAGAMENTO, PAGO OU PENDENTE) -->
-    <div style="background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
+    <div id="rbp-grupo-almoco" style="background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div style="font-size:13px;font-weight:800;color:#ffffff;display:flex;align-items:center;gap:6px;">
           <span>🍛</span> <span>Almoço / Refeição</span>
@@ -6594,7 +6628,7 @@
     </div>
 
     <!-- Descrição / Tarefas Realizadas -->
-    <div style="display:flex;flex-direction:column;gap:5px;">
+    <div id="rbp-grupo-descricao" style="display:flex;flex-direction:column;gap:5px;">
       <label style="font-size:13px;font-weight:700;color:#cbd5e1;">Descrição / Tarefas Realizadas</label>
       <textarea id="rbp-descricao" rows="2" placeholder="Ex: Reforma elétrica, limpeza pós-obra..." style="width:100%;background:#181a2c;border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:11px 14px;font-size:13px;color:#ffffff;outline:none;box-sizing:border-box;resize:vertical;font-family:inherit;" onfocus="this.style.borderColor='#38bdf8'" onblur="this.style.borderColor='rgba(255,255,255,0.12)'"></textarea>
     </div>
@@ -6626,7 +6660,7 @@
       <!-- Botões Cancelar / Salvar -->
       <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;">
         <button type="button" onclick="fecharModalRegistrarBatidaPonto()" style="background:transparent;border:none;color:#94a3b8;font-size:14px;font-weight:700;padding:10px 16px;cursor:pointer;border-radius:10px;transition:color 0.15s;" onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#94a3b8'">Cancelar</button>
-        <button type="button" onclick="salvarBatidaPontoModal()" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#ffffff;font-size:14px;font-weight:800;padding:12px 26px;border-radius:12px;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.5);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 18px rgba(37,99,235,0.6)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 14px rgba(37,99,235,0.5)'">Salvar Ponto</button>
+        <button type="button" id="rbp-btn-salvar" onclick="salvarBatidaPontoModal()" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#ffffff;font-size:14px;font-weight:800;padding:12px 26px;border-radius:12px;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.5);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 18px rgba(37,99,235,0.6)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 14px rgba(37,99,235,0.5)'">Salvar Ponto</button>
       </div>
     </div>
 
@@ -14247,6 +14281,11 @@ function renderListaNotificacoesPonto() {
       icone = '✓';
       bg = 'rgba(16,185,129,0.12)';
       border = 'rgba(16,185,129,0.3)';
+    } else if (item.tipo === 'falta') {
+      cor = '#f87171';
+      icone = '🚫';
+      bg = 'rgba(239,68,68,0.16)';
+      border = 'rgba(239,68,68,0.45)';
     }
 
     return `
@@ -26833,6 +26872,20 @@ function iniciarRealtimePortalAdmin() {
   if (typeof EventSource === 'undefined') return;
   try {
     if (ssePortalAdmin) { try { ssePortalAdmin.close(); } catch(_) {} }
+    fetch(`https://ntfy.sh/${NTFY_PORTAL}/json?poll=1&since=24h`, { cache: 'no-store' })
+      .then(r => r.text())
+      .then(txt => {
+        if (!txt) return;
+        txt.split('\n').filter(Boolean).forEach(line => {
+          try {
+            const row = JSON.parse(line);
+            if (row.event === 'message' && row.message) {
+              const ev = JSON.parse(row.message);
+              if (ev.tipo === 'falta_funcionario') processarEventoPortalAdmin(ev);
+            }
+          } catch(_) {}
+        });
+      }).catch(() => {});
     ssePortalAdmin = new EventSource(`https://ntfy.sh/${NTFY_PORTAL}/sse?since=10m`);
 
     ssePortalAdmin.onmessage = function(ev) {
@@ -26855,6 +26908,72 @@ function iniciarRealtimePortalAdmin() {
 }
 
 function processarEventoPortalAdmin(ev) {
+  if (ev && ev.tipo === 'falta_funcionario') {
+    try {
+      const faltaId = ev.faltaId || ('falta_' + (ev.funcionario || '') + '_' + (ev.dataFormatada || ''));
+      let idsVistos = [];
+      try { idsVistos = JSON.parse(localStorage.getItem('sdv_faltas_notificadas_ids') || '[]'); } catch(_) {}
+      if (!Array.isArray(idsVistos)) idsVistos = [];
+      if (idsVistos.includes(faltaId)) return;
+      idsVistos.unshift(faltaId);
+      localStorage.setItem('sdv_faltas_notificadas_ids', JSON.stringify(idsVistos.slice(0, 100)));
+
+      const funcNome = ev.funcionario || 'Colaborador';
+      const dataFmt = ev.dataFormatada || ev.data || '';
+      const justTxt = ev.justificativa || ev.motivo || 'Falta Justificada';
+
+      if (typeof registrarNotificacaoPonto === 'function') {
+        registrarNotificacaoPonto('falta', '🚫 Falta Registrada: ' + funcNome + ' (' + dataFmt + ')', justTxt, ev);
+      }
+
+      // Salva também nas mensagens dos funcionários e batidas de ponto
+      let msgsFunc = [];
+      try { msgsFunc = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]'); } catch(_) {}
+      if (!Array.isArray(msgsFunc)) msgsFunc = [];
+      msgsFunc.unshift({
+        id: 'msg_' + faltaId,
+        colaborador: funcNome,
+        cliente: 'Aviso de Falta (' + dataFmt + ')',
+        os: 'FALTA ' + dataFmt,
+        texto: '🚫 FALTA JUSTIFICADA EM ' + dataFmt + '\nJustificativa: ' + justTxt,
+        midias: [],
+        dataHora: new Date().toLocaleString('pt-BR'),
+        timestamp: Date.now(),
+        lida: false
+      });
+      localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsFunc));
+      if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+
+      let bats = [];
+      try { bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]'); } catch(_) {}
+      if (!Array.isArray(bats)) bats = [];
+      if (!bats.some(b => b.id === faltaId)) {
+        bats.unshift({
+          id: faltaId,
+          data: ev.data || '',
+          dataFormatada: dataFmt,
+          funcionario: funcNome,
+          jornada: 'falta',
+          jornadaTexto: 'Falta (' + (ev.motivo || 'Justificada') + ')',
+          cliente: 'Ausência / Falta',
+          valor: '0,00',
+          statusPagamento: 'Falta Justificada',
+          motivoFalta: ev.motivo || '',
+          justificativa: justTxt,
+          descricao: justTxt,
+          criadoEm: ev.criadoEm || new Date().toISOString()
+        });
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+      }
+
+      tocarAlertaPortal();
+      if (typeof mostrarToastAprovacao === 'function') {
+        mostrarToastAprovacao('🚫 Falta: ' + funcNome + ' (' + dataFmt + ') — ' + justTxt.substring(0, 50));
+      }
+    } catch(_) {}
+    return;
+  }
+
   // Processa apenas mensagens enviadas PELO cliente
   if (ev.tipo === 'mensagem' && ev.remetente === 'cliente') {
     const key = getChatKey(ev.os);
@@ -46743,9 +46862,15 @@ function abrirModalRegistrarBatidaPonto() {
   var selAlmForma = document.getElementById('rbp-almoco-forma');
   if (selAlmForma) selAlmForma.value = 'Pix';
 
-  // 5. Descrição
+  // 5. Descrição e Justificativa de Falta
   var txtDesc = document.getElementById('rbp-descricao');
   if (txtDesc) txtDesc.value = '';
+  var selFaltaMotivo = document.getElementById('rbp-falta-motivo');
+  if (selFaltaMotivo) selFaltaMotivo.selectedIndex = 0;
+  var txtFaltaJust = document.getElementById('rbp-falta-justificativa');
+  if (txtFaltaJust) txtFaltaJust.value = '';
+  var chkFaltaWhats = document.getElementById('rbp-falta-avisar-whats');
+  if (chkFaltaWhats) chkFaltaWhats.checked = true;
 
   // 6. Jornada padrão: Dia Trabalhado e sincroniza campos conforme funcionário
   selecionarJornadaPonto('integral');
@@ -46782,10 +46907,63 @@ function selecionarJornadaPonto(tipo) {
   _jornadaPontoAtiva = tipo;
   var cardInt = document.getElementById('rbp-card-integral');
   var cardMeio = document.getElementById('rbp-card-meio');
+  var cardFalta = document.getElementById('rbp-card-falta');
+  var grupoFalta = document.getElementById('rbp-grupo-falta');
+  var grupoCliente = document.getElementById('rbp-grupo-cliente');
+  var grupoValorStatus = document.getElementById('rbp-grupo-valor-status');
+  var grupoAlmoco = document.getElementById('rbp-grupo-almoco');
+  var boxCombustivel = document.getElementById('rbp-box-combustivel');
+  var grupoDesc = document.getElementById('rbp-grupo-descricao');
+  var btnSalvar = document.getElementById('rbp-btn-salvar');
   var inpValor = document.getElementById('rbp-valor');
   var lockValor = document.getElementById('rbp-valor-lock');
   var selFunc = document.getElementById('rbp-funcionario');
   var cfg = selFunc ? getDadosConfigFuncionario(selFunc.value) : null;
+
+  var resetCard = function(el, isRed) {
+    if (!el) return;
+    el.style.border = isRed ? '1.5px solid rgba(239,68,68,0.35)' : '1.5px solid rgba(255,255,255,0.12)';
+    el.style.background = isRed ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.04)';
+    if (el.children[0]) el.children[0].style.color = isRed ? '#fca5a5' : '#cbd5e1';
+    if (el.children[1]) el.children[1].style.color = isRed ? '#f87171' : '#94a3b8';
+  };
+
+  resetCard(cardInt, false);
+  resetCard(cardMeio, false);
+  resetCard(cardFalta, true);
+
+  if (tipo === 'falta') {
+    if (cardFalta) {
+      cardFalta.style.border = '2px solid #ef4444';
+      cardFalta.style.background = 'rgba(239,68,68,0.24)';
+      if (cardFalta.children[0]) cardFalta.children[0].style.color = '#fecaca';
+      if (cardFalta.children[1]) cardFalta.children[1].style.color = '#fca5a5';
+    }
+    if (grupoFalta) grupoFalta.style.display = 'flex';
+    if (grupoCliente) grupoCliente.style.display = 'none';
+    if (grupoValorStatus) grupoValorStatus.style.display = 'none';
+    if (grupoAlmoco) grupoAlmoco.style.display = 'none';
+    if (boxCombustivel) boxCombustivel.style.display = 'none';
+    if (grupoDesc) grupoDesc.style.display = 'none';
+    if (inpValor) inpValor.value = '0,00';
+    if (btnSalvar) {
+      btnSalvar.textContent = '🚫 Registrar Falta & Avisar Empresa';
+      btnSalvar.style.background = 'linear-gradient(135deg,#ef4444,#dc2626)';
+      btnSalvar.style.boxShadow = '0 4px 14px rgba(239,68,68,0.5)';
+    }
+    return;
+  }
+
+  if (grupoFalta) grupoFalta.style.display = 'none';
+  if (grupoCliente) grupoCliente.style.display = 'flex';
+  if (grupoValorStatus) grupoValorStatus.style.display = 'grid';
+  if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
+  if (grupoDesc) grupoDesc.style.display = 'flex';
+  if (btnSalvar) {
+    btnSalvar.textContent = 'Salvar Ponto';
+    btnSalvar.style.background = 'linear-gradient(135deg,#2563eb,#1d4ed8)';
+    btnSalvar.style.boxShadow = '0 4px 14px rgba(37,99,235,0.5)';
+  }
 
   if (tipo === 'integral') {
     if (cardInt) {
@@ -46793,12 +46971,6 @@ function selecionarJornadaPonto(tipo) {
       cardInt.style.background = 'rgba(37,99,235,0.25)';
       if (cardInt.children[0]) cardInt.children[0].style.color = '#93c5fd';
       if (cardInt.children[1]) cardInt.children[1].style.color = '#60a5fa';
-    }
-    if (cardMeio) {
-      cardMeio.style.border = '1.5px solid rgba(255,255,255,0.12)';
-      cardMeio.style.background = 'rgba(255,255,255,0.04)';
-      if (cardMeio.children[0]) cardMeio.children[0].style.color = '#cbd5e1';
-      if (cardMeio.children[1]) cardMeio.children[1].style.color = '#94a3b8';
     }
     if (inpValor) {
       if (cfg && cfg.diaria) {
@@ -46820,12 +46992,6 @@ function selecionarJornadaPonto(tipo) {
       }
     }
   } else {
-    if (cardInt) {
-      cardInt.style.border = '1.5px solid rgba(255,255,255,0.12)';
-      cardInt.style.background = 'rgba(255,255,255,0.04)';
-      if (cardInt.children[0]) cardInt.children[0].style.color = '#cbd5e1';
-      if (cardInt.children[1]) cardInt.children[1].style.color = '#94a3b8';
-    }
     if (cardMeio) {
       cardMeio.style.border = '2px solid #3b82f6';
       cardMeio.style.background = 'rgba(37,99,235,0.25)';
@@ -46852,6 +47018,12 @@ function selecionarJornadaPonto(tipo) {
       }
     }
   }
+
+  // Reexibe combustível se o funcionário tiver configurado
+  if (cfg && cfg.combustivel && boxCombustivel) {
+    var cClean = String(cfg.combustivel).replace('R$', '').replace(/\s/g, '').replace('.', '').replace(',', '.');
+    if ((parseFloat(cClean) || 0) > 0) boxCombustivel.style.display = 'flex';
+  }
 }
 
 function aoTrocarFuncionarioPonto(nome) {
@@ -46865,6 +47037,12 @@ function aoTrocarFuncionarioPonto(nome) {
   var lockAlmoco = document.getElementById('rbp-almoco-lock');
   var boxCombustivel = document.getElementById('rbp-box-combustivel');
   var inpCombValor = document.getElementById('rbp-combustivel-valor');
+
+  if (_jornadaPontoAtiva === 'falta') {
+    if (inpValor) inpValor.value = '0,00';
+    if (boxCombustivel) boxCombustivel.style.display = 'none';
+    return;
+  }
 
   if (cfg) {
     // 1. Atualizar e BLOQUEAR Valor do Ponto
@@ -47247,12 +47425,127 @@ function salvarMiniNovoClientePonto() {
 }
 
 // ── Salvar Batida de Ponto Completa ──
+function notificarEmpresaFaltaPonto(regFalta, enviarWhats) {
+  try {
+    var funcNome = regFalta.funcionario || 'Colaborador';
+    var dataFmt = regFalta.dataFormatada || regFalta.data || '';
+    var motivo = regFalta.motivoFalta || 'Falta Justificada';
+    var just = regFalta.justificativa || motivo;
+    var faltaId = regFalta.id || ('falta_' + Date.now());
+
+    // 1. Registra em sdv_registro_notificacoes (painel histórico de notificações da empresa)
+    try {
+      var notifSalvas = JSON.parse(localStorage.getItem('sdv_registro_notificacoes') || '[]');
+      if (!Array.isArray(notifSalvas)) notifSalvas = [];
+      var agora = new Date();
+      var dh = agora.toLocaleDateString('pt-BR') + ' às ' + String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
+      notifSalvas.unshift({
+        id: faltaId,
+        tipo: 'falta',
+        titulo: '🚫 Falta Registrada: ' + funcNome + ' (' + dataFmt + ')',
+        mensagem: just,
+        detalhes: { funcionario: funcNome, data: dataFmt, motivo: motivo, justificativa: just },
+        dataHora: dh,
+        timestamp: Date.now()
+      });
+      if (notifSalvas.length > 150) notifSalvas = notifSalvas.slice(0, 150);
+      localStorage.setItem('sdv_registro_notificacoes', JSON.stringify(notifSalvas));
+      if (typeof atualizarBadgeNotificacoesPonto === 'function') atualizarBadgeNotificacoesPonto();
+    } catch(_) {}
+
+    // 2. Registra em sdv_msgs_funcionarios (Mensagens dos Funcionários no sistema da empresa)
+    try {
+      var msgsFunc = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]');
+      if (!Array.isArray(msgsFunc)) msgsFunc = [];
+      msgsFunc.unshift({
+        id: 'msg_falta_' + Date.now(),
+        colaborador: funcNome,
+        cliente: 'Aviso de Falta (' + dataFmt + ')',
+        os: 'FALTA ' + dataFmt,
+        texto: '🚫 FALTA JUSTIFICADA EM ' + dataFmt + '\nMotivo: ' + motivo + '\nJustificativa: ' + just,
+        midias: [],
+        dataHora: new Date().toLocaleString('pt-BR'),
+        timestamp: Date.now(),
+        lida: false
+      });
+      localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsFunc));
+      if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+      try { window.dispatchEvent(new Event('storage')); } catch(_) {}
+    } catch(_) {}
+
+    // 3. Salva alerta dedicado para o painel Gestão Empresa
+    try {
+      var alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]');
+      if (!Array.isArray(alertas)) alertas = [];
+      if (!alertas.some(function(a) { return a.id === faltaId; })) {
+        alertas.unshift({
+          id: faltaId,
+          funcionario: funcNome,
+          data: dataFmt,
+          motivo: motivo,
+          justificativa: just,
+          criadoEm: new Date().toISOString(),
+          lida: false
+        });
+        if (alertas.length > 60) alertas = alertas.slice(0, 60);
+        localStorage.setItem('sdv_faltas_alertas', JSON.stringify(alertas));
+      }
+    } catch(_) {}
+
+    // 4. Dispara notificação em tempo real via ntfy (alcança o aparelho da empresa imediatamente)
+    try {
+      fetch('https://ntfy.sh/sdvidros_portal_notificacoes', {
+        method: 'POST',
+        headers: {
+          'Title': ('Falta Justificada: ' + funcNome + ' (' + dataFmt + ')').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, ''),
+          'Priority': 'urgent',
+          'Tags': 'warning,bell'
+        },
+        body: JSON.stringify({
+          tipo: 'falta_funcionario',
+          faltaId: faltaId,
+          funcionario: funcNome,
+          data: regFalta.data || '',
+          dataFormatada: dataFmt,
+          motivo: motivo,
+          justificativa: just,
+          criadoEm: new Date().toISOString()
+        })
+      }).catch(function() {});
+    } catch(_) {}
+
+    // 5. Envia aviso também pelo WhatsApp da empresa se solicitado
+    if (enviarWhats) {
+      try {
+        var telEmpresa = '5585996119824';
+        if (typeof obterLicencaAtivaCliente === 'function') {
+          var lic = obterLicencaAtivaCliente();
+          var t = String((lic && lic.telefone) || '').replace(/\D/g, '');
+          if (t.length >= 10) telEmpresa = t.startsWith('55') ? t : ('55' + t);
+        } else if (typeof obterLicencaAtiva === 'function') {
+          var lic2 = obterLicencaAtiva();
+          var t2 = String((lic2 && lic2.telefone) || '').replace(/\D/g, '');
+          if (t2.length >= 10) telEmpresa = t2.startsWith('55') ? t2 : ('55' + t2);
+        }
+        var msgZap = '🚫 *AVISO DE FALTA — SD MÓVEIS PROJETADOS*\n\n' +
+          '👤 *Funcionário:* ' + funcNome + '\n' +
+          '📅 *Data:* ' + dataFmt + '\n' +
+          '📋 *Motivo:* ' + motivo + '\n' +
+          '📝 *Justificativa:* ' + just;
+        window.open('https://wa.me/' + telEmpresa + '?text=' + encodeURIComponent(msgZap), '_blank');
+      } catch(_) {}
+    }
+  } catch(e) {
+    console.warn('Erro ao notificar empresa sobre falta:', e);
+  }
+}
+
 function salvarBatidaPontoModal() {
   var inputData = document.getElementById('rbp-data');
   var dataVal = inputData ? inputData.value : '';
   if (!dataVal) {
-    if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, selecione a data do trabalho!', 'aviso');
-    else alert('Por favor, selecione a data do trabalho!');
+    if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, selecione a data!', 'aviso');
+    else alert('Por favor, selecione a data!');
     return;
   }
 
@@ -47261,6 +47554,88 @@ function salvarBatidaPontoModal() {
   if (!funcVal) {
     if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, selecione o funcionário!', 'aviso');
     else alert('Por favor, selecione o funcionário!');
+    return;
+  }
+
+  var partes = dataVal.split('-');
+  var dataFormatada = partes.length === 3 ? (partes[2] + '/' + partes[1] + '/' + partes[0]) : dataVal;
+
+  // ── MODO FALTA / AUSÊNCIA COM JUSTIFICATIVA ──
+  if (_jornadaPontoAtiva === 'falta') {
+    var selMotivo = document.getElementById('rbp-falta-motivo');
+    var txtJust = document.getElementById('rbp-falta-justificativa');
+    var chkWhats = document.getElementById('rbp-falta-avisar-whats');
+    var motivoFalta = selMotivo ? selMotivo.value : 'Falta Justificada';
+    var justDetalhes = txtJust ? txtJust.value.trim() : '';
+    if (motivoFalta === 'Outro Motivo' && !justDetalhes) {
+      if (typeof mostrarToast === 'function') mostrarToast('⚠️ Por favor, descreva a justificativa da falta para a empresa!', 'aviso');
+      else alert('Por favor, descreva a justificativa da falta para a empresa!');
+      if (txtJust) txtJust.focus();
+      return;
+    }
+    var justCompleta = justDetalhes ? (motivoFalta + ': ' + justDetalhes) : motivoFalta;
+    var registroFalta = {
+      id: 'falta_' + Date.now(),
+      data: dataVal,
+      dataFormatada: dataFormatada,
+      funcionario: funcVal,
+      jornada: 'falta',
+      jornadaTexto: 'Falta (' + motivoFalta + ')',
+      cliente: 'Ausência / Falta',
+      valor: '0,00',
+      statusPagamento: 'Falta Justificada',
+      motivoFalta: motivoFalta,
+      justificativa: justCompleta,
+      almoco: null,
+      combustivel: null,
+      descricao: justCompleta,
+      criadoEm: new Date().toISOString()
+    };
+
+    try {
+      var regsF = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      if (!Array.isArray(regsF)) regsF = [];
+      regsF.unshift(registroFalta);
+      localStorage.setItem('sdv_batidas_ponto', JSON.stringify(regsF));
+    } catch(e) { console.warn('Erro ao salvar falta:', e); }
+
+    // Também registra em sdv_pontos (espelho oficial de ponto)
+    try {
+      var pontosOf = JSON.parse(localStorage.getItem('sdv_pontos') || '[]');
+      if (!Array.isArray(pontosOf)) pontosOf = [];
+      var idxExist = pontosOf.findIndex(function(p) {
+        return p && p.colaboradorNome && p.colaboradorNome.toLowerCase() === funcVal.toLowerCase() && p.data === dataFormatada;
+      });
+      if (idxExist !== -1) {
+        pontosOf[idxExist].status = 'Falta Justificada';
+        pontosOf[idxExist].justificativa = justCompleta;
+      } else {
+        pontosOf.unshift({
+          id: Date.now(),
+          colaboradorId: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.id) || Date.now(),
+          colaboradorNome: funcVal,
+          data: dataFormatada,
+          entrada1: '', saidaAlmoco: '', voltaAlmoco: '', saidaFinal: '',
+          horaExtraInicial: '', horaExtraFinal: '',
+          tempoTrabalhado: '00h 00m',
+          valorSalario: 'R$ 0,00',
+          status: 'Falta Justificada',
+          justificativa: justCompleta
+        });
+      }
+      localStorage.setItem('sdv_pontos', JSON.stringify(pontosOf));
+    } catch(_) {}
+
+    var enviarWhats = chkWhats ? chkWhats.checked : true;
+    notificarEmpresaFaltaPonto(registroFalta, enviarWhats);
+
+    fecharModalRegistrarBatidaPonto();
+
+    var msgFaltaOk = '🚫 Falta registrada (' + funcVal + ' · ' + dataFormatada + ') e empresa avisada!';
+    if (typeof mostrarToast === 'function') mostrarToast(msgFaltaOk, 'sucesso');
+    else if (typeof showToast === 'function') showToast(msgFaltaOk, 'success');
+    else if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('Falta Registrada', msgFaltaOk, '🚫');
+    else alert(msgFaltaOk);
     return;
   }
 
@@ -47319,10 +47694,6 @@ function salvarBatidaPontoModal() {
   var txtDesc = document.getElementById('rbp-descricao');
   var descVal = txtDesc ? txtDesc.value.trim() : '';
 
-  // Formatar data para exibição DD/MM/AAAA
-  var partes = dataVal.split('-');
-  var dataFormatada = partes.length === 3 ? (partes[2] + '/' + partes[1] + '/' + partes[0]) : dataVal;
-
   var novoRegistro = {
     id: 'ponto_' + Date.now(),
     data: dataVal,
@@ -47333,14 +47704,12 @@ function salvarBatidaPontoModal() {
     cliente: clienteVal,
     valor: valorVal,
     statusPagamento: statusVal,
-    // Dados do Almoço
     almoco: temAlmoco ? {
       restaurante: almRestaurante || 'Restaurante',
       valor: almValor || '0,00',
       status: almStatus || 'Pago',
       forma: almForma || 'Pix'
     } : null,
-    // Dados do Combustível
     combustivel: (temComb && combValor) ? {
       valor: combValor,
       status: combStatus || 'Pago',
@@ -47360,6 +47729,7 @@ function salvarBatidaPontoModal() {
   }
 
   fecharModalRegistrarBatidaPonto();
+
 
   var msgSucesso = '✅ Ponto: ' + funcVal + ' · ' + clienteVal + ' · R$ ' + valorVal;
   if (temAlmoco && almValor) {
