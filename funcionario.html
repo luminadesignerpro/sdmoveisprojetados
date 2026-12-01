@@ -3637,13 +3637,31 @@
             <div id="fin-val-ganho-bruto" style="font-size:10.5px;color:#4ade80;font-weight:700;">Total Ganho: R$ 0,00</div>
           </div>
 
-          <!-- 4. Almoço / Refeições -->
+          <!-- 4. Valor Diárias a Receber -->
+          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(250,204,21,0.3);border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,0.25);">
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#facc15;text-transform:uppercase;letter-spacing:0.5px;">
+              <span>💰</span> <span>Diárias a Receber</span>
+            </div>
+            <div id="fin-val-diarias-receber" style="font-size:19px;font-weight:900;color:#facc15;margin:6px 0 2px;">R$ 0,00</div>
+            <div id="fin-val-diarias-sub" style="font-size:10.5px;color:#fde68a;font-weight:700;">Pagas: R$ 0,00 | Pendente: R$ 0,00</div>
+          </div>
+
+          <!-- 5. Almoço / Refeições (Pagos e Pendente) -->
           <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(239,68,68,0.25);border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,0.25);">
             <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#f87171;text-transform:uppercase;letter-spacing:0.5px;">
               <span>🍛</span> <span>Almoço / Refeições</span>
             </div>
             <div id="fin-val-horas-neg" style="font-size:19px;font-weight:900;color:#f87171;margin:6px 0 2px;">R$ 0,00</div>
-            <div id="fin-val-desconto-neg" style="font-size:10.5px;color:#fca5a5;font-weight:700;">Pago: R$ 0,00 | Pendente: R$ 0,00</div>
+            <div id="fin-val-desconto-neg" style="font-size:10.5px;color:#fca5a5;font-weight:700;">Pagos: R$ 0,00 | Pendente: R$ 0,00</div>
+          </div>
+
+          <!-- 6. Valor Combustível a Receber -->
+          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(56,189,248,0.3);border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,0.25);">
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.5px;">
+              <span>⛽</span> <span>Combustível a Receber</span>
+            </div>
+            <div id="fin-val-combustivel-receber" style="font-size:19px;font-weight:900;color:#38bdf8;margin:6px 0 2px;">R$ 0,00</div>
+            <div id="fin-val-combustivel-sub" style="font-size:10.5px;color:#bae6fd;font-weight:700;">Pagos: R$ 0,00 | Total: R$ 0,00</div>
           </div>
 
           <!-- 5. Valor Líquido a Receber (Destaque Principal) -->
@@ -13395,6 +13413,45 @@ function calcularRegraElegibilidadeVale(numFaltas, numValesSemana) {
   };
 }
 
+function excluirBatidaPontoExtrato(batidaId, criadoEmFallback) {
+  if (!confirm('Deseja realmente excluir esta batida de ponto do extrato?')) return;
+  try {
+    var registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    if (!Array.isArray(registros)) registros = [];
+    var removida = null;
+    var novos = registros.filter(function(r) {
+      if (!r) return false;
+      var match = (batidaId && String(r.id || '') === String(batidaId)) || (!batidaId && criadoEmFallback && String(r.criadoEm || '') === String(criadoEmFallback));
+      if (match && !removida) {
+        removida = r;
+        return false;
+      }
+      return true;
+    });
+    localStorage.setItem('sdv_batidas_ponto', JSON.stringify(novos));
+
+    if (removida && removida.jornada === 'falta') {
+      try {
+        var alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]');
+        if (Array.isArray(alertas)) {
+          alertas = alertas.filter(function(a) { return a && String(a.id || '') !== String(removida.id || ''); });
+          localStorage.setItem('sdv_faltas_alertas', JSON.stringify(alertas));
+        }
+      } catch(_) {}
+      if (typeof renderizarAlertasFaltaEmpresa === 'function') { try { renderizarAlertasFaltaEmpresa(); } catch(_) {} }
+    }
+  } catch(e) {
+    console.warn('Erro ao excluir batida:', e);
+  }
+
+  if (typeof renderizarMeuSetorFinanceiro === 'function') renderizarMeuSetorFinanceiro();
+  if (typeof renderizarResumoPontoCliente === 'function') { try { renderizarResumoPontoCliente(); } catch(_) {} }
+  if (typeof renderizarEspelhoPontoCliente === 'function') { try { renderizarEspelhoPontoCliente(); } catch(_) {} }
+  if (typeof mostrarToast === 'function') mostrarToast('🗑️ Batida de ponto excluída!', 'sucesso');
+  else if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('Excluído', 'Batida de ponto removida do extrato.', '🗑️');
+}
+window.excluirBatidaPontoExtrato = excluirBatidaPontoExtrato;
+
 function renderizarMeuSetorFinanceiro() {
   var colab = (typeof obterFuncionarioAtivoPonto === 'function') ? obterFuncionarioAtivoPonto() : { id: 100, nome: 'Samuel David', salario: 4500, valorHora: 20.45 };
   if (!colab) return;
@@ -13531,10 +13588,14 @@ function renderizarMeuSetorFinanceiro() {
   var elGanhoBruto = document.getElementById('fin-val-ganho-bruto');
   var elHN = document.getElementById('fin-val-horas-neg');
   var elDescNeg = document.getElementById('fin-val-desconto-neg');
+  var elDiariasRec = document.getElementById('fin-val-diarias-receber');
+  var elDiariasSub = document.getElementById('fin-val-diarias-sub');
+  var elCombRec = document.getElementById('fin-val-combustivel-receber');
+  var elCombSub = document.getElementById('fin-val-combustivel-sub');
   var elReceber = document.getElementById('fin-val-a-receber');
   var elReceberSub = document.getElementById('fin-val-a-receber-sub');
 
-  // Sempre exibe no padrão Diárias / Pontos Batidos / Almoço / Valor Líquido (mesmo com 0 batidas)
+  // Sempre exibe no padrão Diárias / Pontos Batidos / Almoço / Combustível / Valor Líquido (mesmo com 0 batidas)
   var valorAReceber = Math.max(0, totalPontosPendentes + totalAlmocoPendente + totalCombustivelPendente - totalValesAbatidos);
 
   if (elSalario) {
@@ -13565,14 +13626,26 @@ function renderizarMeuSetorFinanceiro() {
       elGanhoBruto.textContent = 'Total Ganho: R$ ' + totalGanhosPontos.toFixed(2).replace('.', ',');
     }
   }
+  if (elDiariasRec) {
+    elDiariasRec.textContent = 'R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',');
+  }
+  if (elDiariasSub) {
+    elDiariasSub.textContent = 'Pagas: R$ ' + totalPontosPagos.toFixed(2).replace('.', ',') + ' | Pendente: R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',');
+  }
   if (elHN) {
     elHN.textContent = 'R$ ' + totalAlmoco.toFixed(2).replace('.', ',');
     if (elHN.previousElementSibling) {
       elHN.previousElementSibling.innerHTML = '<span>🍛</span> <span>Almoço / Refeições</span>';
     }
     if (elDescNeg) {
-      elDescNeg.textContent = `Pago: R$ ${totalAlmocoPago.toFixed(2).replace('.', ',')} | Pendente: R$ ${totalAlmocoPendente.toFixed(2).replace('.', ',')}`;
+      elDescNeg.textContent = `Pagos: R$ ${totalAlmocoPago.toFixed(2).replace('.', ',')} | Pendente: R$ ${totalAlmocoPendente.toFixed(2).replace('.', ',')}`;
     }
+  }
+  if (elCombRec) {
+    elCombRec.textContent = 'R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',');
+  }
+  if (elCombSub) {
+    elCombSub.textContent = 'Pagos: R$ ' + totalCombustivelPago.toFixed(2).replace('.', ',') + ' | Total: R$ ' + totalCombustivel.toFixed(2).replace('.', ',');
   }
   if (elReceber) {
     elReceber.textContent = 'R$ ' + valorAReceber.toFixed(2).replace('.', ',');
@@ -13581,9 +13654,9 @@ function renderizarMeuSetorFinanceiro() {
     var partesDet = [];
     if (totalPontosPendentes > 0) partesDet.push('Diárias a receber: <strong>R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',') + '</strong>');
     if (totalAlmocoPendente > 0) partesDet.push('Almoço pendente: <strong>R$ ' + totalAlmocoPendente.toFixed(2).replace('.', ',') + '</strong>');
-    if (totalCombustivelPendente > 0) partesDet.push('Combustível pendente: <strong>R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',') + '</strong>');
+    if (totalCombustivelPendente > 0) partesDet.push('Combustível a receber: <strong>R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',') + '</strong>');
     if (totalValesAbatidos > 0) partesDet.push('Vales deduzidos: <strong>-R$ ' + totalValesAbatidos.toFixed(2).replace('.', ',') + '</strong>');
-    if (totalPontosPagos > 0) partesDet.push('Já quitado: R$ ' + totalPontosPagos.toFixed(2).replace('.', ','));
+    if (totalPontosPagos > 0) partesDet.push('Diárias pagas: R$ ' + totalPontosPagos.toFixed(2).replace('.', ','));
     elReceberSub.innerHTML = partesDet.length > 0
       ? partesDet.join(' · ')
       : (batidasColab.length === 0 ? 'Nenhuma diária registrada ainda.' : 'Todas as diárias estão quitadas.');
@@ -13593,7 +13666,7 @@ function renderizarMeuSetorFinanceiro() {
   var containerBatidas = document.getElementById('fin-lista-batidas-container');
   var resumoSub = document.getElementById('fin-extrato-resumo-sub');
   if (resumoSub) {
-    resumoSub.textContent = `${batidasColab.length} batida(s) de ponto · Total: R$ ${totalGanhosPontos.toFixed(2).replace('.', ',')} (A receber: R$ ${totalPontosPendentes.toFixed(2).replace('.', ',')} · Quitado: R$ ${totalPontosPagos.toFixed(2).replace('.', ',')})`;
+    resumoSub.innerHTML = batidasColab.length + ' batida(s) de ponto · Diárias a receber: <strong>R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',') + '</strong> · Almoço Pagos: <strong>R$ ' + totalAlmocoPago.toFixed(2).replace('.', ',') + '</strong> / Pendente: <strong>R$ ' + totalAlmocoPendente.toFixed(2).replace('.', ',') + '</strong> · Combustível a receber: <strong>R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',') + '</strong>';
   }
   if (containerBatidas) {
     if (batidasColab.length === 0) {
@@ -13648,6 +13721,9 @@ function renderizarMeuSetorFinanceiro() {
           infoAlmoco +
           infoCombustivel +
           infoDesc +
+          '<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:flex-end;">' +
+            '<button type="button" onclick="excluirBatidaPontoExtrato(\'' + String(b.id || '').replace(/'/g, '') + '\', \'' + String(b.criadoEm || '').replace(/'/g, '') + '\')" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:11px;font-weight:800;padding:5px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🗑️ Excluir</button>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
