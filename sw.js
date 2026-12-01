@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.99 (Exclusão do seletor Motivo da Falta mantendo justificativa livre no modal Bater Ponto)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.99';
+// Service Worker PWA – SD Móveis Projetados v9.5.100 (Painel Meu Setor Financeiro sempre no padrão Diárias/Pontos Batidos/Almoço mesmo com 0 batidas)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.100';
 const ASSETS = [
   '/',
   '/index.html',
