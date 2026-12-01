@@ -1,5 +1,5 @@
-// Service Worker PWA – SD Móveis Projetados v9.5.102 (Valor Líquido a Receber calculado exclusivamente com Diárias a receber + Combustível a receber - Vales)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.102';
+// Service Worker PWA – SD Móveis Projetados v9.5.103 (Botão Configuração na seção Solicitar Adiantamento / Vale para editar regras e vales)
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.103';
 const ASSETS = [
   '/',
   '/index.html',
