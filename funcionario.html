@@ -2621,6 +2621,9 @@
           <button type="button" class="portal-tab" id="btn-tab-vales-empresa" onclick="mudarAba('vales-empresa')" style="display:none;border-color:rgba(250,204,21,0.45);background:linear-gradient(135deg,rgba(250,204,21,0.12),rgba(217,119,6,0.18));">
             <span>🏢</span> <span>Gestão Empresa (Vales)</span> <span class="tab-badge" id="badge-vales-gestao-count" style="display:none;background:#ef4444;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:900;">0</span>
           </button>
+          <button type="button" class="portal-tab" id="btn-tab-relatorio-faltas" onclick="mudarAba('relatorio-faltas')" style="display:none;border-color:rgba(239,68,68,0.45);background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(185,28,28,0.18));">
+            <span>🚫</span> <span>Relatório de Faltas</span> <span class="tab-badge" id="badge-relatorio-faltas-count" style="display:none;background:#ef4444;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:900;">0</span>
+          </button>
           <button type="button" class="portal-tab" id="btn-tab-meu-financeiro" onclick="mudarAba('meu-financeiro')">
             <span>💰</span> <span>Meu Setor Financeiro</span>
           </button>
@@ -2698,6 +2701,73 @@
           <div id="empresa-vales-container" style="display:flex;flex-direction:column;gap:12px;">
             <!-- Preenchido dinamicamente via JS -->
           </div>
+        </div>
+      </div>
+
+      <!-- ── ABA: RELATÓRIO DE FALTAS (SELECIONAR FUNCIONÁRIO & EXCLUIR) ── -->
+      <div id="pane-relatorio-faltas" class="tab-pane">
+        <div style="background:linear-gradient(145deg,#120e16,#1b1118);border:1.5px solid rgba(239,68,68,0.38);border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:26px;">🚫</span>
+              <div>
+                <div style="font-size:17px;font-weight:900;color:#fff;">Relatório de Faltas & Ausências</div>
+                <div style="font-size:11.5px;color:#fca5a5;">Filtre por funcionário, acompanhe justificativas e gerencie registros</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" onclick="renderizarRelatorioFaltasEmpresa()" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">
+                🔄 Atualizar
+              </button>
+              <button type="button" onclick="imprimirRelatorioFaltasEmpresa()" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">
+                🖨️ Imprimir
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtros: Selecionar Funcionário, Mês e Status -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:10px;margin-bottom:14px;background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+            <div>
+              <label for="rel-faltas-select-func" style="display:block;font-size:11px;font-weight:800;color:#fca5a5;margin-bottom:4px;">👤 Selecionar Funcionário</label>
+              <select id="rel-faltas-select-func" onchange="renderizarRelatorioFaltasEmpresa()" style="width:100%;padding:9px 10px;border-radius:9px;background:#0a0b12;border:1.5px solid rgba(239,68,68,0.35);color:#fff;font-size:12.5px;font-weight:700;">
+                <option value="">Todos os Funcionários</option>
+              </select>
+            </div>
+            <div>
+              <label for="rel-faltas-mes" style="display:block;font-size:11px;font-weight:800;color:#fca5a5;margin-bottom:4px;">📅 Mês / Período</label>
+              <div style="display:flex;gap:5px;">
+                <input type="month" id="rel-faltas-mes" onchange="renderizarRelatorioFaltasEmpresa()" style="flex:1;min-width:0;padding:8px 9px;border-radius:9px;background:#0a0b12;border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:12px;" />
+                <button type="button" onclick="document.getElementById('rel-faltas-mes').value='';renderizarRelatorioFaltasEmpresa();" style="padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Todos</button>
+              </div>
+            </div>
+            <div>
+              <label for="rel-faltas-status" style="display:block;font-size:11px;font-weight:800;color:#fca5a5;margin-bottom:4px;">⚡ Situação</label>
+              <select id="rel-faltas-status" onchange="renderizarRelatorioFaltasEmpresa()" style="width:100%;padding:9px 10px;border-radius:9px;background:#0a0b12;border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:12.5px;font-weight:700;">
+                <option value="todos">Todas as Faltas</option>
+                <option value="pendente">⏳ Aguardando Ciência</option>
+                <option value="lida">✓ Já Ciente</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- KPIs Faltas -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:10px;margin-bottom:14px;">
+            <div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:12px;padding:10px 12px;">
+              <div style="font-size:10px;color:#fca5a5;font-weight:800;text-transform:uppercase;">Total de Faltas</div>
+              <div id="rel-faltas-kpi-total" style="font-size:20px;font-weight:900;color:#f87171;margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:10px 12px;">
+              <div style="font-size:10px;color:#fde68a;font-weight:800;text-transform:uppercase;">Novas / Pendentes</div>
+              <div id="rel-faltas-kpi-pendentes" style="font-size:20px;font-weight:900;color:#fbbf24;margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:10px 12px;">
+              <div style="font-size:10px;color:#bae6fd;font-weight:800;text-transform:uppercase;">Funcionários</div>
+              <div id="rel-faltas-kpi-funcs" style="font-size:20px;font-weight:900;color:#38bdf8;margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <!-- Lista de Faltas -->
+          <div id="rel-faltas-lista-container" style="display:flex;flex-direction:column;gap:10px;"></div>
         </div>
       </div>
 
@@ -6052,6 +6122,8 @@
           if (_btnMensagens) _btnMensagens.style.display = '';
           const _btnValesEmp = document.getElementById('btn-tab-vales-empresa');
           if (_btnValesEmp) _btnValesEmp.style.display = 'flex';
+          const _btnRelFaltasEmp = document.getElementById('btn-tab-relatorio-faltas');
+          if (_btnRelFaltasEmp) _btnRelFaltasEmp.style.display = 'flex';
           const _cardOsEq = document.getElementById('card-seletor-os-equipe');
           if (_cardOsEq) _cardOsEq.style.display = 'none';
           try { mudarAba('vales-empresa'); } catch(_) {}
@@ -6168,7 +6240,7 @@ function mudarAba(tab) {
         }
       }
       if (tab === 'financeiro') tab = 'ponto';
-      ['status', 'galeria', 'mensagens', 'ponto', 'cronograma', 'opiniao', 'jogos', 'meu-financeiro', 'financeiro-pessoal', 'camera', 'msg-ponto', 'vales-empresa'].forEach(t => {
+      ['status', 'galeria', 'mensagens', 'ponto', 'cronograma', 'opiniao', 'jogos', 'meu-financeiro', 'financeiro-pessoal', 'camera', 'msg-ponto', 'vales-empresa', 'relatorio-faltas'].forEach(t => {
         const pane = document.getElementById(t === 'ponto' ? 'pane-financeiro' : ('pane-' + t));
         const btn = document.getElementById(t === 'ponto' ? 'btn-tab-ponto' : ('btn-tab-' + t));
         if (pane) pane.classList.toggle('active', t === tab);
@@ -6212,6 +6284,8 @@ function mudarAba(tab) {
           } else {
             if (typeof carregarDadosFinanceiros === 'function') carregarDadosFinanceiros(clienteSessao);
           }
+        } else if (tab === 'relatorio-faltas') {
+          if (typeof renderizarRelatorioFaltasEmpresa === 'function') renderizarRelatorioFaltasEmpresa();
         } else if (tab === 'meu-financeiro') {
           if (typeof renderizarMeuSetorFinanceiro === 'function') renderizarMeuSetorFinanceiro();
         } else if (tab === 'opiniao') {
@@ -10706,6 +10780,9 @@ function baterPontoNoCliente(tipo) {
       if (ev.tipo === 'falta_funcionario' && _isModoEmpresa()) {
         try {
           const idEvt = ev.faltaId || ('falta_' + (ev.funcionario || '') + '_' + (ev.dataFormatada || ''));
+          let excluidasIds = [];
+          try { excluidasIds = JSON.parse(localStorage.getItem('sdv_faltas_excluidas') || '[]'); } catch(_) {}
+          if (Array.isArray(excluidasIds) && excluidasIds.includes(idEvt)) return;
           let alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]');
           if (!Array.isArray(alertas)) alertas = [];
           const jaExiste = alertas.some(a => a.id === idEvt);
@@ -16465,6 +16542,8 @@ function inicializarModoEmpresaSeNecessario() {
   if (_isModoEmpresa()) {
     const btnTab = document.getElementById('btn-tab-vales-empresa');
     if (btnTab) btnTab.style.display = 'flex';
+    const btnRelFaltas = document.getElementById('btn-tab-relatorio-faltas');
+    if (btnRelFaltas) btnRelFaltas.style.display = 'flex';
 
     // Na aba Portal Empresa: oculta o card "Selecionar O.S. de Trabalho" (Portal Equipe)
     const cardSeletorOS = document.getElementById('card-seletor-os-equipe');
@@ -16502,32 +16581,133 @@ function filtrarValesEmpresa(status) {
 function confirmarCienciaFaltaEmpresa(id) {
   try {
     let alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]');
-    alertas = alertas.map(a => a.id === id ? { ...a, lida: true } : a);
+    if (!Array.isArray(alertas)) alertas = [];
+    let achou = false;
+    alertas = alertas.map(a => {
+      if (String(a.id) === String(id)) { achou = true; return { ...a, lida: true }; }
+      return a;
+    });
+    if (!achou) {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      const b = Array.isArray(bats) ? bats.find(x => String(x.id) === String(id)) : null;
+      if (b) {
+        alertas.unshift({
+          id: b.id,
+          funcionario: b.funcionario || 'Colaborador',
+          data: b.dataFormatada || b.data || '',
+          dataIso: b.data || '',
+          motivo: b.motivoFalta || 'Falta Justificada',
+          justificativa: b.justificativa || b.descricao || '',
+          criadoEm: b.criadoEm || '',
+          lida: true
+        });
+      }
+    }
     localStorage.setItem('sdv_faltas_alertas', JSON.stringify(alertas));
     renderizarAlertasFaltaEmpresa();
+    renderizarRelatorioFaltasEmpresa();
   } catch(_) {}
 }
 window.confirmarCienciaFaltaEmpresa = confirmarCienciaFaltaEmpresa;
 
-function renderizarAlertasFaltaEmpresa() {
-  const box = document.getElementById('empresa-faltas-alerta-box');
-  if (!box) return;
+function excluirFaltaEmpresa(id, funcionarioFallback = '', dataFallback = '') {
+  if (!confirm('Deseja realmente excluir este registro de falta?')) return;
+  try {
+    let excluidas = [];
+    try { excluidas = JSON.parse(localStorage.getItem('sdv_faltas_excluidas') || '[]'); } catch(_) {}
+    if (!Array.isArray(excluidas)) excluidas = [];
+    if (id && !excluidas.includes(String(id))) {
+      excluidas.unshift(String(id));
+      localStorage.setItem('sdv_faltas_excluidas', JSON.stringify(excluidas.slice(0, 200)));
+    }
+
+    let alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]');
+    if (Array.isArray(alertas)) {
+      alertas = alertas.filter(a => {
+        if (!a) return false;
+        if (id && String(a.id) === String(id)) return false;
+        if (!id && funcionarioFallback && dataFallback && String(a.funcionario) === String(funcionarioFallback) && String(a.data) === String(dataFallback)) return false;
+        return true;
+      });
+      localStorage.setItem('sdv_faltas_alertas', JSON.stringify(alertas));
+    }
+
+    let bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    if (Array.isArray(bats)) {
+      bats = bats.filter(b => {
+        if (!b || b.jornada !== 'falta') return true;
+        if (id && String(b.id) === String(id)) return false;
+        if (funcionarioFallback && dataFallback) {
+          const bData = String(b.dataFormatada || b.data || '');
+          if (String(b.funcionario || '').trim().toLowerCase() === String(funcionarioFallback).trim().toLowerCase() && (bData === dataFallback || String(b.data || '') === dataFallback)) {
+            return false;
+          }
+        }
+        return true;
+      });
+      localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+    }
+
+    try {
+      let msgsF = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]');
+      if (Array.isArray(msgsF) && id) {
+        msgsF = msgsF.filter(m => String(m.id || '') !== ('msg_' + String(id)));
+        localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsF));
+      }
+    } catch(_) {}
+
+    try { window.dispatchEvent(new Event('storage')); } catch(_) {}
+  } catch(e) {
+    console.warn('Erro ao excluir falta:', e);
+  }
+  renderizarAlertasFaltaEmpresa();
+  renderizarRelatorioFaltasEmpresa();
+  if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch(_) {} }
+  if (typeof renderizarEspelhoPontoCliente === 'function') { try { renderizarEspelhoPontoCliente(); } catch(_) {} }
+  if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('Excluído', 'Registro de falta excluído com sucesso.', '🗑️');
+}
+window.excluirFaltaEmpresa = excluirFaltaEmpresa;
+
+function _obterListaConsolidadaFaltasEmpresa() {
+  let excluidas = [];
+  try { excluidas = JSON.parse(localStorage.getItem('sdv_faltas_excluidas') || '[]'); } catch(_) {}
+  if (!Array.isArray(excluidas)) excluidas = [];
+  const exSet = new Set(excluidas.map(String));
+
+  const map = new Map();
   let alertas = [];
   try { alertas = JSON.parse(localStorage.getItem('sdv_faltas_alertas') || '[]'); } catch(_) {}
-  if (!Array.isArray(alertas)) alertas = [];
+  if (Array.isArray(alertas)) {
+    alertas.forEach(a => {
+      if (!a || (a.id && exSet.has(String(a.id)))) return;
+      const key = String(a.id || ((a.funcionario || '') + '_' + (a.data || '')));
+      map.set(key, {
+        id: a.id || key,
+        funcionario: a.funcionario || 'Colaborador',
+        data: a.data || '',
+        dataIso: _normalizarDataIsoFalta(a.dataIso || a.data),
+        motivo: a.motivo || 'Falta Justificada',
+        justificativa: a.justificativa || a.motivo || 'Falta',
+        criadoEm: a.criadoEm || '',
+        lida: !!a.lida
+      });
+    });
+  }
 
-  // Mescla também faltas recentes salvas direto em sdv_batidas_ponto
   try {
     const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
     if (Array.isArray(bats)) {
-      bats.filter(b => b && b.jornada === 'falta').slice(0, 10).forEach(b => {
-        if (!alertas.some(a => a.id === b.id)) {
-          alertas.push({
-            id: b.id,
+      bats.filter(b => b && b.jornada === 'falta').forEach(b => {
+        if (b.id && exSet.has(String(b.id))) return;
+        const key = String(b.id || ((b.funcionario || '') + '_' + (b.dataFormatada || b.data || '')));
+        if (!map.has(key)) {
+          map.set(key, {
+            id: b.id || key,
             funcionario: b.funcionario || 'Colaborador',
             data: b.dataFormatada || b.data || '',
+            dataIso: _normalizarDataIsoFalta(b.data || b.dataFormatada),
             motivo: b.motivoFalta || 'Falta Justificada',
-            justificativa: b.justificativa || b.descricao || '',
+            justificativa: b.justificativa || b.descricao || b.motivoFalta || 'Falta',
             criadoEm: b.criadoEm || '',
             lida: false
           });
@@ -16536,7 +16716,37 @@ function renderizarAlertasFaltaEmpresa() {
     }
   } catch(_) {}
 
-  const naoLidas = alertas.filter(a => !a.lida);
+  const arr = Array.from(map.values());
+  arr.sort((a, b) => (b.dataIso || b.criadoEm || '').localeCompare(a.dataIso || a.criadoEm || ''));
+  return arr;
+}
+
+function _normalizarDataIsoFalta(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim().split('T')[0];
+  const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (mIso) return `${mIso[1]}-${String(mIso[2]).padStart(2, '0')}-${String(mIso[3]).padStart(2, '0')}`;
+  const mBr = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (mBr) return `${mBr[3]}-${String(mBr[2]).padStart(2, '0')}-${String(mBr[1]).padStart(2, '0')}`;
+  return '';
+}
+
+function renderizarAlertasFaltaEmpresa() {
+  const todas = _obterListaConsolidadaFaltasEmpresa();
+  const naoLidas = todas.filter(a => !a.lida);
+
+  const badgeTabFaltas = document.getElementById('badge-relatorio-faltas-count');
+  if (badgeTabFaltas) {
+    if (naoLidas.length > 0) {
+      badgeTabFaltas.textContent = naoLidas.length;
+      badgeTabFaltas.style.display = 'inline-block';
+    } else {
+      badgeTabFaltas.style.display = 'none';
+    }
+  }
+
+  const box = document.getElementById('empresa-faltas-alerta-box');
+  if (!box) return;
   if (naoLidas.length === 0) {
     box.style.display = 'none';
     box.innerHTML = '';
@@ -16546,20 +16756,127 @@ function renderizarAlertasFaltaEmpresa() {
   box.style.display = 'block';
   box.innerHTML = `
     <div style="background:linear-gradient(135deg,rgba(127,29,29,0.85),rgba(185,28,28,0.65));border:1.5px solid #ef4444;border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px rgba(239,68,68,0.28);display:flex;flex-direction:column;gap:10px;">
-      <div style="font-size:14px;font-weight:900;color:#fecaca;display:flex;align-items:center;gap:8px;">
-        <span>🚫</span> <span>Avisos de Falta / Justificativas (${naoLidas.length})</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:14px;font-weight:900;color:#fecaca;display:flex;align-items:center;gap:8px;">
+          <span>🚫</span> <span>Avisos de Falta / Justificativas (${naoLidas.length})</span>
+        </div>
+        <button type="button" onclick="mudarAba('relatorio-faltas')" style="background:rgba(0,0,0,0.55);color:#fecaca;border:1px solid rgba(254,202,202,0.4);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
+          📋 Relatório de Faltas
+        </button>
       </div>
       ${naoLidas.map(a => `
         <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(254,202,202,0.25);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div style="flex:1;min-width:200px;">
-            <div style="font-size:13.5px;font-weight:800;color:#fff;">👤 ${a.funcionario} · 📅 ${a.data}</div>
-            <div style="font-size:12px;color:#fecaca;margin-top:3px;"><strong>Justificativa:</strong> ${a.justificativa || a.motivo}</div>
+            <div style="font-size:13.5px;font-weight:800;color:#fff;">👤 ${esc(a.funcionario)} · 📅 ${esc(a.data)}</div>
+            <div style="font-size:12px;color:#fecaca;margin-top:3px;"><strong>Justificativa:</strong> ${esc(a.justificativa || a.motivo)}</div>
           </div>
-          <button type="button" onclick="confirmarCienciaFaltaEmpresa('${a.id}')" style="background:#000;color:#fca5a5;border:1px solid #ef4444;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">✓ Ciente</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" onclick="confirmarCienciaFaltaEmpresa('${String(a.id).replace(/'/g, '')}')" style="background:#000;color:#fca5a5;border:1px solid #ef4444;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">✓ Ciente</button>
+            <button type="button" onclick="excluirFaltaEmpresa('${String(a.id).replace(/'/g, '')}', '${String(a.funcionario || '').replace(/'/g, '')}', '${String(a.data || '').replace(/'/g, '')}')" style="background:rgba(220,38,38,0.35);color:#fff;border:1px solid rgba(254,202,202,0.45);padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">🗑️ Excluir</button>
+          </div>
         </div>
       `).join('')}
     </div>`;
 }
+
+function renderizarRelatorioFaltasEmpresa() {
+  const selFunc = document.getElementById('rel-faltas-select-func');
+  const mesInp = document.getElementById('rel-faltas-mes');
+  const statSel = document.getElementById('rel-faltas-status');
+  const cont = document.getElementById('rel-faltas-lista-container');
+
+  const todas = _obterListaConsolidadaFaltasEmpresa();
+
+  if (selFunc) {
+    const valAtual = selFunc.value;
+    const nomesSet = new Map();
+    try {
+      const funcs = typeof carregarFuncionariosDoStorage === 'function' ? carregarFuncionariosDoStorage() : [];
+      funcs.forEach(f => {
+        if (f && f.nome) nomesSet.set(f.nome.trim().toLowerCase(), f.nome.trim());
+      });
+    } catch(_) {}
+    todas.forEach(f => {
+      if (f && f.funcionario) nomesSet.set(f.funcionario.trim().toLowerCase(), f.funcionario.trim());
+    });
+    const nomesOrdenados = Array.from(nomesSet.values()).sort((a, b) => a.localeCompare(b));
+    selFunc.innerHTML = '<option value="">Todos os Funcionários</option>' +
+      nomesOrdenados.map(n => `<option value="${esc(n)}" ${n.toLowerCase() === valAtual.toLowerCase() ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  }
+
+  const funcF = (selFunc ? selFunc.value : '').trim().toLowerCase();
+  const mesF = mesInp ? mesInp.value : '';
+  const statF = statSel ? statSel.value : 'todos';
+
+  let filtradas = todas.slice();
+  if (funcF) {
+    filtradas = filtradas.filter(x => String(x.funcionario || '').trim().toLowerCase() === funcF);
+  }
+  if (mesF) {
+    filtradas = filtradas.filter(x => x.dataIso && x.dataIso.startsWith(mesF));
+  }
+  if (statF === 'pendente') {
+    filtradas = filtradas.filter(x => !x.lida);
+  } else if (statF === 'lida') {
+    filtradas = filtradas.filter(x => !!x.lida);
+  }
+
+  const elTot = document.getElementById('rel-faltas-kpi-total');
+  const elPen = document.getElementById('rel-faltas-kpi-pendentes');
+  const elFuncs = document.getElementById('rel-faltas-kpi-funcs');
+  if (elTot) elTot.textContent = filtradas.length;
+  if (elPen) elPen.textContent = filtradas.filter(x => !x.lida).length;
+  if (elFuncs) elFuncs.textContent = new Set(filtradas.map(x => String(x.funcionario || '').trim().toLowerCase()).filter(Boolean)).size;
+
+  if (!cont) return;
+  if (filtradas.length === 0) {
+    cont.innerHTML = '<div style="text-align:center;padding:24px;color:#94a3b8;background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.12);border-radius:12px;">Nenhuma falta encontrada para os filtros selecionados.</div>';
+    return;
+  }
+
+  cont.innerHTML = filtradas.map(a => `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid ${a.lida ? 'rgba(255,255,255,0.1)' : 'rgba(239,68,68,0.45)'};border-left:4px solid ${a.lida ? '#94a3b8' : '#ef4444'};border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-size:14px;font-weight:900;color:#fff;">👤 ${esc(a.funcionario)}</span>
+          <span style="font-size:12px;color:#cbd5e1;font-weight:700;">📅 ${esc(a.data || a.dataIso || '—')}</span>
+          <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;${a.lida ? 'background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.4);' : 'background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.45);'}">
+            ${a.lida ? '✓ Ciente' : '⏳ Pendente'}
+          </span>
+        </div>
+        <div style="font-size:12.5px;color:#fecaca;"><strong>Justificativa:</strong> ${esc(a.justificativa || a.motivo || 'Falta')}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        ${!a.lida ? `<button type="button" onclick="confirmarCienciaFaltaEmpresa('${String(a.id).replace(/'/g, '')}')" style="background:#000;color:#4ade80;border:1px solid #22c55e;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">✓ Ciente</button>` : ''}
+        <button type="button" onclick="excluirFaltaEmpresa('${String(a.id).replace(/'/g, '')}', '${String(a.funcionario || '').replace(/'/g, '')}', '${String(a.data || '').replace(/'/g, '')}')" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.45);padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">🗑️ Excluir</button>
+      </div>
+    </div>
+  `).join('');
+}
+window.renderizarRelatorioFaltasEmpresa = renderizarRelatorioFaltasEmpresa;
+
+function imprimirRelatorioFaltasEmpresa() {
+  const todas = _obterListaConsolidadaFaltasEmpresa();
+  const selFunc = document.getElementById('rel-faltas-select-func');
+  const mesInp = document.getElementById('rel-faltas-mes');
+  const funcF = (selFunc ? selFunc.value : '').trim().toLowerCase();
+  const mesF = mesInp ? mesInp.value : '';
+  let lista = todas.slice();
+  if (funcF) lista = lista.filter(x => String(x.funcionario || '').trim().toLowerCase() === funcF);
+  if (mesF) lista = lista.filter(x => x.dataIso && x.dataIso.startsWith(mesF));
+
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write('<html><head><title>Relatório de Faltas</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px;color:#222;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#7f1d1d;color:#fff;padding:7px;text-align:left;}td{padding:7px;border-bottom:1px solid #ddd;}</style></head><body>');
+  w.document.write('<h2>🚫 Relatório de Faltas & Ausências — SD Móveis Projetados</h2>');
+  w.document.write('<p>Funcionário: <strong>' + (selFunc && selFunc.value ? selFunc.value : 'Todos') + '</strong> | Período: <strong>' + (mesF || 'Todo o período') + '</strong> | Total: <strong>' + lista.length + ' falta(s)</strong></p>');
+  w.document.write('<table><thead><tr><th>Funcionário</th><th>Data</th><th>Justificativa</th><th>Status</th></tr></thead><tbody>');
+  w.document.write(lista.map(a => '<tr><td>' + (a.funcionario || '') + '</td><td>' + (a.data || a.dataIso || '—') + '</td><td>' + (a.justificativa || a.motivo || 'Falta') + '</td><td>' + (a.lida ? 'Ciente' : 'Pendente') + '</td></tr>').join(''));
+  w.document.write('</tbody></table></body></html>');
+  w.document.close();
+  setTimeout(() => w.print(), 400);
+}
+window.imprimirRelatorioFaltasEmpresa = imprimirRelatorioFaltasEmpresa;
 
 function renderizarPainelEmpresaVales() {
   try { renderizarAlertasFaltaEmpresa(); } catch(_) {}
