@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.109').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.110').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2546,37 +2546,106 @@
       </div>
     </div>
 
-    <!-- KPI CARDS -->
+    <!-- KPI CARDS INTERATIVOS -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:16px;">
       <!-- Total Aprovado -->
-      <div class="card" style="margin-bottom:0;padding:14px;border-left:4px solid #10b981;background:linear-gradient(135deg, rgba(16,185,129,0.08), rgba(20,20,30,0.7));">
-        <div style="font-size:11px;font-weight:700;color:#34d399;text-transform:uppercase;letter-spacing:0.05em;">Faturamento Realizado</div>
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('faturamento')" style="margin-bottom:0;padding:14px;border-left:4px solid #10b981;background:linear-gradient(135deg, rgba(16,185,129,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Faturamento e Entradas">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#34d399;text-transform:uppercase;letter-spacing:0.05em;">Faturamento Realizado</div>
+          <span style="font-size:10.5px;color:#34d399;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="fin-kpi-receitas" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">O.S. Aprovadas + Entradas</div>
       </div>
       <!-- A Receber (Pendentes) -->
-      <div class="card" style="margin-bottom:0;padding:14px;border-left:4px solid var(--gold);background:linear-gradient(135deg, rgba(201,168,76,0.08), rgba(20,20,30,0.7));">
-        <div style="font-size:11px;font-weight:700;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.05em;">A Receber (Pendentes)</div>
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('pendentes')" style="margin-bottom:0;padding:14px;border-left:4px solid var(--gold);background:linear-gradient(135deg, rgba(201,168,76,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para abrir O.S. Pendentes no Histórico">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.05em;">A Receber (Pendentes)</div>
+          <span style="font-size:10.5px;color:var(--gold-light);font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="fin-kpi-pendentes" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">Orçamentos em aberto</div>
       </div>
       <!-- Despesas -->
-      <div class="card" style="margin-bottom:0;padding:14px;border-left:4px solid #ef4444;background:linear-gradient(135deg, rgba(239,68,68,0.08), rgba(20,20,30,0.7));">
-        <div style="font-size:11px;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:0.05em;">Despesas / Custos</div>
+      <div class="card" role="button" tabindex="0" onclick="abrirModalOpcoesDespesasFinanceiro()" style="margin-bottom:0;padding:14px;border-left:4px solid #ef4444;background:linear-gradient(135deg, rgba(239,68,68,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Almoço por Restaurantes, Funcionários ou Adicionar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:0.05em;">Despesas / Custos</div>
+          <span style="font-size:10.5px;color:#f87171;font-weight:800;">⚙️ Opções ▾</span>
+        </div>
         <div id="fin-kpi-despesas" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Saídas e Compras</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Almoço Restaurantes · Funcionários · Adicionar</div>
       </div>
       <!-- Saldo Líquido -->
-      <div class="card" style="margin-bottom:0;padding:14px;border-left:4px solid #6366f1;background:linear-gradient(135deg, rgba(99,102,241,0.08), rgba(20,20,30,0.7));">
-        <div style="font-size:11px;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:0.05em;">Saldo Líquido / Caixa</div>
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('saldo')" style="margin-bottom:0;padding:14px;border-left:4px solid #6366f1;background:linear-gradient(135deg, rgba(99,102,241,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o Fluxo de Caixa completo">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:0.05em;">Saldo Líquido / Caixa</div>
+          <span style="font-size:10.5px;color:#818cf8;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="fin-kpi-saldo" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">Receitas − Despesas</div>
       </div>
       <!-- Comissões -->
-      <div class="card" style="margin-bottom:0;padding:14px;border-left:4px solid #f59e0b;background:linear-gradient(135deg, rgba(245,158,11,0.10), rgba(20,20,30,0.7));cursor:pointer;" onclick="abrirModalComissoesFinanceiro()">
-        <div style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.05em;">💰 Comissões</div>
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('comissoes')" style="margin-bottom:0;padding:14px;border-left:4px solid #f59e0b;background:linear-gradient(135deg, rgba(245,158,11,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ir até Comissões por Funcionário">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.05em;">💰 Comissões</div>
+          <span style="font-size:10.5px;color:#fbbf24;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="fin-kpi-comissoes" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div id="fin-kpi-comissoes-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">0 pendentes · 0 pagas</div>
+      </div>
+    </div>
+
+    <!-- Modal: Opções de Despesas / Custos -->
+    <div id="modal-fin-despesas-opcoes" class="modal-overlay" style="display:none;z-index:99999;" onclick="if(event.target===this) fecharModalOpcoesDespesasFinanceiro()">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:540px;width:95%;max-height:90vh;overflow-y:auto;background:#0e1020;border:1.5px solid rgba(239,68,68,0.5);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,0.9);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:12px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:24px;">💸</span>
+            <div>
+              <div style="font-size:16px;font-weight:900;color:#f87171;">Despesas / Custos</div>
+              <div style="font-size:11.5px;color:var(--muted);">Escolha o detalhamento ou adicione uma nova despesa</div>
+            </div>
+          </div>
+          <button type="button" class="modal-close" onclick="fecharModalOpcoesDespesasFinanceiro()">✕</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <!-- Opção 1: Valores de Almoço por Restaurantes -->
+          <div style="background:rgba(201,168,76,0.08);border:1.5px solid rgba(201,168,76,0.35);border-radius:12px;padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="font-size:13.5px;font-weight:900;color:var(--gold-light);display:flex;align-items:center;gap:6px;">
+                <span>🍽️</span> <span>Valores de Almoço por Restaurantes</span>
+              </div>
+              <button type="button" class="btn btn-gold btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();goTab('relatorio');setTimeout(function(){var el=document.getElementById('card-rel-almoco');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},80);" style="font-size:11px;padding:5px 10px;font-weight:800;">
+                ↗️ Abrir Relatório
+              </button>
+            </div>
+            <div id="fin-opcoes-restaurantes-lista" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
+          </div>
+
+          <!-- Opção 2: Valores Funcionários -->
+          <div style="background:rgba(56,189,248,0.08);border:1.5px solid rgba(56,189,248,0.35);border-radius:12px;padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="font-size:13.5px;font-weight:900;color:#38bdf8;display:flex;align-items:center;gap:6px;">
+                <span>👷</span> <span>Valores Funcionários</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-sec btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();goTab('ponto');" style="font-size:11px;padding:5px 10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">
+                  👷 Ponto
+                </button>
+                <button type="button" class="btn btn-sec btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();if(typeof abrirPortalEmpresa==='function')abrirPortalEmpresa();" style="font-size:11px;padding:5px 10px;border-color:rgba(250,204,21,0.45);color:#fde047;">
+                  🏢 Vales
+                </button>
+              </div>
+            </div>
+            <div id="fin-opcoes-funcionarios-lista" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
+          </div>
+
+          <!-- Opção 3: Botão Adicionar Despesa -->
+          <button type="button" onclick="fecharModalOpcoesDespesasFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,#ef4444,#dc2626);border:none;color:#fff;font-size:14px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(239,68,68,0.35);">
+            <span>➕</span> <span>Adicionar Nova Despesa / Custo</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -3998,6 +4067,7 @@
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button type="button" class="btn btn-sec btn-sm" onclick="renderRelatorioAlmoco()" style="font-weight:700;" title="Sincronizar com Batidas de Ponto e Galeria">🔄 Atualizar</button>
+          <button type="button" class="btn btn-sec btn-sm" onclick="abrirModalRestaurantesAlmoco()" style="font-weight:800;border-color:rgba(201,168,76,0.55);color:var(--gold-light);" title="Adicionar ou gerenciar restaurantes">🏪 + Restaurante</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="abrirModalNovoAlmoco()" style="font-weight:900;">➕ Registrar Almoço</button>
           <button type="button" class="btn btn-sec btn-sm" onclick="imprimirRelatorioAlmoco()" style="font-weight:700;">🖨️ Imprimir Relatório</button>
         </div>
@@ -4028,6 +4098,22 @@
           <label style="font-size:11px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">🏗️ Obra / O.S.</label>
           <select id="filtro-almoco-obra" onchange="renderRelatorioAlmoco()" style="width:100%;background:#08080f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px;">
             <option value="">Todas as Obras / O.S.</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size:11px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">🏪 Restaurante</label>
+          <select id="filtro-almoco-restaurante" onchange="renderRelatorioAlmoco()" style="width:100%;background:#08080f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px;">
+            <option value="">Todos os Restaurantes</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size:11px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">⚡ Status do Almoço</label>
+          <select id="filtro-almoco-status" onchange="renderRelatorioAlmoco()" style="width:100%;background:#08080f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px;">
+            <option value="todos">Todos (Pagos + Pendentes)</option>
+            <option value="pendente">⏳ Pendente</option>
+            <option value="pago">✅ Pago</option>
           </select>
         </div>
 
@@ -4063,6 +4149,21 @@
           <span>🏗️</span> <span>Resumo de Almoços por Obra & Cliente</span>
         </div>
         <div id="almoco-lista-resumo-obras" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <!-- Resumo por Restaurante (com Pago / Pendente) -->
+      <div id="almoco-bloco-resumo-restaurantes" style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px;margin-bottom:14px;display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:800;color:#7dd3fc;display:flex;align-items:center;gap:6px;">
+            <span>🏪</span> <span>Relatório por Restaurantes</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" onclick="selecionarStatusAlmocoPill('todos')" id="pill-alm-st-todos" style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;border:1px solid var(--gold);background:rgba(201,168,76,0.2);color:var(--gold-light);">Todos</button>
+            <button type="button" onclick="selecionarStatusAlmocoPill('pendente')" id="pill-alm-st-pendente" style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24;">⏳ Pendentes</button>
+            <button type="button" onclick="selecionarStatusAlmocoPill('pago')" id="pill-alm-st-pago" style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.12);color:#34d399;">✅ Pagos</button>
+          </div>
+        </div>
+        <div id="almoco-lista-resumo-restaurantes" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
       </div>
 
       <!-- Tabela com Data Completa, Cliente e Obra -->
@@ -4132,8 +4233,20 @@
           </div>
 
           <div>
-            <label style="font-size:12px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">🏪 Nome do Local / Restaurante *</label>
-            <input type="text" id="almoco-local" placeholder="Ex: Restaurante do Davi" style="width:100%;background:#08080f;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 12px;font-size:13px;box-sizing:border-box;" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label style="font-size:12px;font-weight:700;color:var(--gold-light);margin:0;">🏪 Nome do Local / Restaurante *</label>
+              <button type="button" onclick="abrirModalRestaurantesAlmoco()" style="background:none;border:none;color:#38bdf8;font-size:11.5px;font-weight:800;cursor:pointer;padding:0;">+ Novo Restaurante</button>
+            </div>
+            <input type="text" id="almoco-local" list="almoco-sugestoes-restaurantes" placeholder="Ex: Restaurante do Davi" style="width:100%;background:#08080f;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 12px;font-size:13px;box-sizing:border-box;" />
+            <datalist id="almoco-sugestoes-restaurantes"></datalist>
+          </div>
+
+          <div>
+            <label style="font-size:12px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">⚡ Status do Pagamento</label>
+            <select id="almoco-status" style="width:100%;background:#08080f;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;padding:9px 12px;font-size:13px;font-weight:700;">
+              <option value="Pendente">⏳ Pendente</option>
+              <option value="Pago">✅ Pago</option>
+            </select>
           </div>
 
           <div>
@@ -4172,6 +4285,39 @@
     <!-- Modal: Visualizar Comprovante Fullscreen -->
     <div id="modal-comprovante-almoco" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:99999;align-items:center;justify-content:center;padding:16px;" onclick="this.style.display='none'">
       <img id="comprovante-img-full" src="" style="max-width:95vw;max-height:92vh;border-radius:12px;object-fit:contain;" />
+    </div>
+
+    <!-- Modal: Adicionar & Gerenciar Restaurantes -->
+    <div id="modal-restaurantes-almoco" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99500;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) fecharModalRestaurantesAlmoco()">
+      <div onclick="event.stopPropagation()" style="background:#0e1020;border:1.5px solid var(--gold);border-radius:16px;padding:20px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;box-shadow:0 16px 45px rgba(0,0,0,0.9);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:14px;">
+          <div style="font-size:16px;font-weight:900;color:var(--gold-light);display:flex;align-items:center;gap:8px;">
+            <span>🏪</span> <span>Cadastrar Restaurantes</span>
+          </div>
+          <button type="button" onclick="fecharModalRestaurantesAlmoco()" style="background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+          <div>
+            <label style="font-size:11.5px;font-weight:700;color:var(--gold-light);display:block;margin-bottom:4px;">Nome do Restaurante *</label>
+            <input type="text" id="rest-novo-nome" placeholder="Ex: D Primeira, Sabor Caseiro..." style="width:100%;background:#08080f;border:1.5px solid rgba(255,255,255,0.15);border-radius:9px;color:#fff;padding:9px 11px;font-size:13px;box-sizing:border-box;" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label style="font-size:11px;font-weight:700;color:#cbd5e1;display:block;margin-bottom:4px;">PIX / Telefone</label>
+              <input type="text" id="rest-novo-pix" placeholder="Opcional" style="width:100%;background:#08080f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px;box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:#cbd5e1;display:block;margin-bottom:4px;">Endereço / Bairro</label>
+              <input type="text" id="rest-novo-end" placeholder="Opcional" style="width:100%;background:#08080f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;padding:8px 10px;font-size:12px;box-sizing:border-box;" />
+            </div>
+          </div>
+          <button type="button" onclick="salvarNovoRestauranteAlmoco()" class="btn btn-gold btn-sm" style="width:100%;font-weight:900;padding:10px;">
+            ➕ Adicionar Restaurante
+          </button>
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:8px;">Restaurantes Salvos</div>
+        <div id="lista-restaurantes-cadastrados" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
     </div>
 
 
@@ -8246,6 +8392,8 @@
           <option value="Vidros e Alumínio">Vidros e Alumínio</option>
           <option value="Ferragens e Acessórios">Ferragens e Acessórios</option>
           <option value="Mão de Obra e Instalação">Mão de Obra / Instalação</option>
+          <option value="Almoço / Restaurantes">Almoço / Restaurantes</option>
+          <option value="Despesas / Custos">Despesas / Custos</option>
           <option value="Aluguel e Energia">Aluguel e Energia</option>
           <option value="Combustível e Transporte">Combustível e Transporte</option>
           <option value="Ferramentas">Ferramentas</option>
@@ -27737,16 +27885,151 @@ function filtrarFinTipo(tipo) {
   renderFinanceiro();
 }
 
-function abrirModalNovoLancamentoFinanceiro() {
-  document.getElementById('fin-novo-tipo').value = 'receita';
+function abrirModalNovoLancamentoFinanceiro(tipoPadrao = 'receita') {
+  const tipoFinal = (tipoPadrao === 'despesa') ? 'despesa' : 'receita';
+  document.getElementById('fin-novo-tipo').value = tipoFinal;
   document.getElementById('fin-novo-desc').value = '';
-  document.getElementById('fin-novo-cat').value = 'Vidros e Alumínio';
+  document.getElementById('fin-novo-cat').value = (tipoFinal === 'despesa') ? 'Despesas / Custos' : 'Vidros e Alumínio';
   document.getElementById('fin-novo-valor').value = '';
   document.getElementById('fin-novo-data').value = new Date().toISOString().split('T')[0];
   document.getElementById('fin-novo-forma').value = 'PIX';
   const m = document.getElementById('modal-fin-lancamento');
   if (m) m.style.display = 'flex';
 }
+
+function direcionarCardFinanceiro(destino) {
+  if (destino === 'pendentes') {
+    goTab('historico');
+    setTimeout(() => {
+      if (typeof filtrarHistStatus === 'function') filtrarHistStatus('pendente');
+    }, 80);
+    return;
+  }
+  if (destino === 'faturamento') {
+    filtrarFinTipo('receita');
+    const sec = document.getElementById('fin-lista-movimentos');
+    if (sec && sec.parentElement) sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (destino === 'saldo') {
+    filtrarFinTipo('todos');
+    const sec = document.getElementById('fin-lista-movimentos');
+    if (sec && sec.parentElement) sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (destino === 'comissoes') {
+    const secCom = document.getElementById('fin-comissoes-section');
+    if (secCom) secCom.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof carregarComissoes === 'function' && carregarComissoes().length === 0 && typeof abrirModalComissoesFinanceiro === 'function') {
+      abrirModalComissoesFinanceiro();
+    }
+    return;
+  }
+}
+window.direcionarCardFinanceiro = direcionarCardFinanceiro;
+
+function abrirModalOpcoesDespesasFinanceiro() {
+  const m = document.getElementById('modal-fin-despesas-opcoes');
+  if (!m) return;
+
+  const fmt = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // 1. Valores de Almoço por Restaurantes
+  const contRest = document.getElementById('fin-opcoes-restaurantes-lista');
+  if (contRest) {
+    let regs = [];
+    try { regs = typeof carregarRegistrosAlmocoCompletos === 'function' ? carregarRegistrosAlmocoCompletos() : []; } catch(_) {}
+    const mapaRest = new Map();
+    regs.forEach(r => {
+      const nomeR = (typeof _extrairNomeRestauranteLimpo === 'function' ? _extrairNomeRestauranteLimpo(r.restauranteNome || r.local) : (r.local || 'Restaurante')) || 'Restaurante';
+      const cur = mapaRest.get(nomeR) || { nome: nomeR, total: 0, pago: 0, pendente: 0, qtd: 0 };
+      const val = Number(r.valor || 0);
+      cur.total += val;
+      cur.qtd += 1;
+      if ((r.statusPagamento || '').toLowerCase().includes('pago')) cur.pago += val;
+      else cur.pendente += val;
+      mapaRest.set(nomeR, cur);
+    });
+    if (mapaRest.size === 0) {
+      contRest.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Nenhum almoço registrado por restaurante ainda.</div>';
+    } else {
+      contRest.innerHTML = Array.from(mapaRest.values()).sort((a, b) => b.total - a.total).map(it => `
+        <div onclick="fecharModalOpcoesDespesasFinanceiro();filtrarPorRestauranteAlmoco('${esc(it.nome).replace(/'/g, '')}', true);" style="background:rgba(0,0,0,0.35);border:1px solid rgba(201,168,76,0.28);border-radius:9px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:13px;font-weight:800;color:#fff;">🏪 ${esc(it.nome)} <span style="font-size:11px;color:#94a3b8;">(${it.qtd}x)</span></div>
+            <div style="font-size:10.5px;color:#cbd5e1;">Pago: <strong style="color:#4ade80;">${fmt(it.pago)}</strong> · Pendente: <strong style="color:#fbbf24;">${fmt(it.pendente)}</strong></div>
+          </div>
+          <strong style="font-size:14px;color:var(--gold-light);">${fmt(it.total)}</strong>
+        </div>
+      `).join('');
+    }
+  }
+
+  // 2. Valores Funcionários (Diárias + Almoço + Combustível + Vales)
+  const contFunc = document.getElementById('fin-opcoes-funcionarios-lista');
+  if (contFunc) {
+    const mapaFunc = new Map();
+    const parseVal = (s) => {
+      if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
+      return parseFloat(String(s || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    };
+    const getOrCreate = (nome) => {
+      const k = String(nome || 'Colaborador').trim();
+      if (!mapaFunc.has(k)) mapaFunc.set(k, { nome: k, diarias: 0, diariasPend: 0, almoco: 0, comb: 0, vales: 0 });
+      return mapaFunc.get(k);
+    };
+    try {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      if (Array.isArray(bats)) {
+        bats.forEach(b => {
+          if (!b || b.jornada === 'falta') return;
+          const row = getOrCreate(b.funcionario || 'Colaborador');
+          const v = parseVal(b.valor);
+          row.diarias += v;
+          if (!(b.statusPagamento || '').toLowerCase().includes('pago')) row.diariasPend += v;
+          if (b.almoco && b.almoco.valor) row.almoco += parseVal(b.almoco.valor);
+          if (b.combustivel && b.combustivel.valor) row.comb += parseVal(b.combustivel.valor);
+        });
+      }
+    } catch(_) {}
+    try {
+      const vales = JSON.parse(localStorage.getItem('sdv_vales_funcionarios') || localStorage.getItem('sdv_vales') || '[]');
+      if (Array.isArray(vales)) {
+        vales.forEach(vl => {
+          if (!vl || vl.status === 'Recusado') return;
+          const row = getOrCreate(vl.funcionarioNome || vl.funcionario || 'Colaborador');
+          row.vales += parseVal(vl.valor);
+        });
+      }
+    } catch(_) {}
+
+    if (mapaFunc.size === 0) {
+      contFunc.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Nenhum valor de diária ou vale registrado ainda.</div>';
+    } else {
+      contFunc.innerHTML = Array.from(mapaFunc.values()).map(it => {
+        const totalGeral = it.diarias + it.almoco + it.comb;
+        return `
+          <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#fff;">👤 ${esc(it.nome)}</div>
+              <div style="font-size:10.5px;color:#cbd5e1;">Diárias: <strong>${fmt(it.diarias)}</strong> (Pend: ${fmt(it.diariasPend)}) · Almoço: ${fmt(it.almoco)} · Comb: ${fmt(it.comb)}</div>
+            </div>
+            <strong style="font-size:14px;color:#38bdf8;">${fmt(totalGeral)}</strong>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  m.style.display = 'flex';
+}
+window.abrirModalOpcoesDespesasFinanceiro = abrirModalOpcoesDespesasFinanceiro;
+
+function fecharModalOpcoesDespesasFinanceiro() {
+  const m = document.getElementById('modal-fin-despesas-opcoes');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalOpcoesDespesasFinanceiro = fecharModalOpcoesDespesasFinanceiro;
 
 function fecharModalNovoLancamentoFinanceiro(e) {
   if (e && e.target !== e.currentTarget) return;
@@ -46395,7 +46678,11 @@ function carregarRegistrosAlmocoCompletos() {
   (Array.isArray(manuais) ? manuais : []).forEach(r => {
     if (!r) return;
     if (r._pontoId) idsPontoJaEditados.add(String(r._pontoId));
-    resultado.push(r);
+    resultado.push({
+      ...r,
+      restauranteNome: _extrairNomeRestauranteLimpo(r.restauranteNome || r.local || ''),
+      statusPagamento: r.statusPagamento || 'Pendente'
+    });
   });
 
   try {
@@ -46414,7 +46701,8 @@ function carregarRegistrosAlmocoCompletos() {
         const dataIso = _normalizarDataIsoAlmoco(b.data, b.dataFormatada);
         const forma = String(b.almoco.forma || '').trim();
         const statusPag = String(b.almoco.status || 'Pendente').trim();
-        const localFmt = (restRaw || 'Restaurante') + (forma ? ` (${forma})` : '');
+        const nomeRestLimpo = _extrairNomeRestauranteLimpo(restRaw || 'Restaurante');
+        const localFmt = nomeRestLimpo + (forma ? ` (${forma})` : '');
         const clienteTxt = String(b.cliente || '').trim();
         const obraTxt = _resolverObraParaPontoAlmoco(b);
         const fotoUrl = _buscarFotoGaleriaPontoParaAlmoco(b, dataIso);
@@ -46428,6 +46716,7 @@ function carregarRegistrosAlmocoCompletos() {
           data: dataIso,
           cliente: clienteTxt,
           obra: obraTxt,
+          restauranteNome: nomeRestLimpo,
           local: localFmt,
           statusPagamento: statusPag,
           formaPagamento: forma || 'Pix',
@@ -46577,8 +46866,160 @@ function obterSugestoesClientesEObrasAlmoco() {
   };
 }
 
+const K_RESTAURANTES_ALMOCO = 'sdv_restaurantes_almoco';
+
+function _extrairNomeRestauranteLimpo(raw) {
+  return String(raw || '').replace(/\s*\((Pix|Dinheiro|Cart[aã]o|Transfer[eê]ncia|Débito|Crédito)\)\s*$/i, '').trim();
+}
+
+function carregarRestaurantesAlmoco() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_RESTAURANTES_ALMOCO) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function salvarRestaurantesAlmoco(arr) {
+  try { localStorage.setItem(K_RESTAURANTES_ALMOCO, JSON.stringify(arr || [])); } catch(_) {}
+}
+
+function registrarRestauranteAutomaticoAlmoco(nomeRaw) {
+  const nome = _extrairNomeRestauranteLimpo(nomeRaw);
+  if (!nome || nome.toLowerCase() === 'restaurante') return;
+  const lista = carregarRestaurantesAlmoco();
+  if (!lista.some(r => String(r.nome || '').toLowerCase() === nome.toLowerCase())) {
+    lista.push({ id: 'rest_' + Date.now(), nome, pix: '', endereco: '' });
+    salvarRestaurantesAlmoco(lista);
+  }
+}
+
+function obterTodosNomesRestaurantesAlmoco() {
+  const map = new Map();
+  carregarRestaurantesAlmoco().forEach(r => {
+    const nm = _extrairNomeRestauranteLimpo(r && r.nome);
+    if (nm && !map.has(nm.toLowerCase())) map.set(nm.toLowerCase(), nm);
+  });
+  try {
+    carregarRegistrosAlmocoCompletos().forEach(r => {
+      const nm = _extrairNomeRestauranteLimpo(r.restauranteNome || r.local);
+      if (nm && !map.has(nm.toLowerCase())) map.set(nm.toLowerCase(), nm);
+    });
+  } catch(_) {}
+  return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+}
+
+function abrirModalRestaurantesAlmoco() {
+  const m = document.getElementById('modal-restaurantes-almoco');
+  if (!m) return;
+  const inp = document.getElementById('rest-novo-nome');
+  if (inp) inp.value = '';
+  const pix = document.getElementById('rest-novo-pix');
+  if (pix) pix.value = '';
+  const end = document.getElementById('rest-novo-end');
+  if (end) end.value = '';
+  renderizarListaRestaurantesModal();
+  m.style.display = 'flex';
+  if (inp) setTimeout(() => inp.focus(), 60);
+}
+window.abrirModalRestaurantesAlmoco = abrirModalRestaurantesAlmoco;
+
+function fecharModalRestaurantesAlmoco() {
+  const m = document.getElementById('modal-restaurantes-almoco');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalRestaurantesAlmoco = fecharModalRestaurantesAlmoco;
+
+function salvarNovoRestauranteAlmoco() {
+  const nome = _extrairNomeRestauranteLimpo((document.getElementById('rest-novo-nome') || {}).value);
+  const pix = ((document.getElementById('rest-novo-pix') || {}).value || '').trim();
+  const endereco = ((document.getElementById('rest-novo-end') || {}).value || '').trim();
+  if (!nome) { alert('Informe o nome do restaurante.'); return; }
+  const lista = carregarRestaurantesAlmoco();
+  const existe = lista.find(r => String(r.nome || '').toLowerCase() === nome.toLowerCase());
+  if (existe) {
+    existe.pix = pix || existe.pix;
+    existe.endereco = endereco || existe.endereco;
+  } else {
+    lista.push({ id: 'rest_' + Date.now(), nome, pix, endereco });
+  }
+  salvarRestaurantesAlmoco(lista);
+  const inpLocal = document.getElementById('almoco-local');
+  if (inpLocal && document.getElementById('modal-almoco').style.display === 'flex') {
+    inpLocal.value = nome;
+    const inpEnd = document.getElementById('almoco-endereco');
+    if (inpEnd && endereco && !inpEnd.value) inpEnd.value = endereco;
+  }
+  document.getElementById('rest-novo-nome').value = '';
+  document.getElementById('rest-novo-pix').value = '';
+  document.getElementById('rest-novo-end').value = '';
+  renderizarListaRestaurantesModal();
+  popularDatalistsModalAlmoco();
+  renderRelatorioAlmoco();
+}
+window.salvarNovoRestauranteAlmoco = salvarNovoRestauranteAlmoco;
+
+function excluirRestauranteAlmoco(id) {
+  if (!confirm('Deseja excluir este restaurante cadastrado?')) return;
+  const lista = carregarRestaurantesAlmoco().filter(r => String(r.id) !== String(id));
+  salvarRestaurantesAlmoco(lista);
+  renderizarListaRestaurantesModal();
+  popularDatalistsModalAlmoco();
+  renderRelatorioAlmoco();
+}
+window.excluirRestauranteAlmoco = excluirRestauranteAlmoco;
+
+function renderizarListaRestaurantesModal() {
+  const cont = document.getElementById('lista-restaurantes-cadastrados');
+  if (!cont) return;
+  const lista = carregarRestaurantesAlmoco();
+  if (!lista.length) {
+    cont.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:12px;border:1px dashed rgba(255,255,255,0.12);border-radius:10px;">Nenhum restaurante cadastrado manualmente ainda.</div>';
+    return;
+  }
+  cont.innerHTML = lista.map(r => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:13px;font-weight:800;color:#fff;">🏪 ${esc(r.nome)}</div>
+        ${(r.pix || r.endereco) ? `<div style="font-size:11px;color:#94a3b8;">${r.pix ? 'PIX/Tel: ' + esc(r.pix) : ''} ${r.endereco ? '· ' + esc(r.endereco) : ''}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button type="button" onclick="fecharModalRestaurantesAlmoco();filtrarPorRestauranteAlmoco('${esc(r.nome).replace(/'/g, '')}', false);" class="btn btn-sec btn-sm" style="padding:4px 8px;font-size:11px;">🔍 Filtrar</button>
+        <button type="button" onclick="excluirRestauranteAlmoco('${esc(r.id)}')" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:11px;">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filtrarPorRestauranteAlmoco(nomeRest, trocarAbaRelatorio = false) {
+  if (trocarAbaRelatorio && typeof goTab === 'function') goTab('relatorio');
+  setTimeout(() => {
+    const selRest = document.getElementById('filtro-almoco-restaurante');
+    if (selRest) {
+      if (nomeRest && !Array.from(selRest.options).some(o => o.value.toLowerCase() === nomeRest.toLowerCase())) {
+        const opt = document.createElement('option');
+        opt.value = nomeRest;
+        opt.textContent = nomeRest;
+        selRest.appendChild(opt);
+      }
+      selRest.value = (selRest.value.toLowerCase() === nomeRest.toLowerCase()) ? '' : nomeRest;
+    }
+    renderRelatorioAlmoco();
+    const card = document.getElementById('card-rel-almoco');
+    if (trocarAbaRelatorio && card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, trocarAbaRelatorio ? 70 : 0);
+}
+window.filtrarPorRestauranteAlmoco = filtrarPorRestauranteAlmoco;
+
+function selecionarStatusAlmocoPill(st) {
+  const sel = document.getElementById('filtro-almoco-status');
+  if (sel) sel.value = st || 'todos';
+  renderRelatorioAlmoco();
+}
+window.selecionarStatusAlmocoPill = selecionarStatusAlmocoPill;
+
 function popularDatalistsModalAlmoco() {
   const { clientes: clis, obras } = obterSugestoesClientesEObrasAlmoco();
+  const rests = obterTodosNomesRestaurantesAlmoco();
 
   const dlCli = document.getElementById('almoco-sugestoes-clientes');
   if (dlCli) {
@@ -46588,6 +47029,11 @@ function popularDatalistsModalAlmoco() {
   const dlObra = document.getElementById('almoco-sugestoes-obras');
   if (dlObra) {
     dlObra.innerHTML = obras.map(o => '<option value="' + o.replace(/"/g, '&quot;') + '">').join('');
+  }
+
+  const dlRest = document.getElementById('almoco-sugestoes-restaurantes');
+  if (dlRest) {
+    dlRest.innerHTML = rests.map(r => '<option value="' + r.replace(/"/g, '&quot;') + '">').join('');
   }
 }
 
@@ -46602,6 +47048,8 @@ function abrirModalNovoAlmoco() {
   document.getElementById('almoco-endereco').value = '';
   document.getElementById('almoco-valor').value = '';
   document.getElementById('almoco-obs').value = '';
+  const selSt = document.getElementById('almoco-status');
+  if (selSt) selSt.value = 'Pendente';
   _almocoFotoBase64 = '';
   document.getElementById('almoco-foto-preview').style.display = 'none';
   document.getElementById('almoco-foto-img').src = '';
@@ -46672,6 +47120,9 @@ function salvarRegistroAlmoco() {
 
   const registros = carregarRegistrosAlmoco();
   const editId = document.getElementById('almoco-edit-id').value;
+  const statusAlm = (document.getElementById('almoco-status') || {}).value || 'Pendente';
+  const restLimpo = _extrairNomeRestauranteLimpo(local);
+  registrarRestauranteAutomaticoAlmoco(restLimpo);
 
   if (editId && editId.startsWith('ponto_alm_')) {
     try {
@@ -46687,10 +47138,10 @@ function salvarRegistroAlmoco() {
         bats[idxB].descricao = (document.getElementById('almoco-obs').value || '').trim();
         bats[idxB].almoco = {
           ...(bats[idxB].almoco || {}),
-          restaurante: local,
+          restaurante: restLimpo || local,
           valor: valorNum.toFixed(2).replace('.', ','),
           foto: _almocoFotoBase64 || (bats[idxB].almoco && bats[idxB].almoco.foto) || '',
-          status: (bats[idxB].almoco && bats[idxB].almoco.status) || 'Pendente'
+          status: statusAlm
         };
         localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
       }
@@ -46707,7 +47158,9 @@ function salvarRegistroAlmoco() {
     data: data,
     cliente: cliente,
     obra: obra,
+    restauranteNome: restLimpo || local,
     local: local,
+    statusPagamento: statusAlm,
     endereco: (document.getElementById('almoco-endereco').value || '').trim(),
     valor: valorNum,
     foto: _almocoFotoBase64 || '',
@@ -46754,10 +47207,12 @@ function editarRegistroAlmoco(id) {
   document.getElementById('almoco-data').value = r.data || '';
   document.getElementById('almoco-cliente').value = r.cliente || '';
   document.getElementById('almoco-obra').value = r.obra || '';
-  document.getElementById('almoco-local').value = r.local || '';
+  document.getElementById('almoco-local').value = r.restauranteNome || r.local || '';
   document.getElementById('almoco-endereco').value = r.endereco || '';
   document.getElementById('almoco-valor').value = (r.valor || 0).toFixed(2).replace('.', ',');
   document.getElementById('almoco-obs').value = r.obs || '';
+  const selSt = document.getElementById('almoco-status');
+  if (selSt) selSt.value = ((r.statusPagamento || '').toLowerCase().includes('pago')) ? 'Pago' : 'Pendente';
 
   _almocoFotoBase64 = r.foto || '';
   if (_almocoFotoBase64) {
@@ -46871,6 +47326,15 @@ function popularFiltroAlmoco() {
     selObra.innerHTML = '<option value="">Todas as Obras / O.S.</option>' +
       obras.map(o => '<option value="' + o.replace(/"/g, '&quot;') + '"' + (o === atualObra ? ' selected' : '') + '>' + o + '</option>').join('');
   }
+
+  // 4. Restaurantes dinâmicos (cadastrados + registrados em pontos/almoços)
+  const selRest = document.getElementById('filtro-almoco-restaurante');
+  if (selRest) {
+    const atualRest = selRest.value;
+    const rests = obterTodosNomesRestaurantesAlmoco();
+    selRest.innerHTML = '<option value="">Todos os Restaurantes</option>' +
+      rests.map(r => '<option value="' + r.replace(/"/g, '&quot;') + '"' + (r.toLowerCase() === atualRest.toLowerCase() ? ' selected' : '') + '>' + r + '</option>').join('');
+  }
 }
 
 function renderRelatorioAlmoco() {
@@ -46881,7 +47345,18 @@ function renderRelatorioAlmoco() {
   const filtroMes = (document.getElementById('filtro-almoco-mes') || {}).value || '';
   const filtroCli = (document.getElementById('filtro-almoco-cliente') || {}).value || '';
   const filtroObra = (document.getElementById('filtro-almoco-obra') || {}).value || '';
+  const filtroRest = (document.getElementById('filtro-almoco-restaurante') || {}).value || '';
+  const filtroStatus = (document.getElementById('filtro-almoco-status') || {}).value || 'todos';
   const filtroBusca = ((document.getElementById('filtro-almoco-busca') || {}).value || '').toLowerCase().trim();
+
+  // Atualiza pills de status
+  ['todos', 'pendente', 'pago'].forEach(st => {
+    const p = document.getElementById('pill-alm-st-' + st);
+    if (!p) return;
+    const ativo = filtroStatus === st;
+    p.style.boxShadow = ativo ? '0 0 0 1.5px currentColor' : 'none';
+    p.style.opacity = ativo ? '1' : '0.68';
+  });
 
   // Filtragem
   if (filtroFunc) {
@@ -46899,6 +47374,18 @@ function renderRelatorioAlmoco() {
   }
   if (filtroObra) {
     registros = registros.filter(r => (r.obra || '').toLowerCase() === filtroObra.toLowerCase());
+  }
+  if (filtroRest) {
+    const rLow = filtroRest.toLowerCase();
+    registros = registros.filter(r => {
+      const rn = _extrairNomeRestauranteLimpo(r.restauranteNome || r.local || '').toLowerCase();
+      return rn === rLow || (r.local || '').toLowerCase().includes(rLow);
+    });
+  }
+  if (filtroStatus === 'pago') {
+    registros = registros.filter(r => (r.statusPagamento || '').toLowerCase().includes('pago'));
+  } else if (filtroStatus === 'pendente') {
+    registros = registros.filter(r => !(r.statusPagamento || '').toLowerCase().includes('pago'));
   }
   if (filtroBusca) {
     registros = registros.filter(r =>
@@ -46923,12 +47410,22 @@ function renderRelatorioAlmoco() {
 
   // Agrupamento por Obra e Cliente
   const obrasMap = new Map();
+  const restMap = new Map();
   registros.forEach(r => {
     const chave = (r.obra ? '🏗️ ' + r.obra : 'Sem Obra') + (r.cliente && r.obra !== r.cliente ? ' (Cliente: ' + r.cliente + ')' : '');
     const atual = obrasMap.get(chave) || { chave, total: 0, count: 0 };
     atual.total += (r.valor || 0);
     atual.count += 1;
     obrasMap.set(chave, atual);
+
+    const nmR = _extrairNomeRestauranteLimpo(r.restauranteNome || r.local || '') || 'Restaurante';
+    const curR = restMap.get(nmR.toLowerCase()) || { nome: nmR, total: 0, pago: 0, pendente: 0, count: 0 };
+    const vR = Number(r.valor || 0);
+    curR.total += vR;
+    curR.count += 1;
+    if ((r.statusPagamento || '').toLowerCase().includes('pago')) curR.pago += vR;
+    else curR.pendente += vR;
+    restMap.set(nmR.toLowerCase(), curR);
   });
 
   const elTotal = document.getElementById('almoco-total-mes');
@@ -46938,6 +47435,8 @@ function renderRelatorioAlmoco() {
   const elQtdObras = document.getElementById('almoco-qtd-obras');
   const blocoObras = document.getElementById('almoco-bloco-resumo-obras');
   const listaObras = document.getElementById('almoco-lista-resumo-obras');
+  const blocoRest = document.getElementById('almoco-bloco-resumo-restaurantes');
+  const listaRest = document.getElementById('almoco-lista-resumo-restaurantes');
 
   if (elTotal) elTotal.textContent = formatarMoedaAlmoco(totalVal);
   if (elTotalSub) elTotalSub.textContent = 'Pagos: ' + formatarMoedaAlmoco(totalPago) + ' | Pendente: ' + formatarMoedaAlmoco(totalPendente);
@@ -46961,6 +47460,29 @@ function renderRelatorioAlmoco() {
     } else {
       blocoObras.style.display = 'none';
       listaObras.innerHTML = '';
+    }
+  }
+
+  // Renderizar Relatório por Restaurantes (com Pagos / Pendentes)
+  if (blocoRest && listaRest) {
+    blocoRest.style.display = 'block';
+    if (restMap.size > 0) {
+      listaRest.innerHTML = Array.from(restMap.values()).sort((a, b) => b.total - a.total).map(item => {
+        const ativoR = filtroRest && filtroRest.toLowerCase() === item.nome.toLowerCase();
+        return `
+          <div onclick="filtrarPorRestauranteAlmoco('${esc(item.nome).replace(/'/g, '')}', false)" style="background:rgba(0,0,0,0.4);border:1.5px solid ${ativoR ? '#38bdf8' : 'rgba(56,189,248,0.28)'};border-radius:10px;padding:8px 12px;font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:190px;flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="color:#fff;">🏪 ${esc(item.nome)}</strong>
+              <strong style="color:#38bdf8;">${formatarMoedaAlmoco(item.total)}</strong>
+            </div>
+            <div style="font-size:10.5px;color:#cbd5e1;">
+              ${item.count} refeição(ões) · <span style="color:#4ade80;">Pago: ${formatarMoedaAlmoco(item.pago)}</span> · <span style="color:#fbbf24;">Pend: ${formatarMoedaAlmoco(item.pendente)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      listaRest.innerHTML = '<div style="font-size:11.5px;color:#94a3b8;">Nenhum restaurante encontrado neste filtro.</div>';
     }
   }
 
@@ -47010,6 +47532,8 @@ function imprimirRelatorioAlmoco() {
   const filtroMes = (document.getElementById('filtro-almoco-mes') || {}).value || '';
   const filtroCli = (document.getElementById('filtro-almoco-cliente') || {}).value || '';
   const filtroObra = (document.getElementById('filtro-almoco-obra') || {}).value || '';
+  const filtroRest = (document.getElementById('filtro-almoco-restaurante') || {}).value || '';
+  const filtroStatus = (document.getElementById('filtro-almoco-status') || {}).value || 'todos';
   const filtroBusca = ((document.getElementById('filtro-almoco-busca') || {}).value || '').toLowerCase().trim();
 
   if (filtroFunc) {
@@ -47022,6 +47546,15 @@ function imprimirRelatorioAlmoco() {
   if (filtroMes) registros = registros.filter(r => r.data && r.data.startsWith(filtroMes));
   if (filtroCli) registros = registros.filter(r => (r.cliente || '').toLowerCase() === filtroCli.toLowerCase());
   if (filtroObra) registros = registros.filter(r => (r.obra || '').toLowerCase() === filtroObra.toLowerCase());
+  if (filtroRest) {
+    const rLow = filtroRest.toLowerCase();
+    registros = registros.filter(r => {
+      const rn = _extrairNomeRestauranteLimpo(r.restauranteNome || r.local || '').toLowerCase();
+      return rn === rLow || (r.local || '').toLowerCase().includes(rLow);
+    });
+  }
+  if (filtroStatus === 'pago') registros = registros.filter(r => (r.statusPagamento || '').toLowerCase().includes('pago'));
+  else if (filtroStatus === 'pendente') registros = registros.filter(r => !(r.statusPagamento || '').toLowerCase().includes('pago'));
   if (filtroBusca) {
     registros = registros.filter(r =>
       (r.funcNome || '').toLowerCase().includes(filtroBusca) ||
@@ -47033,17 +47566,29 @@ function imprimirRelatorioAlmoco() {
   registros.sort((a,b) => (b.data||'').localeCompare(a.data||''));
 
   const totalVal = registros.reduce((s,r) => s + (r.valor||0), 0);
+  const totalPago = registros.reduce((s,r) => s + ((r.statusPagamento || '').toLowerCase().includes('pago') ? (r.valor||0) : 0), 0);
+  const totalPend = Math.max(0, totalVal - totalPago);
   const lic = (typeof obterLicencaAtiva === 'function') ? obterLicencaAtiva() : {nome: 'SD Móveis Projetados'};
   const mesLabel = filtroMes ? (filtroMes.split('-').reverse().join('/')) : 'Todos os meses';
 
-  // Subtotais por Obra & Cliente
+  // Subtotais por Obra & Cliente e por Restaurante
   const obrasMap = new Map();
+  const restMap = new Map();
   registros.forEach(r => {
     const chave = (r.obra || 'Sem Obra') + (r.cliente ? ' — ' + r.cliente : '');
     const atual = obrasMap.get(chave) || { chave, total: 0, count: 0 };
     atual.total += (r.valor || 0);
     atual.count += 1;
     obrasMap.set(chave, atual);
+
+    const nmR = _extrairNomeRestauranteLimpo(r.restauranteNome || r.local || '') || 'Restaurante';
+    const curR = restMap.get(nmR.toLowerCase()) || { nome: nmR, total: 0, pago: 0, pendente: 0, count: 0 };
+    const vR = r.valor || 0;
+    curR.total += vR;
+    curR.count += 1;
+    if ((r.statusPagamento || '').toLowerCase().includes('pago')) curR.pago += vR;
+    else curR.pendente += vR;
+    restMap.set(nmR.toLowerCase(), curR);
   });
 
   const linhas = registros.map(r => {
@@ -47053,7 +47598,7 @@ function imprimirRelatorioAlmoco() {
       + '<td style="padding:6px 8px;">' + dataFmt + '</td>'
       + '<td style="padding:6px 8px;">' + (r.cliente||'—') + '</td>'
       + '<td style="padding:6px 8px;">' + (r.obra||'—') + '</td>'
-      + '<td style="padding:6px 8px;">' + (r.local||'—') + '</td>'
+      + '<td style="padding:6px 8px;">' + (r.local||'—') + ' [' + (r.statusPagamento || 'Pendente') + ']</td>'
       + '<td style="padding:6px 8px;text-align:right;font-weight:bold;">R$ ' + (r.valor||0).toFixed(2).replace('.',',') + '</td>'
       + '</tr>';
   }).join('');
@@ -47061,12 +47606,20 @@ function imprimirRelatorioAlmoco() {
   const linhasObras = Array.from(obrasMap.values()).map(o => {
     return '<tr><td style="padding:5px 8px;">' + o.chave + '</td><td style="padding:5px 8px;text-align:center;">' + o.count + '</td><td style="padding:5px 8px;text-align:right;font-weight:bold;">R$ ' + o.total.toFixed(2).replace('.',',') + '</td></tr>';
   }).join('');
+  const linhasRests = Array.from(restMap.values()).map(r => {
+    return '<tr><td style="padding:5px 8px;">' + r.nome + '</td><td style="padding:5px 8px;text-align:center;">' + r.count + '</td><td style="padding:5px 8px;text-align:right;">R$ ' + r.pago.toFixed(2).replace('.',',') + '</td><td style="padding:5px 8px;text-align:right;">R$ ' + r.pendente.toFixed(2).replace('.',',') + '</td><td style="padding:5px 8px;text-align:right;font-weight:bold;">R$ ' + r.total.toFixed(2).replace('.',',') + '</td></tr>';
+  }).join('');
 
   const w = window.open('','_blank');
-  w.document.write('<html><head><title>Relatório de Almoço por Obra & Cliente</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px;color:#222;}table{width:100%;border-collapse:collapse;margin-top:10px;}th{background:#1e293b;color:#fff;padding:7px 8px;text-align:left;font-size:11px;}td{font-size:11.5px;}tr:nth-child(even){background:#f8fafc;}h2{margin:0 0 4px;}p{color:#555;margin:0 0 12px;}.card-resumo{background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 14px;border-radius:8px;margin-bottom:14px;display:inline-block;}</style></head><body>');
-  w.document.write('<h2>' + (lic.nome||'SD Móveis Projetados') + ' — Relatório de Almoço por Obra & Cliente</h2>');
-  w.document.write('<p>Período: ' + mesLabel + ' | Emissão: ' + new Date().toLocaleDateString('pt-BR') + '</p>');
-  w.document.write('<div class="card-resumo"><strong>Total Gasto:</strong> R$ ' + totalVal.toFixed(2).replace('.',',') + ' | <strong>Qtd Almoços:</strong> ' + registros.length + ' | <strong>Obras:</strong> ' + obrasMap.size + '</div>');
+  w.document.write('<html><head><title>Relatório de Almoço por Obra & Restaurante</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px;color:#222;}table{width:100%;border-collapse:collapse;margin-top:10px;}th{background:#1e293b;color:#fff;padding:7px 8px;text-align:left;font-size:11px;}td{font-size:11.5px;}tr:nth-child(even){background:#f8fafc;}h2{margin:0 0 4px;}p{color:#555;margin:0 0 12px;}.card-resumo{background:#f1f5f9;border:1px solid #cbd5e1;padding:10px 14px;border-radius:8px;margin-bottom:14px;display:inline-block;}</style></head><body>');
+  w.document.write('<h2>' + (lic.nome||'SD Móveis Projetados') + ' — Relatório de Almoço por Obra & Restaurante</h2>');
+  w.document.write('<p>Período: ' + mesLabel + ' | Status: ' + filtroStatus.toUpperCase() + ' | Emissão: ' + new Date().toLocaleDateString('pt-BR') + '</p>');
+  w.document.write('<div class="card-resumo"><strong>Total Gasto:</strong> R$ ' + totalVal.toFixed(2).replace('.',',') + ' | <strong>Pagos:</strong> R$ ' + totalPago.toFixed(2).replace('.',',') + ' | <strong>Pendentes:</strong> R$ ' + totalPend.toFixed(2).replace('.',',') + ' | <strong>Qtd:</strong> ' + registros.length + '</div>');
+
+  if (restMap.size > 0) {
+    w.document.write('<h3 style="margin-top:14px;margin-bottom:4px;font-size:13px;">🏪 Totais por Restaurante:</h3>');
+    w.document.write('<table style="width:100%;max-width:650px;margin-bottom:18px;"><thead><tr><th>Restaurante</th><th style="text-align:center;">Qtd</th><th style="text-align:right;">Pagos</th><th style="text-align:right;">Pendentes</th><th style="text-align:right;">Total (R$)</th></tr></thead><tbody>' + linhasRests + '</tbody></table>');
+  }
 
   if (obrasMap.size > 0) {
     w.document.write('<h3 style="margin-top:14px;margin-bottom:4px;font-size:13px;">🏗️ Totais por Obra & Cliente:</h3>');
