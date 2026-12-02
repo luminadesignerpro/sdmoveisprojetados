@@ -16747,36 +16747,8 @@ function renderizarAlertasFaltaEmpresa() {
 
   const box = document.getElementById('empresa-faltas-alerta-box');
   if (!box) return;
-  if (naoLidas.length === 0) {
-    box.style.display = 'none';
-    box.innerHTML = '';
-    return;
-  }
-
-  box.style.display = 'block';
-  box.innerHTML = `
-    <div style="background:linear-gradient(135deg,rgba(127,29,29,0.85),rgba(185,28,28,0.65));border:1.5px solid #ef4444;border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px rgba(239,68,68,0.28);display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div style="font-size:14px;font-weight:900;color:#fecaca;display:flex;align-items:center;gap:8px;">
-          <span>🚫</span> <span>Avisos de Falta / Justificativas (${naoLidas.length})</span>
-        </div>
-        <button type="button" onclick="mudarAba('relatorio-faltas')" style="background:rgba(0,0,0,0.55);color:#fecaca;border:1px solid rgba(254,202,202,0.4);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
-          📋 Relatório de Faltas
-        </button>
-      </div>
-      ${naoLidas.map(a => `
-        <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(254,202,202,0.25);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-          <div style="flex:1;min-width:200px;">
-            <div style="font-size:13.5px;font-weight:800;color:#fff;">👤 ${esc(a.funcionario)} · 📅 ${esc(a.data)}</div>
-            <div style="font-size:12px;color:#fecaca;margin-top:3px;"><strong>Justificativa:</strong> ${esc(a.justificativa || a.motivo)}</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button type="button" onclick="confirmarCienciaFaltaEmpresa('${String(a.id).replace(/'/g, '')}')" style="background:#000;color:#fca5a5;border:1px solid #ef4444;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">✓ Ciente</button>
-            <button type="button" onclick="excluirFaltaEmpresa('${String(a.id).replace(/'/g, '')}', '${String(a.funcionario || '').replace(/'/g, '')}', '${String(a.data || '').replace(/'/g, '')}')" style="background:rgba(220,38,38,0.35);color:#fff;border:1px solid rgba(254,202,202,0.45);padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;">🗑️ Excluir</button>
-          </div>
-        </div>
-      `).join('')}
-    </div>`;
+  box.style.display = 'none';
+  box.innerHTML = '';
 }
 
 function renderizarRelatorioFaltasEmpresa() {
