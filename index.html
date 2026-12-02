@@ -8358,15 +8358,24 @@
     </div>
     <div class="field" style="margin-bottom:10px;">
       <label style="font-size:11.5px;color:var(--muted);font-weight:700;">Senha Atual (padrão: 1234)</label>
-      <input type="password" id="alt-emp-senha-atual" placeholder="Digite a senha atual..." style="width:100%;padding:10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;" />
+      <div style="position:relative;display:flex;align-items:center;">
+        <input type="password" id="alt-emp-senha-atual" placeholder="Digite a senha atual..." style="width:100%;padding:10px 42px 10px 10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;box-sizing:border-box;" />
+        <button type="button" onclick="toggleVisibilidadeSenhaGeral('alt-emp-senha-atual', this)" style="position:absolute;right:10px;background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;padding:4px;" title="Mostrar/Ocultar senha">👁️</button>
+      </div>
     </div>
     <div class="field" style="margin-bottom:10px;">
       <label style="font-size:11.5px;color:var(--muted);font-weight:700;">Nova Senha</label>
-      <input type="password" id="alt-emp-senha-nova" placeholder="Digite a nova senha..." style="width:100%;padding:10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;" />
+      <div style="position:relative;display:flex;align-items:center;">
+        <input type="password" id="alt-emp-senha-nova" placeholder="Digite a nova senha..." style="width:100%;padding:10px 42px 10px 10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;box-sizing:border-box;" />
+        <button type="button" onclick="toggleVisibilidadeSenhaGeral('alt-emp-senha-nova', this)" style="position:absolute;right:10px;background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;padding:4px;" title="Mostrar/Ocultar senha">👁️</button>
+      </div>
     </div>
     <div class="field" style="margin-bottom:12px;">
       <label style="font-size:11.5px;color:var(--muted);font-weight:700;">Confirmar Nova Senha</label>
-      <input type="password" id="alt-emp-senha-conf" placeholder="Repita a nova senha..." style="width:100%;padding:10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;" />
+      <div style="position:relative;display:flex;align-items:center;">
+        <input type="password" id="alt-emp-senha-conf" placeholder="Repita a nova senha..." style="width:100%;padding:10px 42px 10px 10px;background:#06070d;border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;box-sizing:border-box;" onkeydown="if(event.key==='Enter') salvarNovaSenhaDadosEmpresa()" />
+        <button type="button" onclick="toggleVisibilidadeSenhaGeral('alt-emp-senha-conf', this)" style="position:absolute;right:10px;background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;padding:4px;" title="Mostrar/Ocultar senha">👁️</button>
+      </div>
     </div>
     <div id="alt-emp-erro" style="display:none;color:#f87171;font-size:11.5px;font-weight:700;margin-bottom:10px;"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -12760,10 +12769,19 @@ function alterarProximoNumero() {
 const SD_ZAP_NUM = '5585996119824';
 
 function abrirWhats(tel, msg) {
-  const num = tel.replace(/\D/g,'');
+  const num = String(tel || '').replace(/\D/g, '');
   if (!num || num.length < 10) { alert('Número de WhatsApp inválido: "'+tel+'". Verifique o campo WhatsApp/Tel do cliente.'); return; }
-  const url = 'https://api.whatsapp.com/send?phone=55'+num+'&text='+encodeURIComponent(msg);
-  window.location.href = url;
+  const fone = (num.startsWith('55') && num.length >= 12) ? num : ('55' + num);
+  const textoCod = encodeURIComponent(msg || '');
+  const url = 'https://api.whatsapp.com/send?phone=' + fone + '&text=' + textoCod;
+  const isAndroid = /android/i.test(navigator.userAgent);
+  if (isAndroid) {
+    // Abre diretamente pelo WhatsApp Business / Comercial (com.whatsapp.w4b)
+    const intentUrl = 'intent://send?phone=' + fone + '&text=' + textoCod + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+    window.location.href = intentUrl;
+  } else {
+    window.location.href = url;
+  }
 }
 
 function gerarLinkAprovacaoWhats(numero, total, aprovado) {
@@ -15257,8 +15275,7 @@ async function reenviarAssinaturaOs(id) {
   const nomeEmpUpper = (lic.nome || 'SD MÓVEIS PROJETADOS').toUpperCase();
   const msg = `*${nomeEmpUpper} – ASSINATURA DIGITAL* ✍️\n\nOlá${nomeCli ? ', ' + nomeCli : ''}! Segue o link para assinar a Ordem de Serviço *${numOs}*:\n\n✍️ *Assinar Online:*\n${linkAssinatura}\n\nToque no link, revise e assine com o dedo na tela.`;
 
-  const zapNum = telCli.startsWith('55') ? telCli : '55' + telCli;
-  window.open('https://wa.me/' + zapNum + '?text=' + encodeURIComponent(msg), '_blank');
+  abrirWhats(telCli, msg);
 
   // Atualiza o status de envio
   const idx = historico.findIndex(x => String(x.id) === String(id));
@@ -45676,13 +45693,23 @@ function fecharModalAuthEmpresa() {
   if (modal) modal.style.display = 'none';
 }
 
+function toggleVisibilidadeSenhaGeral(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const mostrando = (inp.type === 'text');
+  inp.type = mostrando ? 'password' : 'text';
+  if (btn) btn.textContent = mostrando ? '👁️' : '🙈';
+}
+window.toggleVisibilidadeSenhaGeral = toggleVisibilidadeSenhaGeral;
+
 function confirmarSenhaDadosEmpresa() {
   const inp = document.getElementById('auth-empresa-senha');
   const err = document.getElementById('auth-empresa-erro');
   const senhaDigitada = (inp ? inp.value : '').trim();
-  const senhaSalva = localStorage.getItem('sdv_empresa_senha') || '1234';
+  const senhaCustom = localStorage.getItem('sdv_empresa_senha');
+  const senhaSalva = senhaCustom || '1234';
 
-  if (senhaDigitada === senhaSalva || senhaDigitada === '1234' || senhaDigitada === 'admin') {
+  if (senhaDigitada === senhaSalva || (!senhaCustom && senhaDigitada === '1234')) {
     window._empresaAutenticada = true;
     fecharModalAuthEmpresa();
     goTab('empresa', true);
@@ -45702,6 +45729,17 @@ function bloquearDadosEmpresa() {
 function abrirModalAlterarSenhaEmpresa() {
   fecharModalAuthEmpresa();
   const modal = document.getElementById('modal-alterar-senha-empresa');
+  ['alt-emp-senha-atual', 'alt-emp-senha-nova', 'alt-emp-senha-conf'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = '';
+      el.type = 'password';
+      const btn = el.parentElement ? el.parentElement.querySelector('button') : null;
+      if (btn) btn.textContent = '👁️';
+    }
+  });
+  const err = document.getElementById('alt-emp-erro');
+  if (err) { err.textContent = ''; err.style.display = 'none'; }
   if (modal) modal.style.display = 'flex';
 }
 
@@ -45712,25 +45750,44 @@ function fecharModalAlterarSenhaEmpresa(e) {
 }
 
 function salvarNovaSenhaDadosEmpresa() {
-  const atual = (document.getElementById('senha-empresa-atual') || {}).value || '';
-  const nova = (document.getElementById('senha-empresa-nova') || {}).value || '';
-  const nova2 = (document.getElementById('senha-empresa-nova-conf') || {}).value || '';
-  const senhaSalva = localStorage.getItem('sdv_empresa_senha') || '1234';
+  const elAtual = document.getElementById('alt-emp-senha-atual') || document.getElementById('senha-empresa-atual');
+  const elNova = document.getElementById('alt-emp-senha-nova') || document.getElementById('senha-empresa-nova');
+  const elConf = document.getElementById('alt-emp-senha-conf') || document.getElementById('senha-empresa-nova-conf');
+  const err = document.getElementById('alt-emp-erro');
+  const mostrarErro = (txt) => {
+    if (err) { err.textContent = txt; err.style.display = 'block'; }
+    alert(txt);
+  };
 
-  if (atual !== senhaSalva && atual !== '1234') {
-    alert('Senha atual incorreta.');
+  const atual = elAtual ? elAtual.value.trim() : '';
+  const nova = elNova ? elNova.value.trim() : '';
+  const nova2 = elConf ? elConf.value.trim() : '';
+  const senhaCustom = localStorage.getItem('sdv_empresa_senha');
+  const senhaSalva = senhaCustom || '1234';
+
+  if (atual !== senhaSalva) {
+    mostrarErro('❌ Senha atual incorreta.');
+    if (elAtual) elAtual.focus();
     return;
   }
   if (!nova || nova.length < 4) {
-    alert('A nova senha deve ter no mínimo 4 caracteres.');
+    mostrarErro('⚠️ A nova senha deve ter no mínimo 4 caracteres.');
+    if (elNova) elNova.focus();
     return;
   }
   if (nova !== nova2) {
-    alert('As novas senhas não coincidem.');
+    mostrarErro('❌ As novas senhas não coincidem.');
+    if (elConf) elConf.focus();
     return;
   }
-  localStorage.setItem('sdv_empresa_senha', nova);
-  alert('✅ Senha alterada com sucesso!');
+  try {
+    localStorage.setItem('sdv_empresa_senha', nova);
+  } catch (e) {
+    mostrarErro('❌ Não foi possível salvar a nova senha no aparelho.');
+    return;
+  }
+  if (err) { err.textContent = ''; err.style.display = 'none'; }
+  alert('✅ Nova senha salva com sucesso!');
   fecharModalAlterarSenhaEmpresa();
 }
 
