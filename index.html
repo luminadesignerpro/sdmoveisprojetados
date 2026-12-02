@@ -18,8 +18,18 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.20').then(r => { r.update(); })
-          .then(function(reg){ console.log('SW registrado com sucesso:', reg.scope); })
+        navigator.serviceWorker.register('/sw.js?v=9.5.105').then(r => { r.update(); return r; })
+          .then(function(reg){
+            console.log('SW registrado com sucesso:', reg.scope);
+            try {
+              if ('periodicSync' in reg) {
+                reg.periodicSync.register('sdmoveis-verificar-alarmes', { minInterval: 60 * 1000 }).catch(() => {});
+              }
+            } catch(_) {}
+            setTimeout(function() {
+              if (typeof sincronizarAlarmesAgendaSW === 'function') sincronizarAlarmesAgendaSW();
+            }, 600);
+          })
           .catch(function(err){ console.warn('Erro ao registrar SW:', err); });
       });
     }
@@ -2615,6 +2625,12 @@
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button type="button" id="btn-agenda-notificacoes-status" class="btn btn-sec btn-sm" onclick="solicitarPermissaoNotificacaoAgenda()" style="font-size:12px;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;" title="Ativar ou testar alertas sonoros e no navegador">
           🔔 Alertas Ativos
+        </button>
+        <button type="button" id="btn-agenda-config-toque" class="btn btn-sec btn-sm" onclick="abrirModalConfigAlarmeAgenda()" style="font-size:12px;padding:8px 12px;display:inline-flex;align-items:center;gap:6px;border-color:rgba(201,168,76,0.5);color:var(--gold-light);font-weight:800;" title="Escolher o toque do alarme e configurar tela fechada">
+          🎵 Toque do Alarme
+        </button>
+        <button type="button" id="btn-agenda-tela-fechada-status" class="btn btn-sec btn-sm" onclick="alternarModoTelaFechadaAgenda()" style="font-size:11.5px;padding:8px 11px;display:inline-flex;align-items:center;gap:6px;border-color:rgba(74,222,128,0.45);color:#4ade80;font-weight:800;" title="Mantém o motor de alarme ativo mesmo quando a tela do celular estiver fechada">
+          🔒 Tela Fechada: Ativo
         </button>
         <button type="button" id="btn-agenda-novo-agendamento" class="btn btn-primary btn-sm" onclick="abrirModalNovoCompromissoAgenda()" style="font-size:12px;padding:8px 14px;font-weight:900;">
           ➕ Novo Agendamento
@@ -8270,7 +8286,7 @@
             <option value="custom">✏️ Digitar tempo personalizado (em minutos)...</option>
             <option value="-1">🚫 Sem alarme</option>
           </select>
-          <button type="button" onclick="testarSomAlarmeAgenda()" class="btn btn-sec btn-sm" style="padding:9px 12px;font-size:11.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" title="Testar som do alarme">
+          <button type="button" id="btn-testar-alarme-modal" onclick="testarSomAlarmeAgenda(document.getElementById('agenda-novo-toque') ? document.getElementById('agenda-novo-toque').value : null, this)" class="btn btn-sec btn-sm" style="padding:9px 12px;font-size:11.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" title="Testar som do alarme">
             🔊 Testar Som
           </button>
         </div>
@@ -8280,6 +8296,31 @@
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="number" id="agenda-novo-minutos-custom" min="1" max="10000" placeholder="Ex: 20" style="width:90px;padding:8px;border-radius:6px;background:#080811;border:1px solid rgba(255,255,255,0.25);color:#fff;font-size:14px;font-weight:800;" />
             <span style="font-size:12px;color:#fff;font-weight:700;">minutos antes do agendamento</span>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(201,168,76,0.25);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:8px;flex-wrap:wrap;">
+            <label for="agenda-novo-toque" style="font-size:11.5px;color:var(--gold-light);font-weight:800;margin:0;display:flex;align-items:center;gap:5px;">
+              <span>🎵</span> <span>TOQUE DESTE ALARME</span>
+            </label>
+            <button type="button" onclick="abrirModalConfigAlarmeAgenda()" style="background:none;border:none;color:#38bdf8;font-size:11px;font-weight:800;cursor:pointer;padding:0;text-decoration:underline;">
+              ⚙️ Personalizar / Tela Fechada
+            </button>
+          </div>
+          <select id="agenda-novo-toque" onchange="aoMudarToqueModalAgenda()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(201,168,76,0.35);color:#fff;font-family:var(--font);font-size:12.5px;font-weight:700;">
+            <option value="default">🌐 Usar Toque Padrão da Agenda</option>
+            <option value="classic">🔔 Clássico Padrão (alarme.wav)</option>
+            <option value="sirene">🚨 Sirene Forte (Urgente)</option>
+            <option value="despertador">⏰ Despertador Clássico (Bip-Bip)</option>
+            <option value="digital">📱 Toque Digital Duplo</option>
+            <option value="sino">🛎️ Campainha / Sino Ouro</option>
+            <option value="melodia">🎵 Melodia Executiva</option>
+            <option value="custom">📂 Áudio Personalizado do Celular</option>
+          </select>
+          <div style="font-size:10.5px;color:#86efac;margin-top:6px;display:flex;align-items:center;gap:5px;">
+            <span>🔒</span>
+            <span>Sincronizado para tocar e notificar mesmo com a tela do celular fechada.</span>
           </div>
         </div>
       </div>
@@ -8644,6 +8685,92 @@
         </a>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIGURAÇÃO DE TOQUE & TELA FECHADA DA AGENDA ══ -->
+<div id="modal-config-alarme-agenda" class="modal-overlay" style="display:none;z-index:999999;background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);" onclick="fecharModalConfigAlarmeAgenda(event)">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:460px;max-height:90vh;overflow-y:auto;border:1.5px solid var(--gold);border-radius:18px;padding:20px 18px;background:linear-gradient(135deg,#121320,#090a12);box-shadow:0 18px 50px rgba(0,0,0,0.85);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:12px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:24px;">🎵</span>
+        <div>
+          <div style="font-size:15px;font-weight:900;color:var(--gold-light);">Toque & Alarme em 2º Plano</div>
+          <div style="font-size:11px;color:var(--muted);">Escolha o som e ative para tocar com a tela fechada</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close" onclick="fecharModalConfigAlarmeAgenda()">✕</button>
+    </div>
+
+    <!-- Lista de Toques -->
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11.5px;font-weight:800;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">
+        🔔 Selecione o Toque Padrão do Alarme
+      </div>
+      <div id="agenda-lista-toques-config" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+
+    <!-- Áudio Personalizado do Celular -->
+    <div style="background:rgba(201,168,76,0.07);border:1px dashed rgba(201,168,76,0.4);border-radius:12px;padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:800;color:var(--gold-light);">📂 Enviar Música / Áudio do Celular</span>
+        <span id="agenda-custom-audio-nome" style="font-size:11px;color:#94a3b8;">Nenhum áudio enviado</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label class="btn btn-sec btn-sm" style="cursor:pointer;font-size:11.5px;padding:7px 12px;border-color:rgba(201,168,76,0.5);color:#fff;margin:0;">
+          📁 Escolher MP3 / WAV / OGG
+          <input type="file" id="agenda-input-audio-custom" accept="audio/*" style="display:none;" onchange="carregarAudioPersonalizadoAgenda(this)" />
+        </label>
+        <button type="button" id="btn-remover-audio-custom" onclick="removerAudioPersonalizadoAgenda()" class="btn btn-sec btn-sm" style="display:none;font-size:11px;padding:7px 10px;border-color:rgba(248,113,113,0.4);color:#f87171;">
+          🗑️ Remover
+        </button>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">
+        Tamanho recomendado: até 4 MB. Salvo no dispositivo para tocar offline mesmo com a tela fechada.
+      </div>
+    </div>
+
+    <!-- Volume e Vibração -->
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label for="agenda-cfg-volume" style="font-size:12px;font-weight:800;color:#fff;margin:0;">🔊 Volume do Alarme</label>
+        <span id="agenda-cfg-volume-label" style="font-size:12px;font-weight:900;color:var(--gold-light);">100%</span>
+      </div>
+      <input type="range" id="agenda-cfg-volume" min="30" max="100" step="5" value="100" oninput="atualizarVolumeAlarmeAgenda(this.value)" style="width:100%;accent-color:var(--gold);cursor:pointer;" />
+
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);cursor:pointer;">
+        <div>
+          <div style="font-size:12.5px;font-weight:800;color:#fff;">📳 Vibração Forte Contínua</div>
+          <div style="font-size:10.5px;color:var(--muted);">Vibra o celular em ciclos junto com o toque</div>
+        </div>
+        <input type="checkbox" id="agenda-cfg-vibrar" checked onchange="salvarConfigVibrarAlarmeAgenda(this.checked)" style="width:20px;height:20px;accent-color:var(--gold);" />
+      </label>
+    </div>
+
+    <!-- Modo Tela Fechada / 2º Plano -->
+    <div style="background:rgba(34,197,94,0.08);border:1.5px solid rgba(34,197,94,0.35);border-radius:12px;padding:12px;margin-bottom:16px;">
+      <label style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;cursor:pointer;">
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#4ade80;">🔒 Tocar com Tela do Celular Fechada</div>
+          <div style="font-size:11px;color:#cbd5e1;line-height:1.45;margin-top:3px;">
+            Mantém a sessão de áudio em 2º plano ativa e sincroniza os horários no Service Worker para despertar a tela, vibrar e tocar o alarme selecionado mesmo com o celular bloqueado.
+          </div>
+        </div>
+        <input type="checkbox" id="agenda-cfg-bg-audio" checked onchange="alternarModoTelaFechadaAgenda(this.checked)" style="width:22px;height:22px;accent-color:#22c55e;flex-shrink:0;margin-top:2px;" />
+      </label>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button type="button" onclick="solicitarPermissaoNotificacaoAgenda()" class="btn btn-sec btn-sm" style="flex:1;font-size:11.5px;padding:8px 10px;border-color:rgba(74,222,128,0.45);color:#86efac;">
+          🔔 Ativar Notificações
+        </button>
+        <button type="button" onclick="testarSomAlarmeAgenda(null, this)" class="btn btn-primary btn-sm" style="flex:1;font-size:11.5px;padding:8px 10px;font-weight:900;">
+          🔊 Testar Toque Agora
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-full" onclick="fecharModalConfigAlarmeAgenda()" style="font-weight:900;padding:11px;">
+      ✅ Concluir e Salvar
+    </button>
   </div>
 </div>
 
@@ -27490,6 +27617,267 @@ function obterAgendaEventos() {
 
 function salvarAgendaEventos(lista) {
   localStorage.setItem('sdv_agenda_eventos', JSON.stringify(lista));
+  try { sincronizarAlarmesAgendaSW(lista); } catch(_) {}
+  try { garantirKeepAliveSeHouverAlarme(false); } catch(_) {}
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  MOTOR DE TOQUES, ÁUDIO PERSONALIZADO & MODO TELA FECHADA (2º PLANO)
+// ══════════════════════════════════════════════════════════════════════
+const TOQUES_AGENDA_CATALOGO = [
+  { id: 'classic',     nome: '🔔 Clássico Padrão',            desc: 'Toque contínuo padrão do aplicativo (alarme.wav)' },
+  { id: 'sirene',      nome: '🚨 Sirene Forte (Urgente)',     desc: 'Alerta intenso em dois tons impossível de ignorar' },
+  { id: 'despertador', nome: '⏰ Despertador Clássico',       desc: 'Pulsos rápidos estilo relógio despertador forte' },
+  { id: 'digital',     nome: '📱 Toque Digital Duplo',        desc: 'Som digital moderno claro e penetrante' },
+  { id: 'sino',        nome: '🛎️ Sino / Campainha Ouro',      desc: 'Badalada harmônica forte e prolongada' },
+  { id: 'melodia',     nome: '🎵 Melodia Executiva',          desc: 'Sequência musical elegante ascendente' },
+  { id: 'custom',      nome: '📂 Áudio Personalizado',        desc: 'Música ou toque MP3/WAV enviado do seu celular' }
+];
+
+const _alarmeWavCache = {};
+let _silentKeepAliveWavUrl = null;
+let _customAudioDataUrlCache = null;
+let _keepAliveAudioEl = null;
+let _keepAliveAtivo = false;
+let _testeAlarmeAudioEl = null;
+let _testeAlarmeTimeout = null;
+let _testeAlarmeBtnAtivo = null;
+
+function obterToquePadraoAgenda() {
+  return localStorage.getItem('sdv_agenda_toque') || 'classic';
+}
+
+function salvarToquePadraoAgenda(idToque) {
+  localStorage.setItem('sdv_agenda_toque', idToque || 'classic');
+  try { renderListaToquesConfigAgenda(); } catch(_) {}
+  try { sincronizarAlarmesAgendaSW(); } catch(_) {}
+}
+
+function obterVolumeAlarmeAgenda() {
+  const v = parseInt(localStorage.getItem('sdv_agenda_volume') || '100', 10);
+  if (isNaN(v)) return 1.0;
+  return Math.max(0.3, Math.min(1.0, v / 100));
+}
+
+function atualizarVolumeAlarmeAgenda(val) {
+  const num = Math.max(30, Math.min(100, parseInt(val, 10) || 100));
+  localStorage.setItem('sdv_agenda_volume', String(num));
+  const lbl = document.getElementById('agenda-cfg-volume-label');
+  if (lbl) lbl.textContent = num + '%';
+  if (alarmeAudioEl) alarmeAudioEl.volume = num / 100;
+  if (_testeAlarmeAudioEl) _testeAlarmeAudioEl.volume = num / 100;
+}
+
+function obterVibrarAlarmeAgenda() {
+  const raw = localStorage.getItem('sdv_agenda_vibrar');
+  return raw === null ? true : raw === 'true';
+}
+
+function salvarConfigVibrarAlarmeAgenda(ativo) {
+  localStorage.setItem('sdv_agenda_vibrar', ativo ? 'true' : 'false');
+}
+
+function modoTelaFechadaAtivo() {
+  const raw = localStorage.getItem('sdv_agenda_bg_keepalive');
+  return raw === null ? true : raw === 'true';
+}
+
+function _abrirCustomAudioIDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+    const req = indexedDB.open('sdmoveis_agenda_toque_db', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('audios')) {
+        db.createObjectStore('audios');
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function precarregarCustomAudioAgenda() {
+  try {
+    const db = await _abrirCustomAudioIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction('audios', 'readonly');
+      const store = tx.objectStore('audios');
+      const getReq = store.get('custom_alarm_audio');
+      getReq.onsuccess = () => {
+        if (getReq.result && typeof getReq.result === 'string') {
+          _customAudioDataUrlCache = getReq.result;
+        }
+        resolve();
+      };
+      getReq.onerror = () => resolve();
+    });
+  } catch(_) {
+    const fallbackLs = localStorage.getItem('sdv_agenda_toque_custom_data');
+    if (fallbackLs) _customAudioDataUrlCache = fallbackLs;
+  }
+}
+
+async function salvarCustomAudioAgendaIDB(dataUrl, nomeArquivo) {
+  _customAudioDataUrlCache = dataUrl;
+  localStorage.setItem('sdv_agenda_toque_custom_nome', nomeArquivo || 'Áudio Personalizado');
+  try {
+    const db = await _abrirCustomAudioIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('audios', 'readwrite');
+      tx.objectStore('audios').put(dataUrl, 'custom_alarm_audio');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {
+    try { localStorage.setItem('sdv_agenda_toque_custom_data', dataUrl); } catch(__) {}
+  }
+}
+
+async function removerAudioPersonalizadoAgenda() {
+  _customAudioDataUrlCache = null;
+  localStorage.removeItem('sdv_agenda_toque_custom_nome');
+  localStorage.removeItem('sdv_agenda_toque_custom_data');
+  try {
+    const db = await _abrirCustomAudioIDB();
+    const tx = db.transaction('audios', 'readwrite');
+    tx.objectStore('audios').delete('custom_alarm_audio');
+  } catch(_) {}
+  if (obterToquePadraoAgenda() === 'custom') {
+    salvarToquePadraoAgenda('classic');
+  } else {
+    renderListaToquesConfigAgenda();
+  }
+  mostrarToastAgenda('🗑️ Áudio personalizado removido.');
+}
+
+function carregarAudioPersonalizadoAgenda(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 4.5 * 1024 * 1024) {
+    alert('Escolha um áudio de até 4,5 MB para garantir funcionamento offline e em 2º plano.');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    const dataUrl = ev.target && ev.target.result;
+    if (!dataUrl) return;
+    await salvarCustomAudioAgendaIDB(dataUrl, file.name);
+    salvarToquePadraoAgenda('custom');
+    const selModal = document.getElementById('agenda-novo-toque');
+    if (selModal) selModal.value = 'custom';
+    renderListaToquesConfigAgenda();
+    mostrarToastAgenda(`✅ Toque personalizado "<strong>${esc(file.name)}</strong>" salvo!`);
+    testarSomAlarmeAgenda('custom');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Sintetizador PCM WAV real -> permite <audio loop> nativo com tela bloqueada!
+function _encodeWavMono16(samples, sampleRate) {
+  const numSamples = samples.length;
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    offset += 2;
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function _gerarSilentKeepAliveWavUrl() {
+  if (_silentKeepAliveWavUrl) return _silentKeepAliveWavUrl;
+  const sr = 8000;
+  const samples = new Float32Array(sr * 2);
+  for (let i = 0; i < samples.length; i++) {
+    // Amplitude sub-audível (1 LSB) para manter MediaSession ativa no Chrome Android
+    samples[i] = (i % 2 === 0 ? 0.00004 : -0.00004);
+  }
+  _silentKeepAliveWavUrl = URL.createObjectURL(_encodeWavMono16(samples, sr));
+  return _silentKeepAliveWavUrl;
+}
+
+function _gerarWavToqueBlobUrl(tipo) {
+  if (_alarmeWavCache[tipo]) return _alarmeWavCache[tipo];
+  const sr = 22050;
+  const durSec = 2.0;
+  const len = Math.floor(sr * durSec);
+  const samples = new Float32Array(len);
+
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    let v = 0;
+    if (tipo === 'sirene') {
+      const f = (Math.floor(t * 4) % 2 === 0) ? 980 : 740;
+      const w = Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * f * 2 * t);
+      const env = (t % 0.25) < 0.22 ? 1.0 : 0.15;
+      v = w * 0.55 * env;
+    } else if (tipo === 'despertador') {
+      const ciclo = t % 1.0;
+      const on = (ciclo < 0.11) || (ciclo > 0.16 && ciclo < 0.27) || (ciclo > 0.32 && ciclo < 0.43) || (ciclo > 0.48 && ciclo < 0.59);
+      if (on) {
+        const sq = Math.sin(2 * Math.PI * 1380 * t) >= 0 ? 1 : -1;
+        v = sq * 0.45 + Math.sin(2 * Math.PI * 2760 * t) * 0.25;
+      }
+    } else if (tipo === 'digital') {
+      const c = t % 1.0;
+      if (c < 0.14) v = Math.sin(2 * Math.PI * 1046.5 * t) * Math.min(1, c * 40) * 0.75;
+      else if (c > 0.18 && c < 0.36) v = Math.sin(2 * Math.PI * 1318.5 * t) * Math.min(1, (c - 0.18) * 40) * 0.78;
+      else if (c > 0.48 && c < 0.62) v = Math.sin(2 * Math.PI * 1046.5 * t) * 0.72;
+      else if (c > 0.66 && c < 0.88) v = Math.sin(2 * Math.PI * 1567.98 * t) * 0.80;
+    } else if (tipo === 'sino') {
+      const hitT = t % 1.0;
+      const dec = Math.exp(-hitT * 3.8);
+      v = (
+        Math.sin(2 * Math.PI * 880 * t) * 0.55 +
+        Math.sin(2 * Math.PI * 1318.5 * t) * 0.30 +
+        Math.sin(2 * Math.PI * 1760 * t) * 0.20 +
+        Math.sin(2 * Math.PI * 2637 * t) * 0.10
+      ) * dec * 0.85;
+    } else if (tipo === 'melodia') {
+      const notas = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const step = 0.26;
+      const idx = Math.floor(t / step);
+      if (idx < notas.length) {
+        const lt = t - idx * step;
+        const env = Math.min(1, lt * 35) * Math.exp(-lt * 4.5);
+        v = (Math.sin(2 * Math.PI * notas[idx] * t) + 0.3 * Math.sin(2 * Math.PI * notas[idx] * 2 * t)) * env * 0.7;
+      }
+    }
+    samples[i] = v;
+  }
+
+  const url = URL.createObjectURL(_encodeWavMono16(samples, sr));
+  _alarmeWavCache[tipo] = url;
+  return url;
+}
+
+function obterUrlToqueAgenda(tipo) {
+  let t = tipo;
+  if (!t || t === 'default') t = obterToquePadraoAgenda();
+  if (t === 'custom') {
+    if (_customAudioDataUrlCache) return _customAudioDataUrlCache;
+    t = 'sirene';
+  }
+  if (t === 'classic') return 'alarme.wav';
+  return _gerarWavToqueBlobUrl(t);
 }
 
 function atualizarBotaoPermissaoAgenda() {
@@ -27506,26 +27894,236 @@ function atualizarBotaoPermissaoAgenda() {
   }
 }
 
+function atualizarBotaoTelaFechadaAgenda() {
+  const btn = document.getElementById('btn-agenda-tela-fechada-status');
+  const chk = document.getElementById('agenda-cfg-bg-audio');
+  const ativo = modoTelaFechadaAtivo();
+  if (chk) chk.checked = ativo;
+  if (!btn) return;
+  if (!ativo) {
+    btn.innerHTML = '⚫ Tela Fechada: Desativado';
+    btn.style.borderColor = 'rgba(255,255,255,0.15)';
+    btn.style.color = '#94a3b8';
+    return;
+  }
+  const pendentes = contarAgendamentosAlarmeAtivos();
+  if (_keepAliveAtivo) {
+    btn.innerHTML = '🔒 Tela Fechada: Protegido';
+    btn.style.borderColor = 'rgba(74,222,128,0.55)';
+    btn.style.color = '#4ade80';
+  } else if (pendentes > 0) {
+    btn.innerHTML = '🔓 Toque p/ Armar Tela Fechada';
+    btn.style.borderColor = 'rgba(251,191,36,0.6)';
+    btn.style.color = '#fbbf24';
+  } else {
+    btn.innerHTML = '🔒 Tela Fechada: Pronto';
+    btn.style.borderColor = 'rgba(74,222,128,0.4)';
+    btn.style.color = '#86efac';
+  }
+}
+
+function contarAgendamentosAlarmeAtivos() {
+  const eventos = obterAgendaEventos();
+  const agora = Date.now();
+  return eventos.filter(ev => {
+    if (!ev || ev.concluido || ev.notificado || !ev.data) return false;
+    const ant = (ev.notificar_minutos !== undefined && ev.notificar_minutos !== null && ev.notificar_minutos !== '') ? Number(ev.notificar_minutos) : 30;
+    if (ant === -1) return false;
+    const pData = ev.data.split('-').map(Number);
+    const pHora = (ev.hora || '09:00').split(':').map(Number);
+    if (pData.length !== 3 || pHora.length < 2) return false;
+    const dt = new Date(pData[0], pData[1] - 1, pData[2], pHora[0], pHora[1], 0).getTime();
+    return !isNaN(dt) && (dt - agora) >= -120 * 60000;
+  }).length;
+}
+
+function getKeepAliveAudioEl() {
+  if (!_keepAliveAudioEl) {
+    _keepAliveAudioEl = document.getElementById('sdmoveis-keepalive-audio');
+    if (!_keepAliveAudioEl) {
+      _keepAliveAudioEl = document.createElement('audio');
+      _keepAliveAudioEl.id = 'sdmoveis-keepalive-audio';
+      _keepAliveAudioEl.loop = true;
+      _keepAliveAudioEl.preload = 'auto';
+      _keepAliveAudioEl.volume = 0.01;
+      document.body.appendChild(_keepAliveAudioEl);
+    }
+  }
+  return _keepAliveAudioEl;
+}
+
+function atualizarMediaSessionKeepAlive() {
+  if (!('mediaSession' in navigator) || alarmeAtivoEvento) return;
+  try {
+    const proximo = obterAgendaEventos().find(ev => !ev.concluido && !ev.notificado && Number(ev.notificar_minutos ?? 30) !== -1);
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: proximo ? `⏰ Alarme Armado: ${proximo.cliente || 'Cliente'}` : '🔔 Agenda SD Móveis Armada',
+      artist: proximo ? `${proximo.tipo || 'Visita'} às ${proximo.hora || ''}` : 'Pronto p/ tocar com tela fechada',
+      album: 'Monitor de Alarmes em 2º Plano'
+    });
+    navigator.mediaSession.playbackState = _keepAliveAtivo ? 'playing' : 'none';
+  } catch(_) {}
+}
+
+function iniciarKeepAliveAgenda(comGesto = false) {
+  if (!modoTelaFechadaAtivo()) {
+    pararKeepAliveAgenda();
+    return;
+  }
+  if (alarmeAtivoEvento) return;
+  if (contarAgendamentosAlarmeAtivos() === 0) {
+    pararKeepAliveAgenda();
+    return;
+  }
+  try {
+    const ka = getKeepAliveAudioEl();
+    const url = _gerarSilentKeepAliveWavUrl();
+    if (ka.src !== url) ka.src = url;
+    ka.volume = 0.01;
+    if (!ka.paused && _keepAliveAtivo) {
+      atualizarMediaSessionKeepAlive();
+      atualizarBotaoTelaFechadaAgenda();
+      return;
+    }
+    if (!comGesto && !_keepAliveAtivo) {
+      atualizarBotaoTelaFechadaAgenda();
+      return;
+    }
+    const p = ka.play();
+    if (p && p.then) {
+      p.then(() => {
+        _keepAliveAtivo = true;
+        atualizarMediaSessionKeepAlive();
+        atualizarBotaoTelaFechadaAgenda();
+      }).catch(() => {
+        _keepAliveAtivo = false;
+        atualizarBotaoTelaFechadaAgenda();
+      });
+    } else {
+      _keepAliveAtivo = true;
+      atualizarMediaSessionKeepAlive();
+      atualizarBotaoTelaFechadaAgenda();
+    }
+  } catch(_) {}
+}
+
+function pararKeepAliveAgenda() {
+  _keepAliveAtivo = false;
+  if (_keepAliveAudioEl) {
+    try {
+      _keepAliveAudioEl.pause();
+      _keepAliveAudioEl.currentTime = 0;
+    } catch(_) {}
+  }
+  atualizarBotaoTelaFechadaAgenda();
+}
+
+function garantirKeepAliveSeHouverAlarme(comGesto = true) {
+  if (modoTelaFechadaAtivo() && contarAgendamentosAlarmeAtivos() > 0) {
+    iniciarKeepAliveAgenda(comGesto);
+  } else {
+    pararKeepAliveAgenda();
+  }
+}
+
+function alternarModoTelaFechadaAgenda(valorExplicito = null) {
+  const novoVal = (typeof valorExplicito === 'boolean') ? valorExplicito : !modoTelaFechadaAtivo();
+  localStorage.setItem('sdv_agenda_bg_keepalive', novoVal ? 'true' : 'false');
+  if (novoVal) {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then(() => atualizarBotaoPermissaoAgenda()).catch(() => {});
+    }
+    if (contarAgendamentosAlarmeAtivos() > 0) {
+      iniciarKeepAliveAgenda(true);
+      mostrarToastAgenda('🔒 <strong>Modo Tela Fechada Ativado!</strong> O motor de áudio em 2º plano e o Service Worker estão armados para os seus compromissos.');
+    } else {
+      atualizarBotaoTelaFechadaAgenda();
+      mostrarToastAgenda('🔒 <strong>Modo Tela Fechada Ativado!</strong> Ele será armado automaticamente assim que houver agendamentos pendentes.');
+    }
+  } else {
+    pararKeepAliveAgenda();
+    mostrarToastAgenda('⚫ Modo tela fechada (áudio contínuo em 2º plano) desativado. Notificações do Service Worker continuam enviando avisos.');
+  }
+  sincronizarAlarmesAgendaSW();
+}
+
+function sincronizarAlarmesAgendaSW(listaOpcional) {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    const lista = Array.isArray(listaOpcional) ? listaOpcional : obterAgendaEventos();
+    const toquePadrao = obterToquePadraoAgenda();
+    const agora = Date.now();
+    const ativos = (lista || []).filter(ev => {
+      if (!ev || ev.concluido || ev.notificado || !ev.data) return false;
+      const ant = (ev.notificar_minutos !== undefined && ev.notificar_minutos !== null && ev.notificar_minutos !== '') ? Number(ev.notificar_minutos) : 30;
+      if (ant === -1) return false;
+      const pD = ev.data.split('-').map(Number);
+      const pH = (ev.hora || '09:00').split(':').map(Number);
+      if (pD.length !== 3 || pH.length < 2) return false;
+      const dt = new Date(pD[0], pD[1] - 1, pD[2], pH[0], pH[1], 0).getTime();
+      return !isNaN(dt) && (dt - agora) >= -120 * 60000;
+    }).map(ev => ({
+      id: String(ev.id),
+      cliente: ev.cliente || 'Cliente',
+      tipo: ev.tipo || 'Atendimento',
+      data: ev.data,
+      hora: ev.hora || '09:00',
+      end: ev.end || '',
+      obs: ev.obs || '',
+      notificar_minutos: (ev.notificar_minutos !== undefined && ev.notificar_minutos !== null && ev.notificar_minutos !== '') ? Number(ev.notificar_minutos) : 30,
+      adiado_ate: ev.adiado_ate || null,
+      notificado: !!ev.notificado,
+      toque: (ev.toque && ev.toque !== 'default') ? ev.toque : toquePadrao
+    }));
+
+    const payload = {
+      action: 'configurarAlarmesAgenda',
+      alarmes: ativos,
+      toquePadrao
+    };
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage(payload);
+    }
+    navigator.serviceWorker.ready.then(reg => {
+      if (reg && reg.active) reg.active.postMessage(payload);
+    }).catch(() => {});
+  } catch(_) {}
+}
+
 function solicitarPermissaoNotificacaoAgenda() {
   tocarAlertaPortal();
+  garantirKeepAliveSeHouverAlarme(true);
+  sincronizarAlarmesAgendaSW();
   if (!('Notification' in window)) {
-    mostrarToastAgenda('Este navegador não suporta notificações de sistema, mas alertas sonoros estão ativos!');
+    mostrarToastAgenda('Este navegador não suporta notificações de sistema, mas alertas sonoros em 2º plano estão ativos!');
     return;
   }
   if (Notification.permission === 'granted') {
-    mostrarToastAgenda('✅ Alertas de agendamento já estão habilitados e ativos!');
+    mostrarToastAgenda('✅ Alertas de agendamento e modo tela fechada ativos!');
     try {
-      new Notification('SD Móveis - Agenda', {
-        body: '🔔 Notificações e lembretes da agenda ativos!',
-        icon: 'icon-192.png'
-      });
+      if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification('SD Móveis - Agenda', {
+            body: '🔔 Alertas sonoros e notificações com tela fechada ativos!',
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            silent: false,
+            vibrate: [250, 100, 250]
+          });
+        }).catch(() => {});
+      } else {
+        new Notification('SD Móveis - Agenda', {
+          body: '🔔 Notificações e lembretes da agenda ativos!',
+          icon: 'icon-192.png'
+        });
+      }
     } catch(_) {}
     atualizarBotaoPermissaoAgenda();
     return;
   }
   Notification.requestPermission().then(permission => {
     if (permission === 'granted') {
-      mostrarToastAgenda('✅ Permissão concedida! Você receberá alertas dos agendamentos.');
+      mostrarToastAgenda('✅ Permissão concedida! Você receberá alertas mesmo com a tela fechada.');
       try {
         new Notification('SD Móveis - Agenda', {
           body: '🔔 Notificações ativadas com sucesso!',
@@ -27533,7 +28131,7 @@ function solicitarPermissaoNotificacaoAgenda() {
         });
       } catch(_) {}
     } else {
-      mostrarToastAgenda('⚠️ Permissão de notificação não concedida. Alertas sonoros continuam ativos na tela.');
+      mostrarToastAgenda('⚠️ Permissão de notificação não concedida. O áudio contínuo na tela continuará funcionando.');
     }
     atualizarBotaoPermissaoAgenda();
   });
@@ -27544,7 +28142,7 @@ function mostrarToastAgenda(htmlContent) {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'toast-agenda-notif';
-    toast.style.cssText = 'position:fixed;top:24px;right:24px;background:linear-gradient(135deg,#13112c,#1e1b4b);color:#fff;font-size:13px;padding:14px 18px;border-radius:12px;border:1.5px solid var(--gold);box-shadow:0 14px 35px rgba(0,0,0,0.65);z-index:99999;transition:all 0.3s cubic-bezier(0.16,1,0.3,1);display:flex;align-items:center;gap:12px;max-width:400px;opacity:0;transform:translateY(-15px);';
+    toast.style.cssText = 'position:fixed;top:24px;right:24px;background:linear-gradient(135deg,#13112c,#1e1b4b);color:#fff;font-size:13px;padding:14px 18px;border-radius:12px;border:1.5px solid var(--gold);box-shadow:0 14px 35px rgba(0,0,0,0.65);z-index:9999999;transition:all 0.3s cubic-bezier(0.16,1,0.3,1);display:flex;align-items:center;gap:12px;max-width:400px;opacity:0;transform:translateY(-15px);';
     document.body.appendChild(toast);
   }
   toast.innerHTML = `<span style="font-size:24px;line-height:1;">⏰</span><div>${htmlContent}</div>`;
@@ -27563,94 +28161,142 @@ let alarmeAtivoEvento = null;
 let alarmeAudioEl = null;
 let alarmeWakeLock = null;
 
-function getAlarmeAudioEl() {
+function getAlarmeAudioEl(srcOverride) {
   if (!alarmeAudioEl) {
     alarmeAudioEl = document.getElementById('sdmoveis-alarme-audio');
     if (!alarmeAudioEl) {
       alarmeAudioEl = document.createElement('audio');
       alarmeAudioEl.id = 'sdmoveis-alarme-audio';
-      alarmeAudioEl.src = 'alarme.wav';
       alarmeAudioEl.loop = true;
       alarmeAudioEl.preload = 'auto';
-      alarmeAudioEl.volume = 1.0;
+      alarmeAudioEl.volume = obterVolumeAlarmeAgenda();
+      alarmeAudioEl.onerror = function() {
+        try {
+          const fallbackUrl = _gerarWavToqueBlobUrl('sirene');
+          if (alarmeAudioEl.src !== fallbackUrl) {
+            alarmeAudioEl.src = fallbackUrl;
+            alarmeAudioEl.play().catch(() => {});
+          }
+        } catch(_) {}
+      };
       document.body.appendChild(alarmeAudioEl);
     }
+  }
+  if (srcOverride && alarmeAudioEl.getAttribute('data-toque-src') !== srcOverride) {
+    alarmeAudioEl.setAttribute('data-toque-src', srcOverride);
+    alarmeAudioEl.src = srcOverride;
+  } else if (!alarmeAudioEl.src) {
+    const defUrl = obterUrlToqueAgenda('default');
+    alarmeAudioEl.setAttribute('data-toque-src', defUrl);
+    alarmeAudioEl.src = defUrl;
   }
   return alarmeAudioEl;
 }
 
-// Pré-desbloqueio automático de áudio no primeiro toque do celular
+// Pré-desbloqueio automático de áudio e Keep-Alive no primeiro toque do celular
 function desbloquearAudioMobile() {
   try {
     const a = getAlarmeAudioEl();
-    if (a) {
+    if (a && !alarmeAtivoEvento) {
       a.volume = 0.01;
       const prom = a.play();
       if (prom && prom.then) {
         prom.then(() => {
           a.pause();
           a.currentTime = 0;
-          a.volume = 1.0;
+          a.volume = obterVolumeAlarmeAgenda();
         }).catch(() => {});
       }
     }
   } catch(_) {}
-  document.removeEventListener('touchstart', desbloquearAudioMobile);
-  document.removeEventListener('click', desbloquearAudioMobile);
+  try { garantirKeepAliveSeHouverAlarme(true); } catch(_) {}
 }
 document.addEventListener('touchstart', desbloquearAudioMobile, { once: true, passive: true });
 document.addEventListener('click', desbloquearAudioMobile, { once: true, passive: true });
+document.addEventListener('pointerdown', () => {
+  if (modoTelaFechadaAtivo() && !_keepAliveAtivo && !alarmeAtivoEvento && contarAgendamentosAlarmeAtivos() > 0) {
+    iniciarKeepAliveAgenda(true);
+  }
+}, { passive: true });
 
-function tocarSomAlarmeSiren() {
+function _tocarWebAudioReforco(tipo) {
   try {
-    // 1. Áudio HTML5 nativo contínuo (permanece tocando com tela fechada / bloqueada)
-    const audio = getAlarmeAudioEl();
-    if (audio) {
-      audio.volume = 1.0;
-      audio.play().catch(() => {});
-    }
-
-    // 2. MediaSession para o Android/iOS reconhecer como mídia em primeiro plano com tela apagada
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: '⏰ ALARME DE AGENDAMENTO',
-        artist: 'SD Móveis Projetados',
-        album: alarmeAtivoEvento ? (alarmeAtivoEvento.cliente || 'Agenda') : 'Alarme Ativo'
-      });
-      navigator.mediaSession.setActionHandler('stop', () => pararAlarmeAgenda());
-      navigator.mediaSession.setActionHandler('pause', () => pararAlarmeAgenda());
-    }
-
-    // 3. Screen Wake Lock para acordar a tela do aparelho
-    if ('wakeLock' in navigator && !alarmeWakeLock) {
-      navigator.wakeLock.request('screen').then(wl => { alarmeWakeLock = wl; }).catch(() => {});
-    }
-
-    // 4. Vibração forte contínua do celular
-    if ('vibrate' in navigator) {
-      navigator.vibrate([1000, 400, 1000, 400, 1000, 400, 2000]);
-    }
-
-    // 5. Síntese Web Audio como reforço sonoro
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const agora = audioCtx.currentTime;
-    [
-      { freq: 880, start: 0, dur: 0.14 },
-      { freq: 1174.66, start: 0.18, dur: 0.14 },
-      { freq: 880, start: 0.36, dur: 0.14 },
-      { freq: 1174.66, start: 0.54, dur: 0.22 }
-    ].forEach(note => {
+    const seq = tipo === 'sino'
+      ? [{ freq: 880, start: 0, dur: 0.45 }, { freq: 1318.5, start: 0.5, dur: 0.45 }]
+      : tipo === 'melodia'
+      ? [{ freq: 523.25, start: 0, dur: 0.18 }, { freq: 659.25, start: 0.2, dur: 0.18 }, { freq: 783.99, start: 0.4, dur: 0.18 }, { freq: 1046.5, start: 0.6, dur: 0.28 }]
+      : [{ freq: 880, start: 0, dur: 0.14 }, { freq: 1174.66, start: 0.18, dur: 0.14 }, { freq: 880, start: 0.36, dur: 0.14 }, { freq: 1174.66, start: 0.54, dur: 0.22 }];
+
+    seq.forEach(note => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = 'sawtooth';
+      osc.type = tipo === 'melodia' || tipo === 'sino' ? 'sine' : 'sawtooth';
       osc.frequency.setValueAtTime(note.freq, agora + note.start);
-      gain.gain.setValueAtTime(0.4, agora + note.start);
+      gain.gain.setValueAtTime(0.35 * obterVolumeAlarmeAgenda(), agora + note.start);
       gain.gain.exponentialRampToValueAtTime(0.01, agora + note.start + note.dur);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(agora + note.start);
       osc.stop(agora + note.start + note.dur);
     });
+  } catch(_) {}
+}
+
+function tocarSomAlarmeSiren(somenteReforco = false) {
+  try {
+    const toqueEv = (alarmeAtivoEvento && alarmeAtivoEvento.toque && alarmeAtivoEvento.toque !== 'default')
+      ? alarmeAtivoEvento.toque
+      : obterToquePadraoAgenda();
+    const srcUrl = obterUrlToqueAgenda(toqueEv);
+
+    // Pausar keep-alive silencioso para assumir o foco de mídia com som alto
+    if (_keepAliveAudioEl && !_keepAliveAudioEl.paused) {
+      try { _keepAliveAudioEl.pause(); } catch(_) {}
+      _keepAliveAtivo = false;
+    }
+
+    // 1. Áudio HTML5 nativo contínuo (permanece tocando com tela fechada / bloqueada)
+    const audio = getAlarmeAudioEl(srcUrl);
+    if (audio) {
+      audio.volume = obterVolumeAlarmeAgenda();
+      audio.loop = true;
+      if (audio.paused) {
+        audio.play().catch(() => {
+          _tocarWebAudioReforco(toqueEv);
+        });
+      }
+    }
+
+    // 2. MediaSession para o Android/iOS reconhecer como alarme ativo na tela de bloqueio
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: '⏰ ALARME DE AGENDAMENTO',
+        artist: alarmeAtivoEvento ? `${alarmeAtivoEvento.tipo || 'Visita'} - ${alarmeAtivoEvento.cliente || 'Cliente'}` : 'SD Móveis Projetados',
+        album: alarmeAtivoEvento && alarmeAtivoEvento.hora ? `Horário: ${alarmeAtivoEvento.hora}` : 'Alarme Ativo'
+      });
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('stop', () => pararAlarmeAgenda());
+      navigator.mediaSession.setActionHandler('pause', () => pararAlarmeAgenda());
+    }
+
+    // 3. Screen Wake Lock para acordar/manter a tela acesa quando possível
+    if ('wakeLock' in navigator && !alarmeWakeLock) {
+      navigator.wakeLock.request('screen').then(wl => { alarmeWakeLock = wl; }).catch(() => {});
+    }
+
+    // 4. Vibração forte contínua do celular
+    if ('vibrate' in navigator && obterVibrarAlarmeAgenda()) {
+      navigator.vibrate([1000, 350, 1000, 350, 1000, 350, 1800]);
+    }
+
+    // 5. Reforço Web Audio apenas no disparo inicial ou se o HTML5 audio estiver pausado
+    if (!somenteReforco || (audio && audio.paused)) {
+      if (toqueEv === 'classic' || (audio && audio.paused)) {
+        _tocarWebAudioReforco(toqueEv);
+      }
+    }
   } catch (_) {}
 }
 
@@ -27690,7 +28336,8 @@ function gerarMensagemWhatsAppAgendamento(ev) {
 }
 
 function iniciarLoopAlarme(ev, diffMinutos) {
-  pararAlarmeAgenda();
+  pararAlarmeAgenda(true);
+  pararTesteSomAlarmeAgenda();
   alarmeAtivoEvento = ev;
 
   const elNome = document.getElementById('alarme-cliente-nome');
@@ -27751,20 +28398,24 @@ function iniciarLoopAlarme(ev, diffMinutos) {
   const modal = document.getElementById('modal-alarme-disparado');
   if (modal) modal.style.display = 'flex';
 
-  tocarSomAlarmeSiren();
-  alarmeAudioInterval = setInterval(tocarSomAlarmeSiren, 2500);
+  tocarSomAlarmeSiren(false);
+  alarmeAudioInterval = setInterval(() => tocarSomAlarmeSiren(true), 2800);
 }
 
-function pararAlarmeAgenda() {
+function pararAlarmeAgenda(manterKeepAlive = false) {
   if (alarmeAudioInterval) {
     clearInterval(alarmeAudioInterval);
     alarmeAudioInterval = null;
   }
+  alarmeAtivoEvento = null;
   if (alarmeAudioEl) {
     try {
       alarmeAudioEl.pause();
       alarmeAudioEl.currentTime = 0;
     } catch(_) {}
+  }
+  if ('vibrate' in navigator) {
+    try { navigator.vibrate(0); } catch(_) {}
   }
   if (alarmeWakeLock) {
     try {
@@ -27774,13 +28425,17 @@ function pararAlarmeAgenda() {
   }
   const modal = document.getElementById('modal-alarme-disparado');
   if (modal) modal.style.display = 'none';
+  if (!manterKeepAlive) {
+    try { garantirKeepAliveSeHouverAlarme(true); } catch(_) {}
+  }
 }
 
 function adiarAlarmeAgenda(minutos = 5) {
+  const evAtual = alarmeAtivoEvento;
   pararAlarmeAgenda();
-  if (alarmeAtivoEvento) {
+  if (evAtual) {
     const eventos = obterAgendaEventos();
-    const ev = eventos.find(x => x.id === alarmeAtivoEvento.id);
+    const ev = eventos.find(x => x.id === evAtual.id);
     if (ev) {
       ev.notificado = false;
       ev.adiado_ate = Date.now() + (minutos * 60 * 1000);
@@ -27791,9 +28446,138 @@ function adiarAlarmeAgenda(minutos = 5) {
   }
 }
 
-function testarSomAlarmeAgenda() {
-  tocarSomAlarmeSiren();
-  mostrarToastAgenda('🔊 Teste do alarme sonoro com áudio contínuo executado!');
+function pararTesteSomAlarmeAgenda() {
+  if (_testeAlarmeTimeout) {
+    clearTimeout(_testeAlarmeTimeout);
+    _testeAlarmeTimeout = null;
+  }
+  if (_testeAlarmeAudioEl) {
+    try {
+      _testeAlarmeAudioEl.pause();
+      _testeAlarmeAudioEl.currentTime = 0;
+    } catch(_) {}
+  }
+  if (_testeAlarmeBtnAtivo) {
+    _testeAlarmeBtnAtivo.textContent = _testeAlarmeBtnAtivo.dataset.labelOriginal || '🔊 Testar Som';
+    _testeAlarmeBtnAtivo = null;
+  }
+}
+
+function testarSomAlarmeAgenda(tipoOverride, btnEl) {
+  const jaTocandoMesmoBtn = _testeAlarmeAudioEl && !_testeAlarmeAudioEl.paused && btnEl && _testeAlarmeBtnAtivo === btnEl;
+  pararTesteSomAlarmeAgenda();
+  if (jaTocandoMesmoBtn) return;
+
+  const tipoResolvido = (!tipoOverride || tipoOverride === 'default') ? obterToquePadraoAgenda() : tipoOverride;
+  if (tipoResolvido === 'custom' && !_customAudioDataUrlCache) {
+    mostrarToastAgenda('⚠️ Nenhum áudio personalizado enviado ainda. Abrindo configuração para escolher um arquivo...');
+    abrirModalConfigAlarmeAgenda();
+    return;
+  }
+  const url = obterUrlToqueAgenda(tipoResolvido);
+  if (!_testeAlarmeAudioEl) {
+    _testeAlarmeAudioEl = document.createElement('audio');
+    _testeAlarmeAudioEl.preload = 'auto';
+  }
+  _testeAlarmeAudioEl.src = url;
+  _testeAlarmeAudioEl.loop = false;
+  _testeAlarmeAudioEl.volume = obterVolumeAlarmeAgenda();
+  _testeAlarmeAudioEl.onended = () => pararTesteSomAlarmeAgenda();
+
+  if (btnEl) {
+    if (!btnEl.dataset.labelOriginal) btnEl.dataset.labelOriginal = btnEl.textContent.trim();
+    _testeAlarmeBtnAtivo = btnEl;
+    btnEl.textContent = '⏹️ Parar';
+  }
+
+  _testeAlarmeAudioEl.play().catch(() => {
+    _tocarWebAudioReforco(tipoResolvido);
+  });
+  _testeAlarmeTimeout = setTimeout(() => {
+    pararTesteSomAlarmeAgenda();
+  }, 6000);
+
+  const infoToque = TOQUES_AGENDA_CATALOGO.find(x => x.id === tipoResolvido);
+  mostrarToastAgenda(`🔊 Testando: <strong>${infoToque ? infoToque.nome : 'Toque selecionado'}</strong>`);
+}
+
+function aoMudarToqueModalAgenda() {
+  pararTesteSomAlarmeAgenda();
+  const sel = document.getElementById('agenda-novo-toque');
+  if (!sel) return;
+  if (sel.value === 'custom' && !_customAudioDataUrlCache) {
+    abrirModalConfigAlarmeAgenda();
+  }
+}
+
+function renderListaToquesConfigAgenda() {
+  const container = document.getElementById('agenda-lista-toques-config');
+  const nomeCustomEl = document.getElementById('agenda-custom-audio-nome');
+  const btnRemCustom = document.getElementById('btn-remover-audio-custom');
+  const customNome = localStorage.getItem('sdv_agenda_toque_custom_nome');
+
+  if (nomeCustomEl) {
+    nomeCustomEl.textContent = (_customAudioDataUrlCache && customNome) ? `✅ ${customNome}` : 'Nenhum áudio enviado';
+    nomeCustomEl.style.color = (_customAudioDataUrlCache && customNome) ? '#4ade80' : '#94a3b8';
+  }
+  if (btnRemCustom) {
+    btnRemCustom.style.display = _customAudioDataUrlCache ? 'inline-flex' : 'none';
+  }
+  if (!container) return;
+
+  const atual = obterToquePadraoAgenda();
+  container.innerHTML = TOQUES_AGENDA_CATALOGO.map(item => {
+    const sel = atual === item.id;
+    const desabCustom = item.id === 'custom' && !_customAudioDataUrlCache;
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid ${sel ? 'var(--gold)' : 'rgba(255,255,255,0.1)'};background:${sel ? 'rgba(201,168,76,0.12)' : 'rgba(255,255,255,0.03)'};cursor:pointer;" onclick="selecionarToqueConfigAgenda('${item.id}')">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <input type="radio" name="agenda-radio-toque" ${sel ? 'checked' : ''} style="accent-color:var(--gold);width:17px;height:17px;flex-shrink:0;cursor:pointer;" />
+          <div style="min-width:0;">
+            <div style="font-size:13px;font-weight:800;color:${sel ? 'var(--gold-light)' : '#fff'};">${item.nome}</div>
+            <div style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.id === 'custom' && customNome && _customAudioDataUrlCache ? 'Arquivo: ' + esc(customNome) : item.desc}</div>
+          </div>
+        </div>
+        <button type="button" onclick="event.stopPropagation(); ${desabCustom ? 'document.getElementById(\'agenda-input-audio-custom\').click()' : `testarSomAlarmeAgenda('${item.id}', this)`}" data-label-original="${desabCustom ? '📁 Enviar' : '▶️ Ouvir'}" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;white-space:nowrap;flex-shrink:0;border-color:rgba(201,168,76,0.4);">
+          ${desabCustom ? '📁 Enviar' : '▶️ Ouvir'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selecionarToqueConfigAgenda(idToque) {
+  if (idToque === 'custom' && !_customAudioDataUrlCache) {
+    const inp = document.getElementById('agenda-input-audio-custom');
+    if (inp) inp.click();
+    return;
+  }
+  salvarToquePadraoAgenda(idToque);
+  testarSomAlarmeAgenda(idToque);
+}
+
+function abrirModalConfigAlarmeAgenda() {
+  const m = document.getElementById('modal-config-alarme-agenda');
+  if (!m) return;
+  const vol = Math.round(obterVolumeAlarmeAgenda() * 100);
+  const inpVol = document.getElementById('agenda-cfg-volume');
+  const lblVol = document.getElementById('agenda-cfg-volume-label');
+  const chkVib = document.getElementById('agenda-cfg-vibrar');
+  const chkBg = document.getElementById('agenda-cfg-bg-audio');
+  if (inpVol) inpVol.value = vol;
+  if (lblVol) lblVol.textContent = vol + '%';
+  if (chkVib) chkVib.checked = obterVibrarAlarmeAgenda();
+  if (chkBg) chkBg.checked = modoTelaFechadaAtivo();
+  renderListaToquesConfigAgenda();
+  m.style.display = 'flex';
+  garantirKeepAliveSeHouverAlarme(true);
+}
+
+function fecharModalConfigAlarmeAgenda(event) {
+  if (event && event.target && event.target.id !== 'modal-config-alarme-agenda') return;
+  pararTesteSomAlarmeAgenda();
+  const m = document.getElementById('modal-config-alarme-agenda');
+  if (m) m.style.display = 'none';
 }
 
 function aoMudarOpcaoAlarmeAgenda() {
@@ -27832,12 +28616,22 @@ function dispararNotificacaoCompromisso(ev, diffMinutos) {
     navigator.serviceWorker.ready.then(reg => {
       reg.showNotification(`⏰ ALARME: ${tipoAtend} - ${clienteNome}`, {
         body: `${tempoMsg} Horário: ${ev.hora || ''} | Local: ${ev.end || 'A combinar'}\nToque para abrir e desligar o alarme.`,
-        icon: 'icon-192.png',
-        badge: 'icon-192.png',
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
         tag: 'alarme-sdmoveis-' + ev.id,
         requireInteraction: true,
         renotify: true,
-        vibrate: [1000, 400, 1000, 400, 1000, 400, 2000]
+        silent: false,
+        vibrate: [1000, 350, 1000, 350, 1000, 350, 1800],
+        actions: [
+          { action: 'parar_alarme', title: '🔕 Desligar' },
+          { action: 'adiar_5', title: '💤 Adiar 5 min' }
+        ],
+        data: {
+          url: '/index.html?abrirAlarme=' + encodeURIComponent(String(ev.id)),
+          tipo: 'agenda',
+          agendamentoId: String(ev.id)
+        }
       });
     }).catch(() => {});
   } else if ('Notification' in window && Notification.permission === 'granted') {
@@ -27849,6 +28643,79 @@ function dispararNotificacaoCompromisso(ev, diffMinutos) {
     } catch(_) {}
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    if (typeof verificarNotificacoesAgenda === 'function') verificarNotificacoesAgenda();
+    atualizarBotaoTelaFechadaAgenda();
+  } else {
+    try { sincronizarAlarmesAgendaSW(); } catch(_) {}
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const d = event.data || {};
+    if (d.action === 'agendaAlarmeDisparar' && d.id) {
+      const eventos = obterAgendaEventos();
+      const ev = eventos.find(x => String(x.id) === String(d.id));
+      if (ev && !ev.concluido) {
+        if (!ev.notificado) {
+          ev.notificado = true;
+          salvarAgendaEventos(eventos);
+          renderAgenda();
+        }
+        iniciarLoopAlarme(ev, d.diffMinutos !== undefined ? d.diffMinutos : 0);
+      }
+    } else if (d.action === 'agendaAlarmeParar' && d.id) {
+      const eventos = obterAgendaEventos();
+      const ev = eventos.find(x => String(x.id) === String(d.id));
+      if (ev) {
+        ev.notificado = true;
+        delete ev.adiado_ate;
+        salvarAgendaEventos(eventos);
+        renderAgenda();
+      }
+      pararAlarmeAgenda();
+    } else if (d.action === 'agendaAlarmeAdiar' && d.id) {
+      const min = d.minutos || 5;
+      const eventos = obterAgendaEventos();
+      const ev = eventos.find(x => String(x.id) === String(d.id));
+      if (ev) {
+        ev.notificado = false;
+        ev.adiado_ate = Date.now() + (min * 60 * 1000);
+        salvarAgendaEventos(eventos);
+        renderAgenda();
+      }
+      pararAlarmeAgenda();
+    }
+  });
+}
+
+(function _initAgendaAlarmeBoot() {
+  precarregarCustomAudioAgenda();
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      try {
+        atualizarBotaoPermissaoAgenda();
+        atualizarBotaoTelaFechadaAgenda();
+        sincronizarAlarmesAgendaSW();
+        const params = new URLSearchParams(window.location.search);
+        const abrirId = params.get('abrirAlarme');
+        if (abrirId) {
+          if (typeof tab === 'function') tab('agenda');
+          const ev = obterAgendaEventos().find(x => String(x.id) === String(abrirId));
+          if (ev && !ev.concluido) {
+            iniciarLoopAlarme(ev, 0);
+          }
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(_) {}
+        }
+      } catch(_) {}
+    }, 500);
+  });
+})();
 
 // ── SINCRONIZAÇÃO EM TEMPO REAL DA AGENDA (NTFY PUSH & SSE) ──
 const NTFY_AGENDA_TOPIC = 'sdmoveis_agenda_85996119824';
@@ -28825,10 +29692,10 @@ function reagendarCompromissoAgenda(id) {
   const obsOrig = ev.obs ? (' - ' + ev.obs) : '';
   document.getElementById('agenda-novo-obs').value = 'Reagendado do dia ' + dataAntFmt + obsOrig;
 
-  const notifEl = document.getElementById('agenda-novo-notificacao');
-  if (notifEl) notifEl.value = String(ev.notificar_minutos !== undefined ? ev.notificar_minutos : 30);
+  const toqueEl = document.getElementById('agenda-novo-toque');
+  if (toqueEl) toqueEl.value = ev.toque || 'default';
 
-  setTimeout(atualizarBotaoMapsAgenda, 50);
+  const notifEl = document.getElementById('agenda-novo-notificacao');
   setTimeout(atualizarBtnWhatsAppAgenda, 50);
 
   const m = document.getElementById('modal-agenda-novo');
@@ -28868,6 +29735,7 @@ function abrirModalNovoCompromissoAgenda(id = null) {
     const tituloEl = document.getElementById('agenda-modal-titulo');
     const btnSalvar = document.getElementById('agenda-modal-btn-salvar');
     const notifEl = document.getElementById('agenda-novo-notificacao');
+    const toqueEl = document.getElementById('agenda-novo-toque');
     const boxCustom = document.getElementById('agenda-tempo-custom-box');
     const inpCustom = document.getElementById('agenda-novo-minutos-custom');
     if (boxCustom) boxCustom.style.display = 'none';
@@ -28906,6 +29774,9 @@ function abrirModalNovoCompromissoAgenda(id = null) {
             if (inpCustom) inpCustom.value = minutos;
           }
         }
+        if (toqueEl) {
+          toqueEl.value = ev.toque || 'default';
+        }
 
         const m = document.getElementById('modal-agenda-novo');
         if (m) {
@@ -28935,6 +29806,7 @@ function abrirModalNovoCompromissoAgenda(id = null) {
     if (document.getElementById('agenda-novo-obs')) document.getElementById('agenda-novo-obs').value = '';
     if (notifEl) notifEl.value = '30';
     if (inpCustom) inpCustom.value = '30';
+    if (toqueEl) toqueEl.value = 'default';
 
     const m = document.getElementById('modal-agenda-novo');
     if (m) {
@@ -29132,6 +30004,9 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
   const hora = document.getElementById('agenda-novo-hora').value;
   const obs = document.getElementById('agenda-novo-obs').value.trim();
 
+  const toqueEl = document.getElementById('agenda-novo-toque');
+  const toque = toqueEl ? (toqueEl.value || 'default') : 'default';
+
   const notifEl = document.getElementById('agenda-novo-notificacao');
   let notificar_minutos = 30;
   if (notifEl) {
@@ -29228,6 +30103,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
         hora,
         obs,
         notificar_minutos,
+        toque,
         notificado: false
       };
       delete eventos[idx].adiado_ate;
@@ -29244,6 +30120,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
       hora,
       obs,
       notificar_minutos,
+      toque,
       notificado: false,
       concluido: false
     });
@@ -29251,6 +30128,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
 
   // 1. Salva com persistência garantida
   salvarAgendaEventos(eventos);
+  try { garantirKeepAliveSeHouverAlarme(true); } catch(_) {}
 
   // 2. Sincroniza o cliente no cadastro geral se houver telefone
   try {
@@ -29308,6 +30186,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
   if (notificar_minutos !== -1 && 'Notification' in window && Notification.permission === 'default') {
     solicitarPermissaoNotificacaoAgenda();
   }
+  try { garantirKeepAliveSeHouverAlarme(true); } catch(_) {}
 
   verificarNotificacoesAgenda();
 }

@@ -1,5 +1,5 @@
 // Service Worker PWA – SD Móveis Projetados v9.5.104 (Envio de assinatura pelo WhatsApp Business 85985749686 + visualizar e corrigir salvamento de Alterar Senha da Empresa)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.104';
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.105';
 const ASSETS = [
   '/',
   '/index.html',
@@ -112,10 +112,162 @@ self.addEventListener('fetch', (event) => {
 });
 
 // ══════════════════════════════════════════════
+//  ALARME DA AGENDA – Tela fechada / 2º plano
+// ══════════════════════════════════════════════
+let _alarmesAgenda = [];
+let _agendaToquePadrao = 'classic';
+let _agendaIntervalId = null;
+let _agendaIdbHidratado = false;
+
+function _abrirAgendaSwIDB() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('No IDB'));
+    const req = indexedDB.open('sdmoveis_agenda_sw_db', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('state')) {
+        db.createObjectStore('state');
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _salvarAgendaSwIDB(alarmes, toquePadrao) {
+  try {
+    const db = await _abrirAgendaSwIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ alarmes: alarmes || [], toquePadrao: toquePadrao || 'classic' }, 'agenda_alarmes');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch(_) {}
+}
+
+async function _carregarAgendaSwIDB() {
+  if (_agendaIdbHidratado) return;
+  _agendaIdbHidratado = true;
+  try {
+    const db = await _abrirAgendaSwIDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction('state', 'readonly');
+      const req = tx.objectStore('state').get('agenda_alarmes');
+      req.onsuccess = () => {
+        if (req.result && Array.isArray(req.result.alarmes)) {
+          _alarmesAgenda = req.result.alarmes;
+          _agendaToquePadrao = req.result.toquePadrao || 'classic';
+        }
+        resolve();
+      };
+      req.onerror = () => resolve();
+    });
+  } catch(_) {}
+}
+
+async function verificarAlarmesAgenda() {
+  await _carregarAgendaSwIDB();
+  if (!_alarmesAgenda || !_alarmesAgenda.length) return;
+
+  const agoraMs = Date.now();
+  let alterou = false;
+
+  for (const ev of _alarmesAgenda) {
+    if (!ev || ev.concluido || ev.notificado || !ev.data) continue;
+    if (ev.adiado_ate && agoraMs < ev.adiado_ate) continue;
+
+    const ant = (ev.notificar_minutos !== undefined && ev.notificar_minutos !== null && ev.notificar_minutos !== '')
+      ? Number(ev.notificar_minutos)
+      : 30;
+    if (ant === -1) continue;
+
+    const pData = String(ev.data).split('-').map(Number);
+    const pHora = String(ev.hora || '09:00').split(':').map(Number);
+    if (pData.length !== 3 || pHora.length < 2) continue;
+
+    const dtComp = new Date(pData[0], pData[1] - 1, pData[2], pHora[0], pHora[1], 0).getTime();
+    if (isNaN(dtComp)) continue;
+
+    const diffMin = (dtComp - agoraMs) / 60000;
+    if (diffMin <= ant && diffMin >= -120) {
+      ev.notificado = true;
+      alterou = true;
+
+      const diffRound = Math.round(diffMin);
+      const tempoMsg = diffRound <= 0
+        ? 'É agora no horário!'
+        : diffRound < 60
+        ? `Faltam ${diffRound} minuto(s)!`
+        : `Falta aprox. ${Math.round(diffRound / 60)} hora(s)!`;
+
+      const cliente = ev.cliente || 'Cliente';
+      const tipo = ev.tipo || 'Atendimento';
+
+      try {
+        await self.registration.showNotification(`⏰ ALARME: ${tipo} - ${cliente}`, {
+          body: `${tempoMsg} Horário: ${ev.hora || ''} | Local: ${ev.end || 'A combinar'}\nToque para abrir ou desligar o alarme.`,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: 'alarme-sdmoveis-' + ev.id,
+          requireInteraction: true,
+          renotify: true,
+          silent: false,
+          vibrate: [1000, 350, 1000, 350, 1000, 350, 1800],
+          actions: [
+            { action: 'parar_alarme', title: '🔕 Desligar' },
+            { action: 'adiar_5', title: '💤 Adiar 5 min' }
+          ],
+          data: {
+            url: '/index.html?abrirAlarme=' + encodeURIComponent(String(ev.id)),
+            tipo: 'agenda',
+            agendamentoId: String(ev.id),
+            diffMinutos: diffRound
+          }
+        });
+      } catch(_) {}
+
+      try {
+        const cls = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const c of cls) {
+          c.postMessage({ action: 'agendaAlarmeDisparar', id: String(ev.id), diffMinutos: diffRound });
+        }
+      } catch(_) {}
+    }
+  }
+
+  if (alterou) {
+    await _salvarAgendaSwIDB(_alarmesAgenda, _agendaToquePadrao);
+  }
+}
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'sdmoveis-verificar-alarmes') {
+    event.waitUntil(verificarAlarmesAgenda());
+  }
+});
+
+// ══════════════════════════════════════════════
 //  MESSAGE – Recebe alarmes da página
 // ══════════════════════════════════════════════
 self.addEventListener('message', (event) => {
   const data = event.data || {};
+
+  if (data.action === 'configurarAlarmesAgenda') {
+    _alarmesAgenda = Array.isArray(data.alarmes) ? data.alarmes : [];
+    _agendaToquePadrao = data.toquePadrao || 'classic';
+    _agendaIdbHidratado = true;
+    _salvarAgendaSwIDB(_alarmesAgenda, _agendaToquePadrao);
+    if (_agendaIntervalId !== null) {
+      clearInterval(_agendaIntervalId);
+      _agendaIntervalId = null;
+    }
+    if (_alarmesAgenda.length > 0) {
+      _agendaIntervalId = setInterval(verificarAlarmesAgenda, 15000);
+      verificarAlarmesAgenda();
+    }
+    return;
+  }
 
   if (data.action === 'configurarAlarmesPonto') {
     _alarmesPonto = Array.isArray(data.alarmes) ? data.alarmes : [];
@@ -214,21 +366,74 @@ function verificarAlarmesPonto() {
 // ══════════════════════════════════════════════
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const ndata = (event.notification && event.notification.data) ? event.notification.data : {};
 
   if (event.action === 'dispensar') return;
 
+  if (event.action === 'parar_alarme') {
+    event.waitUntil((async () => {
+      if (ndata.agendamentoId) {
+        await _carregarAgendaSwIDB();
+        const ev = _alarmesAgenda.find(x => String(x.id) === String(ndata.agendamentoId));
+        if (ev) {
+          ev.notificado = true;
+          delete ev.adiado_ate;
+          await _salvarAgendaSwIDB(_alarmesAgenda, _agendaToquePadrao);
+        }
+      }
+      const cls = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of cls) {
+        c.postMessage({ action: 'agendaAlarmeParar', id: ndata.agendamentoId || '' });
+      }
+    })());
+    return;
+  }
+
+  if (event.action === 'adiar_5') {
+    event.waitUntil((async () => {
+      if (ndata.agendamentoId) {
+        await _carregarAgendaSwIDB();
+        const ev = _alarmesAgenda.find(x => String(x.id) === String(ndata.agendamentoId));
+        if (ev) {
+          ev.notificado = false;
+          ev.adiado_ate = Date.now() + 5 * 60000;
+          await _salvarAgendaSwIDB(_alarmesAgenda, _agendaToquePadrao);
+        }
+      }
+      const cls = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of cls) {
+        c.postMessage({ action: 'agendaAlarmeAdiar', id: ndata.agendamentoId || '', minutos: 5 });
+      }
+    })());
+    return;
+  }
+
+  const targetUrl = ndata.url || '/funcionario.html';
+  const isAgenda = ndata.tipo === 'agenda';
+
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Se já tem uma aba aberta, foca nela
       for (const client of clientList) {
+        if (isAgenda && client.url && client.url.includes('funcionario')) continue;
         if ('focus' in client) {
+          if (isAgenda && ndata.agendamentoId) {
+            client.postMessage({ action: 'agendaAlarmeDisparar', id: ndata.agendamentoId, diffMinutos: ndata.diffMinutos || 0 });
+          }
           return client.focus();
         }
       }
-      // Caso contrário, abre uma nova janela
       if (self.clients.openWindow) {
-        return self.clients.openWindow('/funcionario.html');
+        return self.clients.openWindow(targetUrl);
       }
     })
   );
 });
+
+// Recarrega alarmes da Agenda do IndexedDB caso o SW acorde após suspensão
+_carregarAgendaSwIDB().then(() => {
+  if (_alarmesAgenda && _alarmesAgenda.length > 0) {
+    if (_agendaIntervalId !== null) clearInterval(_agendaIntervalId);
+    _agendaIntervalId = setInterval(verificarAlarmesAgenda, 15000);
+    verificarAlarmesAgenda();
+  }
+}).catch(() => {});
