@@ -1,5 +1,5 @@
 // Service Worker PWA – SD Móveis Projetados v9.5.104 (Envio de assinatura pelo WhatsApp Business 85985749686 + visualizar e corrigir salvamento de Alterar Senha da Empresa)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.106';
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.107';
 const ASSETS = [
   '/',
   '/index.html',
@@ -143,7 +143,7 @@ async function _salvarAgendaSwIDB(alarmes, toquePadrao) {
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
-  } catch(_) {}
+  } catch (_) { }
 }
 
 async function _carregarAgendaSwIDB() {
@@ -163,7 +163,7 @@ async function _carregarAgendaSwIDB() {
       };
       req.onerror = () => resolve();
     });
-  } catch(_) {}
+  } catch (_) { }
 }
 
 async function verificarAlarmesAgenda() {
@@ -198,8 +198,8 @@ async function verificarAlarmesAgenda() {
       const tempoMsg = diffRound <= 0
         ? 'É agora no horário!'
         : diffRound < 60
-        ? `Faltam ${diffRound} minuto(s)!`
-        : `Falta aprox. ${Math.round(diffRound / 60)} hora(s)!`;
+          ? `Faltam ${diffRound} minuto(s)!`
+          : `Falta aprox. ${Math.round(diffRound / 60)} hora(s)!`;
 
       const cliente = ev.cliente || 'Cliente';
       const tipo = ev.tipo || 'Atendimento';
@@ -225,14 +225,14 @@ async function verificarAlarmesAgenda() {
             diffMinutos: diffRound
           }
         });
-      } catch(_) {}
+      } catch (_) { }
 
       try {
         const cls = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const c of cls) {
           c.postMessage({ action: 'agendaAlarmeDisparar', id: String(ev.id), diffMinutos: diffRound });
         }
-      } catch(_) {}
+      } catch (_) { }
     }
   }
 
@@ -436,4 +436,4 @@ _carregarAgendaSwIDB().then(() => {
     _agendaIntervalId = setInterval(verificarAlarmesAgenda, 15000);
     verificarAlarmesAgenda();
   }
-}).catch(() => {});
+}).catch(() => { });
