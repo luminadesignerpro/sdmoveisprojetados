@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.105').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.106').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -3996,6 +3996,7 @@
           <div style="font-size:11.5px;color:var(--muted);">Controle de refeições da equipe vinculado a clientes e obras</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sec btn-sm" onclick="renderRelatorioAlmoco()" style="font-weight:700;" title="Sincronizar com Batidas de Ponto e Galeria">🔄 Atualizar</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="abrirModalNovoAlmoco()" style="font-weight:900;">➕ Registrar Almoço</button>
           <button type="button" class="btn btn-sec btn-sm" onclick="imprimirRelatorioAlmoco()" style="font-weight:700;">🖨️ Imprimir Relatório</button>
         </div>
@@ -4039,6 +4040,7 @@
         <div style="background:rgba(34,197,94,0.12);border:1.5px solid rgba(34,197,94,0.35);border-radius:10px;padding:12px 14px;">
           <div style="font-size:10.5px;color:#86efac;font-weight:800;margin-bottom:4px;">TOTAL GASTO</div>
           <div id="almoco-total-mes" style="font-size:18px;font-weight:900;color:#4ade80;">R$ 0,00</div>
+          <div id="almoco-total-sub" style="font-size:10px;color:#cbd5e1;margin-top:3px;font-weight:700;">Pagos: R$ 0,00 | Pendente: R$ 0,00</div>
         </div>
         <div style="background:rgba(201,168,76,0.12);border:1.5px solid rgba(201,168,76,0.35);border-radius:10px;padding:12px 14px;">
           <div style="font-size:10.5px;color:#fbbf24;font-weight:800;margin-bottom:4px;">QTD REGISTROS</div>
@@ -4187,10 +4189,10 @@
           <span>🎯</span> <span>Histórico do Direcionamento</span>
         </button>
         <select id="rel-filtro-periodo" onchange="renderRelatorio()" style="background:#08080f;border:1.5px solid rgba(201,168,76,0.35);border-radius:10px;color:#fff;padding:8px 14px;font-size:12.5px;font-weight:700;font-family:var(--font);">
-          <option value="tudo">📅 Todo o período</option>
+          <option value="tudo" selected>📅 Todo o período</option>
           <option value="hoje">📅 Hoje</option>
           <option value="semana">📅 Esta semana</option>
-          <option value="mes" selected>📅 Este mês</option>
+          <option value="mes">📅 Este mês</option>
           <option value="trimestre">📅 Este trimestre</option>
           <option value="ano">📅 Este ano</option>
         </select>
@@ -17139,6 +17141,7 @@ function renderHist() {
       </div>
     </div>`;
   }).join('');
+  try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
 }
 
 function aprovarOsDireto(id) {
@@ -27014,7 +27017,9 @@ function iniciarRealtimePortalAdmin() {
             const row = JSON.parse(line);
             if (row.event === 'message' && row.message) {
               const ev = JSON.parse(row.message);
-              if (ev.tipo === 'falta_funcionario') processarEventoPortalAdmin(ev);
+              if (ev.tipo === 'falta_funcionario' || ev.tipo === 'batida_ponto_sync' || ev.tipo === 'batida_ponto_excluir') {
+                processarEventoPortalAdmin(ev);
+              }
             }
           } catch(_) {}
         });
@@ -27041,6 +27046,37 @@ function iniciarRealtimePortalAdmin() {
 }
 
 function processarEventoPortalAdmin(ev) {
+  if (ev && ev.tipo === 'batida_ponto_sync' && ev.registro) {
+    try {
+      const reg = ev.registro;
+      let bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      if (!Array.isArray(bats)) bats = [];
+      const idx = bats.findIndex(b => (reg.id && b.id === reg.id) || (reg.criadoEm && b.criadoEm === reg.criadoEm));
+      if (idx >= 0) bats[idx] = { ...bats[idx], ...reg };
+      else bats.unshift(reg);
+      localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+      if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco();
+    } catch(_) {}
+    return;
+  }
+
+  if (ev && ev.tipo === 'batida_ponto_excluir') {
+    try {
+      let bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      if (Array.isArray(bats)) {
+        bats = bats.filter(b => {
+          if (!b) return false;
+          if (ev.batidaId && String(b.id || '') === String(ev.batidaId)) return false;
+          if (ev.criadoEm && String(b.criadoEm || '') === String(ev.criadoEm)) return false;
+          return true;
+        });
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+        if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco();
+      }
+    } catch(_) {}
+    return;
+  }
+
   if (ev && ev.tipo === 'falta_funcionario') {
     try {
       const faltaId = ev.faltaId || ('falta_' + (ev.funcionario || '') + '_' + (ev.dataFormatada || ''));
@@ -32102,7 +32138,7 @@ function limparHistoricoLiberacoesFin() {
 var _relFiltroCategoria = 'todas'; // usado ao clicar nos cards KPI
 
 function obterIntervaloRelatorio() {
-  var periodo = (document.getElementById('rel-filtro-periodo') || {}).value || 'mes';
+  var periodo = (document.getElementById('rel-filtro-periodo') || {}).value || 'tudo';
   var agora = new Date();
   var inicio = null;
   var fim = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 23, 59, 59, 999);
@@ -32143,6 +32179,13 @@ function parseDateOS(os) {
     var ano = parseInt(ddmmyyyy[3], 10);
     var d = new Date(ano, mes, dia);
     return isNaN(d.getTime()) ? null : d;
+  }
+
+  // Formato ISO YYYY-MM-DD em horário local
+  var yyyymmdd = sRaw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (yyyymmdd) {
+    var dIso = new Date(parseInt(yyyymmdd[1], 10), parseInt(yyyymmdd[2], 10) - 1, parseInt(yyyymmdd[3], 10));
+    return isNaN(dIso.getTime()) ? null : dIso;
   }
 
   var d = new Date(sRaw);
@@ -32242,7 +32285,25 @@ function renderRelatorio() {
   var statusFiltro = _relStatusFiltroAtual || (document.getElementById('rel-filtro-status') || {}).value || 'todos';
   var catFiltro = (document.getElementById('rel-filtro-categoria') || {}).value || _relFiltroCategoria || 'todas';
 
-  var todasOS = historico || load(K.orders, []);
+  var mapaOsRel = new Map();
+  var fontesOs = [];
+  if (typeof historico !== 'undefined' && Array.isArray(historico)) fontesOs.push(historico);
+  try {
+    var salvasOrders = typeof load === 'function' ? load(K.orders, []) : JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(salvasOrders)) fontesOs.push(salvasOrders);
+  } catch(_) {}
+  try {
+    var rawOrdensLS = JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(rawOrdensLS)) fontesOs.push(rawOrdensLS);
+  } catch(_) {}
+  fontesOs.forEach(function(listaOs) {
+    listaOs.forEach(function(os) {
+      if (!os) return;
+      var chave = String(os.id || os.numero || Math.random());
+      if (!mapaOsRel.has(chave)) mapaOsRel.set(chave, os);
+    });
+  });
+  var todasOS = Array.from(mapaOsRel.values());
 
   // Filtra por período
   var todasOSNoPeriodo = todasOS.filter(function(os) {
@@ -32637,7 +32698,25 @@ function filtrarTabRelatorio(cat) {
 
 function exportarRelatorioCSV() {
   var intervalo = obterIntervaloRelatorio();
-  var todasOS = historico || load(K.orders, []);
+  var mapaOsRel = new Map();
+  var fontesOs = [];
+  if (typeof historico !== 'undefined' && Array.isArray(historico)) fontesOs.push(historico);
+  try {
+    var salvasOrders = typeof load === 'function' ? load(K.orders, []) : JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(salvasOrders)) fontesOs.push(salvasOrders);
+  } catch(_) {}
+  try {
+    var rawOrdensLS = JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(rawOrdensLS)) fontesOs.push(rawOrdensLS);
+  } catch(_) {}
+  fontesOs.forEach(function(listaOs) {
+    listaOs.forEach(function(os) {
+      if (!os) return;
+      var chave = String(os.id || os.numero || Math.random());
+      if (!mapaOsRel.has(chave)) mapaOsRel.set(chave, os);
+    });
+  });
+  var todasOS = Array.from(mapaOsRel.values());
   var osFiltradas = todasOS.filter(function(os) {
     if (intervalo.inicio) {
       var d = parseDateOS(os);
@@ -32680,7 +32759,25 @@ function imprimirRelatorio() {
   var statusFiltro = (document.getElementById('rel-filtro-status') || {}).value || 'todos';
   var catFiltro = (document.getElementById('rel-filtro-categoria') || {}).value || _relFiltroCategoria || 'todas';
 
-  var todasOS = historico || load(K.orders, []);
+  var mapaOsRel = new Map();
+  var fontesOs = [];
+  if (typeof historico !== 'undefined' && Array.isArray(historico)) fontesOs.push(historico);
+  try {
+    var salvasOrders = typeof load === 'function' ? load(K.orders, []) : JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(salvasOrders)) fontesOs.push(salvasOrders);
+  } catch(_) {}
+  try {
+    var rawOrdensLS = JSON.parse(localStorage.getItem('sdv_ordens') || '[]');
+    if (Array.isArray(rawOrdensLS)) fontesOs.push(rawOrdensLS);
+  } catch(_) {}
+  fontesOs.forEach(function(listaOs) {
+    listaOs.forEach(function(os) {
+      if (!os) return;
+      var chave = String(os.id || os.numero || Math.random());
+      if (!mapaOsRel.has(chave)) mapaOsRel.set(chave, os);
+    });
+  });
+  var todasOS = Array.from(mapaOsRel.values());
 
   // Filtra por período
   var osFiltradas = todasOS.filter(function(os) {
@@ -46020,60 +46117,253 @@ function formatarDataCompletaAlmoco(dataStr) {
   return dataStr;
 }
 
-// Retorna lista com TODOS os funcionários cadastrados no sistema
+function _parseValorMoedaAlmoco(val) {
+  if (typeof val === 'number') return isNaN(val) ? 0 : val;
+  let s = String(val || '0').replace(/R\$/gi, '').replace(/\s/g, '');
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.includes(',')) s = s.replace(',', '.');
+  const n = parseFloat(s.replace(/[^0-9.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+function _normalizarDataIsoAlmoco(rawData, rawFmt) {
+  const tentar = (v) => {
+    if (!v) return '';
+    const s = String(v).trim().split('T')[0];
+    const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mIso) return `${mIso[1]}-${String(mIso[2]).padStart(2, '0')}-${String(mIso[3]).padStart(2, '0')}`;
+    const mBr = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (mBr) return `${mBr[3]}-${String(mBr[2]).padStart(2, '0')}-${String(mBr[1]).padStart(2, '0')}`;
+    return '';
+  };
+  return tentar(rawData) || tentar(rawFmt) || '';
+}
+
+function _normalizarNomeColabChave(n) {
+  return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function _resolverObraParaPontoAlmoco(b) {
+  if (b.obra && String(b.obra).trim()) return String(b.obra).trim();
+  if (b.os && String(b.os).trim()) return String(b.os).trim();
+  const cli = String(b.cliente || '').trim();
+  if (!cli) return 'Ponto / Atendimento';
+  const cliNorm = _normalizarNomeColabChave(cli);
+  try {
+    const listas = [];
+    if (typeof historico !== 'undefined' && Array.isArray(historico)) listas.push(historico);
+    try { listas.push(JSON.parse(localStorage.getItem('sdv_ordens') || '[]')); } catch(_) {}
+    for (const arr of listas) {
+      if (!Array.isArray(arr)) continue;
+      for (const o of arr) {
+        if (!o) continue;
+        const oNome = (o.nome || (o.dados && o.dados.nome) || '').trim();
+        const oNorm = _normalizarNomeColabChave(oNome);
+        if (oNorm && (oNorm === cliNorm || oNorm.includes(cliNorm) || cliNorm.includes(oNorm))) {
+          const num = (o.numero || (o.dados && o.dados.numero) || '').trim();
+          return num ? `${num} - ${oNome}` : oNome;
+        }
+      }
+    }
+  } catch(_) {}
+  return cli;
+}
+
+function _buscarFotoGaleriaPontoParaAlmoco(b, dataIso) {
+  if (b && b.almoco && b.almoco.foto) return b.almoco.foto;
+  if (b && (b.foto || b.comprovante)) return b.foto || b.comprovante;
+  const funcNorm = _normalizarNomeColabChave(b && b.funcionario);
+  const dataBr = dataIso ? dataIso.split('-').reverse().join('/') : (b && b.dataFormatada ? String(b.dataFormatada).trim() : '');
+  const cliNorm = _normalizarNomeColabChave(b && b.cliente);
+  const fotosCandidatas = [];
+
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('sdv_galeria_')) continue;
+      const arr = JSON.parse(localStorage.getItem(k) || '[]');
+      if (!Array.isArray(arr)) continue;
+      arr.forEach(f => {
+        if (!f || !f.foto) return;
+        let score = 0;
+        const fAut = _normalizarNomeColabChave(f.autor || f.cliente || f.legenda || '');
+        const fData = String(f.dataIso || f.data || '');
+        if (k === 'sdv_galeria_') score += 1;
+        if (funcNorm && fAut && (fAut.includes(funcNorm) || funcNorm.includes(fAut))) score += 4;
+        if (cliNorm && fAut && (fAut.includes(cliNorm) || cliNorm.includes(fAut))) score += 2;
+        if ((dataBr && fData.includes(dataBr)) || (dataIso && fData.includes(dataIso))) score += 3;
+        if (/almoco|almoço|refeic|comprov|nota|recibo|pix/i.test(String(f.legenda || '') + ' ' + String(f.tag || ''))) score += 2;
+        if (score >= 3 || (k === 'sdv_galeria_' && funcNorm && fAut.includes(funcNorm))) {
+          fotosCandidatas.push({ foto: f.foto, score, ts: Number(f.id) || 0 });
+        }
+      });
+    }
+  } catch(_) {}
+
+  try {
+    const msgs = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]');
+    if (Array.isArray(msgs)) {
+      msgs.forEach(m => {
+        if (!m || !Array.isArray(m.midias) || !m.midias.length) return;
+        const img = m.midias.find(x => x && x.data && x.tipo !== 'video');
+        if (!img) return;
+        let score = 0;
+        const mAut = _normalizarNomeColabChave(m.colaborador || '');
+        const mCli = _normalizarNomeColabChave(m.cliente || '');
+        const mDt = String(m.dataHora || '');
+        if (funcNorm && mAut && (mAut === funcNorm || mAut.includes(funcNorm))) score += 4;
+        if (cliNorm && mCli && (mCli.includes(cliNorm) || cliNorm.includes(mCli))) score += 2;
+        if (dataBr && mDt.includes(dataBr)) score += 3;
+        if (score >= 4) {
+          fotosCandidatas.push({ foto: img.data, score, ts: Number(m.timestamp) || 0 });
+        }
+      });
+    }
+  } catch(_) {}
+
+  if (!fotosCandidatas.length) return '';
+  fotosCandidatas.sort((a, b2) => (b2.score - a.score) || (b2.ts - a.ts));
+  return fotosCandidatas[0].foto || '';
+}
+
+function carregarRegistrosAlmocoCompletos() {
+  const manuais = carregarRegistrosAlmoco();
+  const idsPontoJaEditados = new Set();
+  const resultado = [];
+
+  (Array.isArray(manuais) ? manuais : []).forEach(r => {
+    if (!r) return;
+    if (r._pontoId) idsPontoJaEditados.add(String(r._pontoId));
+    resultado.push(r);
+  });
+
+  try {
+    const batidas = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    if (Array.isArray(batidas)) {
+      batidas.forEach((b, idx) => {
+        if (!b || b.jornada === 'falta') return;
+        if (b.id && idsPontoJaEditados.has(String(b.id))) return;
+        if (!b.almoco || typeof b.almoco !== 'object') return;
+
+        const valNum = _parseValorMoedaAlmoco(b.almoco.valor);
+        const restRaw = String(b.almoco.restaurante || '').trim();
+        const temRestReal = restRaw && restRaw.toLowerCase() !== 'restaurante';
+        if (valNum <= 0 && !temRestReal) return;
+
+        const dataIso = _normalizarDataIsoAlmoco(b.data, b.dataFormatada);
+        const forma = String(b.almoco.forma || '').trim();
+        const statusPag = String(b.almoco.status || 'Pendente').trim();
+        const localFmt = (restRaw || 'Restaurante') + (forma ? ` (${forma})` : '');
+        const clienteTxt = String(b.cliente || '').trim();
+        const obraTxt = _resolverObraParaPontoAlmoco(b);
+        const fotoUrl = _buscarFotoGaleriaPontoParaAlmoco(b, dataIso);
+
+        resultado.push({
+          id: 'ponto_alm_' + (b.id || b.criadoEm || idx),
+          _origemPonto: true,
+          _pontoId: b.id || '',
+          _pontoCriadoEm: b.criadoEm || '',
+          funcNome: String(b.funcionario || 'Colaborador').trim(),
+          data: dataIso,
+          cliente: clienteTxt,
+          obra: obraTxt,
+          local: localFmt,
+          statusPagamento: statusPag,
+          formaPagamento: forma || 'Pix',
+          endereco: b.endereco || '',
+          valor: valNum,
+          foto: fotoUrl,
+          obs: String(b.descricao || b.almoco.obs || '').trim(),
+          criadoEm: b.criadoEm || ''
+        });
+      });
+    }
+  } catch(_) {}
+
+  return resultado;
+}
+
+// Retorna lista com TODOS os funcionários cadastrados no sistema e nos pontos
 function obterFuncionariosCadastrados() {
   const map = new Map();
+  const nomesFicticios = ['lucas ferreira', 'rafael alencar', 'camila rocha', 'juliana costa'];
+  const adicionarNome = (nomeRaw, idVal, cargoVal) => {
+    const nm = String(nomeRaw || '').trim();
+    if (!nm) return;
+    const key = _normalizarNomeColabChave(nm);
+    if (!key || nomesFicticios.some(f => key.includes(f))) return;
+    if (!map.has(key)) {
+      map.set(key, { id: idVal || nm, nome: nm, cargo: cargoVal || 'Colaborador' });
+    }
+  };
 
   // 1. Array global funcionariosLista (aba Equipe & Ponto)
   try {
     if (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista)) {
-      funcionariosLista.forEach(f => {
-        if (f && f.nome && f.nome.trim()) {
-          map.set(f.nome.trim().toLowerCase(), {
-            id: f.id || f.nome,
-            nome: f.nome.trim(),
-            cargo: f.cargo || 'Colaborador'
+      funcionariosLista.forEach(f => { if (f && f.nome) adicionarNome(f.nome, f.id, f.cargo); });
+    }
+  } catch(_) {}
+
+  // 2. Storage sdv_funcionarios, sdv_funcionarios_* e sdv_funcionarios_custom
+  try {
+    const empId = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
+    const chavesFunc = ['sdv_funcionarios_' + empId, 'sdv_funcionarios', 'sdv_funcionarios_custom'];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('sdv_funcionarios_') && !chavesFunc.includes(k)) chavesFunc.push(k);
+    }
+    chavesFunc.forEach(k => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(arr)) {
+          arr.forEach(f => {
+            if (typeof f === 'string') adicionarNome(f);
+            else if (f && f.nome) adicionarNome(f.nome, f.id, f.cargo);
           });
         }
-      });
-    }
+      } catch(_) {}
+    });
   } catch(_) {}
 
-  // 2. Storage sdv_funcionarios
+  // 3. Configurações individuais (sdv_dados_funcionarios_config)
   try {
-    const s = typeof load === 'function' ? load(K.employees, []) : JSON.parse(localStorage.getItem('sdv_funcionarios') || '[]');
-    if (Array.isArray(s)) {
-      s.forEach(f => {
-        if (f && f.nome && f.nome.trim()) {
-          const key = f.nome.trim().toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, { id: f.id || f.nome, nome: f.nome.trim(), cargo: f.cargo || 'Colaborador' });
-          }
-        }
+    const cfgs = JSON.parse(localStorage.getItem('sdv_dados_funcionarios_config') || '{}');
+    if (cfgs && typeof cfgs === 'object') {
+      Object.keys(cfgs).forEach(k => {
+        const c = cfgs[k];
+        if (c && c.nome) adicionarNome(c.nome, c.id, c.cargo);
       });
     }
   } catch(_) {}
 
-  // 3. Usuários cadastrados (sdv_users)
+  // 4. Batidas de ponto, registros de almoço e mensagens da equipe
+  try {
+    const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    if (Array.isArray(bats)) bats.forEach(b => { if (b && b.funcionario) adicionarNome(b.funcionario); });
+  } catch(_) {}
+  try {
+    carregarRegistrosAlmoco().forEach(r => { if (r && r.funcNome) adicionarNome(r.funcNome); });
+  } catch(_) {}
+  try {
+    const msgsF = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]');
+    if (Array.isArray(msgsF)) msgsF.forEach(m => { if (m && m.colaborador) adicionarNome(m.colaborador); });
+  } catch(_) {}
+
+  // 5. Usuários cadastrados (sdv_users)
   try {
     const users = typeof load === 'function' ? load(K.users, []) : JSON.parse(localStorage.getItem('sdv_users') || '[]');
     if (Array.isArray(users)) {
       users.forEach(u => {
         const nomeU = (u.nome || u.username || '').trim();
-        if (nomeU) {
-          const key = nomeU.toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, { id: u.id || u.username, nome: nomeU, cargo: u.role || 'Usuário' });
-          }
-        }
+        if (nomeU && nomeU.toLowerCase() !== 'admin') adicionarNome(nomeU, u.id || u.username, u.role || 'Usuário');
       });
     }
   } catch(_) {}
 
-  // 4. Fallback padrão se nada cadastrado ainda
-  if (map.size === 0 && typeof FUNCIONARIOS_PADRAO !== 'undefined' && Array.isArray(FUNCIONARIOS_PADRAO)) {
+  // 6. Fallback padrão
+  if (typeof FUNCIONARIOS_PADRAO !== 'undefined' && Array.isArray(FUNCIONARIOS_PADRAO)) {
     FUNCIONARIOS_PADRAO.forEach(f => {
-      if (f && f.nome) map.set(f.nome.toLowerCase(), { id: f.id, nome: f.nome, cargo: f.cargo });
+      if (f && f.nome) adicionarNome(f.nome, f.id, f.cargo);
     });
   }
 
@@ -46111,9 +46401,9 @@ function obterSugestoesClientesEObrasAlmoco() {
     }
   } catch(_) {}
 
-  // Dos próprios registros de almoço já salvos
+  // Dos próprios registros de almoço já salvos e das batidas de ponto
   try {
-    const reg = carregarRegistrosAlmoco();
+    const reg = carregarRegistrosAlmocoCompletos();
     reg.forEach(r => {
       if (r.cliente && r.cliente.trim()) clientesSet.add(r.cliente.trim());
       if (r.obra && r.obra.trim()) obrasSet.add(r.obra.trim());
@@ -46222,6 +46512,34 @@ function salvarRegistroAlmoco() {
   const registros = carregarRegistrosAlmoco();
   const editId = document.getElementById('almoco-edit-id').value;
 
+  if (editId && editId.startsWith('ponto_alm_')) {
+    try {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      const idxB = bats.findIndex(b => ('ponto_alm_' + (b.id || b.criadoEm)) === editId || ('ponto_alm_' + b.id) === editId);
+      if (idxB >= 0) {
+        bats[idxB].funcionario = funcVal;
+        bats[idxB].data = data;
+        bats[idxB].dataFormatada = data.includes('-') ? data.split('-').reverse().join('/') : data;
+        bats[idxB].cliente = cliente;
+        bats[idxB].obra = obra;
+        bats[idxB].endereco = (document.getElementById('almoco-endereco').value || '').trim();
+        bats[idxB].descricao = (document.getElementById('almoco-obs').value || '').trim();
+        bats[idxB].almoco = {
+          ...(bats[idxB].almoco || {}),
+          restaurante: local,
+          valor: valorNum.toFixed(2).replace('.', ','),
+          foto: _almocoFotoBase64 || (bats[idxB].almoco && bats[idxB].almoco.foto) || '',
+          status: (bats[idxB].almoco && bats[idxB].almoco.status) || 'Pendente'
+        };
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+      }
+    } catch(_) {}
+    fecharModalAlmoco();
+    popularFiltroAlmoco();
+    renderRelatorioAlmoco();
+    return;
+  }
+
   const registro = {
     id: editId || ('alm_' + Date.now()),
     funcNome: funcVal,
@@ -46251,7 +46569,7 @@ function salvarRegistroAlmoco() {
 }
 
 function editarRegistroAlmoco(id) {
-  const registros = carregarRegistrosAlmoco();
+  const registros = carregarRegistrosAlmocoCompletos();
   const r = registros.find(x => x.id === id);
   if (!r) return;
 
@@ -46263,7 +46581,7 @@ function editarRegistroAlmoco(id) {
     const opt = document.createElement('option');
     opt.value = f.nome;
     opt.textContent = f.nome + (f.cargo ? ' (' + f.cargo + ')' : '');
-    if (f.nome.toLowerCase() === (r.funcNome || '').toLowerCase()) opt.selected = true;
+    if (_normalizarNomeColabChave(f.nome) === _normalizarNomeColabChave(r.funcNome || '')) opt.selected = true;
     sel.appendChild(opt);
   });
 
@@ -46292,19 +46610,55 @@ function editarRegistroAlmoco(id) {
   document.getElementById('modal-almoco').style.display = 'flex';
 }
 
+function alternarStatusAlmocoRelatorio(id) {
+  if (String(id).startsWith('ponto_alm_')) {
+    try {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      const b = bats.find(x => ('ponto_alm_' + (x.id || x.criadoEm)) === id || ('ponto_alm_' + x.id) === id);
+      if (b && b.almoco) {
+        const pagoAtual = (b.almoco.status || '').toLowerCase().includes('pago');
+        b.almoco.status = pagoAtual ? 'Pendente' : 'Pago';
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+        renderRelatorioAlmoco();
+      }
+    } catch(_) {}
+  } else {
+    const regs = carregarRegistrosAlmoco();
+    const r = regs.find(x => x.id === id);
+    if (r) {
+      const pagoAtual = (r.statusPagamento || '').toLowerCase().includes('pago');
+      r.statusPagamento = pagoAtual ? 'Pendente' : 'Pago';
+      salvarRegistrosAlmoco(regs);
+      renderRelatorioAlmoco();
+    }
+  }
+}
+window.alternarStatusAlmocoRelatorio = alternarStatusAlmocoRelatorio;
+
 function excluirRegistroAlmoco(id) {
   if (!confirm('Deseja excluir este registro de almoço?')) return;
-  let registros = carregarRegistrosAlmoco();
-  registros = registros.filter(r => r.id !== id);
-  salvarRegistrosAlmoco(registros);
+  if (String(id).startsWith('ponto_alm_')) {
+    try {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      const b = bats.find(x => ('ponto_alm_' + (x.id || x.criadoEm)) === id || ('ponto_alm_' + x.id) === id);
+      if (b) {
+        b.almoco = null;
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+      }
+    } catch(_) {}
+  } else {
+    let registros = carregarRegistrosAlmoco();
+    registros = registros.filter(r => r.id !== id);
+    salvarRegistrosAlmoco(registros);
+  }
   popularFiltroAlmoco();
   renderRelatorioAlmoco();
 }
 
 function verComprovanteAlmoco(idOuFoto) {
   let foto = idOuFoto;
-  if (!idOuFoto.startsWith('data:')) {
-    const registros = carregarRegistrosAlmoco();
+  if (!String(idOuFoto).startsWith('data:')) {
+    const registros = carregarRegistrosAlmocoCompletos();
     const r = registros.find(x => x.id === idOuFoto);
     foto = r ? r.foto : '';
   }
@@ -46361,7 +46715,7 @@ function popularFiltroAlmoco() {
 function renderRelatorioAlmoco() {
   popularFiltroAlmoco();
 
-  let registros = carregarRegistrosAlmoco();
+  let registros = carregarRegistrosAlmocoCompletos();
   const filtroFunc = (document.getElementById('filtro-almoco-colaborador') || {}).value || '';
   const filtroMes = (document.getElementById('filtro-almoco-mes') || {}).value || '';
   const filtroCli = (document.getElementById('filtro-almoco-cliente') || {}).value || '';
@@ -46370,7 +46724,11 @@ function renderRelatorioAlmoco() {
 
   // Filtragem
   if (filtroFunc) {
-    registros = registros.filter(r => (r.funcNome || '').toLowerCase() === filtroFunc.toLowerCase());
+    const fnNorm = _normalizarNomeColabChave(filtroFunc);
+    registros = registros.filter(r => {
+      const rn = _normalizarNomeColabChave(r.funcNome || '');
+      return rn === fnNorm || rn.includes(fnNorm) || fnNorm.includes(rn);
+    });
   }
   if (filtroMes) {
     registros = registros.filter(r => r.data && r.data.startsWith(filtroMes));
@@ -46397,13 +46755,15 @@ function renderRelatorioAlmoco() {
 
   // Métricas
   const totalVal = registros.reduce((s,r) => s + (r.valor||0), 0);
+  const totalPago = registros.reduce((s,r) => s + ((r.statusPagamento || '').toLowerCase().includes('pago') ? (r.valor||0) : 0), 0);
+  const totalPendente = Math.max(0, totalVal - totalPago);
   const qtd = registros.length;
   const media = qtd > 0 ? (totalVal / qtd) : 0;
 
   // Agrupamento por Obra e Cliente
   const obrasMap = new Map();
   registros.forEach(r => {
-    const chave = (r.obra ? '🏗️ ' + r.obra : 'Sem Obra') + (r.cliente ? ' (Cliente: ' + r.cliente + ')' : '');
+    const chave = (r.obra ? '🏗️ ' + r.obra : 'Sem Obra') + (r.cliente && r.obra !== r.cliente ? ' (Cliente: ' + r.cliente + ')' : '');
     const atual = obrasMap.get(chave) || { chave, total: 0, count: 0 };
     atual.total += (r.valor || 0);
     atual.count += 1;
@@ -46411,6 +46771,7 @@ function renderRelatorioAlmoco() {
   });
 
   const elTotal = document.getElementById('almoco-total-mes');
+  const elTotalSub = document.getElementById('almoco-total-sub');
   const elQtd = document.getElementById('almoco-qtd-registros');
   const elMedia = document.getElementById('almoco-media');
   const elQtdObras = document.getElementById('almoco-qtd-obras');
@@ -46418,6 +46779,7 @@ function renderRelatorioAlmoco() {
   const listaObras = document.getElementById('almoco-lista-resumo-obras');
 
   if (elTotal) elTotal.textContent = formatarMoedaAlmoco(totalVal);
+  if (elTotalSub) elTotalSub.textContent = 'Pagos: ' + formatarMoedaAlmoco(totalPago) + ' | Pendente: ' + formatarMoedaAlmoco(totalPendente);
   if (elQtd) elQtd.textContent = qtd;
   if (elMedia) elMedia.textContent = formatarMoedaAlmoco(media);
   if (elQtdObras) elQtdObras.textContent = obrasMap.size;
@@ -46455,13 +46817,18 @@ function renderRelatorioAlmoco() {
     const temFoto = !!(r.foto);
     const cliTxt = r.cliente ? r.cliente : '<span style="color:var(--muted);">—</span>';
     const obraTxt = r.obra ? ('<strong style="color:var(--gold-light);">' + r.obra + '</strong>') : '<span style="color:var(--muted);">—</span>';
+    const origemBadge = r._origemPonto ? ' <span style="font-size:9.5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;padding:1px 6px;border-radius:5px;font-weight:800;">⏰ Ponto</span>' : '';
+    const isPago = (r.statusPagamento || '').toLowerCase().includes('pago');
+    const statusBadge = r.statusPagamento
+      ? ' <button type="button" onclick="alternarStatusAlmocoRelatorio(\'' + r.id + '\')" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:5px;cursor:pointer;font-weight:800;border:1px solid ' + (isPago ? 'rgba(16,185,129,0.45);background:rgba(16,185,129,0.16);color:#34d399;' : 'rgba(245,158,11,0.45);background:rgba(245,158,11,0.16);color:#fbbf24;') + '">' + (isPago ? '✅ Pago' : '⏳ Pendente') + '</button>'
+      : '';
 
     return '<tr style="border-bottom:1px solid rgba(255,255,255,0.06);">'
-      + '<td style="padding:9px 10px;font-weight:700;color:#fff;">' + (r.funcNome || '—') + '</td>'
+      + '<td style="padding:9px 10px;font-weight:700;color:#fff;">' + (r.funcNome || '—') + origemBadge + '</td>'
       + '<td style="padding:9px 10px;color:#cbd5e1;font-size:11.5px;white-space:nowrap;">' + dataCompleta + '</td>'
       + '<td style="padding:9px 10px;color:#93c5fd;">' + cliTxt + '</td>'
       + '<td style="padding:9px 10px;">' + obraTxt + '</td>'
-      + '<td style="padding:9px 10px;color:#e2e8f0;">' + (r.local || '—') + '</td>'
+      + '<td style="padding:9px 10px;color:#e2e8f0;"><div>' + (r.local || '—') + '</div>' + statusBadge + '</td>'
       + '<td style="padding:9px 10px;text-align:right;font-weight:800;color:#4ade80;white-space:nowrap;">' + formatarMoedaAlmoco(r.valor) + '</td>'
       + '<td style="padding:9px 10px;text-align:center;">'
         + (temFoto ? '<button type="button" onclick="verComprovanteAlmoco(\'' + r.id + '\')" style="background:rgba(6,182,212,0.18);border:1px solid #06b6d4;color:#22d3ee;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;font-weight:700;">📸 Ver</button>' : '<span style="color:var(--muted);font-size:11px;">—</span>')
@@ -46477,14 +46844,20 @@ function renderRelatorioAlmoco() {
 }
 
 function imprimirRelatorioAlmoco() {
-  let registros = carregarRegistrosAlmoco();
+  let registros = carregarRegistrosAlmocoCompletos();
   const filtroFunc = (document.getElementById('filtro-almoco-colaborador') || {}).value || '';
   const filtroMes = (document.getElementById('filtro-almoco-mes') || {}).value || '';
   const filtroCli = (document.getElementById('filtro-almoco-cliente') || {}).value || '';
   const filtroObra = (document.getElementById('filtro-almoco-obra') || {}).value || '';
   const filtroBusca = ((document.getElementById('filtro-almoco-busca') || {}).value || '').toLowerCase().trim();
 
-  if (filtroFunc) registros = registros.filter(r => (r.funcNome || '').toLowerCase() === filtroFunc.toLowerCase());
+  if (filtroFunc) {
+    const fnNorm = _normalizarNomeColabChave(filtroFunc);
+    registros = registros.filter(r => {
+      const rn = _normalizarNomeColabChave(r.funcNome || '');
+      return rn === fnNorm || rn.includes(fnNorm) || fnNorm.includes(rn);
+    });
+  }
   if (filtroMes) registros = registros.filter(r => r.data && r.data.startsWith(filtroMes));
   if (filtroCli) registros = registros.filter(r => (r.cliente || '').toLowerCase() === filtroCli.toLowerCase());
   if (filtroObra) registros = registros.filter(r => (r.obra || '').toLowerCase() === filtroObra.toLowerCase());
@@ -46684,6 +47057,20 @@ window.selecionarFotoComprovante = selecionarFotoComprovante;
 window.onFotoAlmocoSelecionada = onFotoAlmocoSelecionada;
 window.removerFotoAlmoco = removerFotoAlmoco;
 window.popularFiltroAlmoco = popularFiltroAlmoco;
+
+// Sincronização em tempo real com Batidas de Ponto, Galeria, Ordens e Colaboradores
+window.addEventListener('storage', (e) => {
+  if (!e.key || e.key === 'sdv_batidas_ponto' || e.key === 'sdv_registros_almoco' || e.key === 'sdv_ordens' || e.key.startsWith('sdv_galeria_') || e.key.startsWith('sdv_funcionarios')) {
+    try { if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco(); } catch(_) {}
+    try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    try { if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco(); } catch(_) {}
+    try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
+  }
+});
 
 </script>
 

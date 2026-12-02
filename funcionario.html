@@ -9596,6 +9596,8 @@ function baterPontoNoCliente(tipo) {
         tag: 'Equipe / Obra',
         data: `${dataStr} às ${horaStr}`,
         remetente: 'equipe',
+        autor: (clienteSessao && clienteSessao.nome) || nomeCliente || '',
+        dataIso: agora.toISOString().split('T')[0],
         visibilidade: 'equipe_empresa',
         os: numOs,
         cliente: nomeCliente
@@ -13750,6 +13752,13 @@ function excluirBatidaPontoExtrato(batidaId, criadoEmFallback) {
       return true;
     });
     localStorage.setItem('sdv_batidas_ponto', JSON.stringify(novos));
+    try { window.dispatchEvent(new Event('storage')); } catch(_) {}
+    try {
+      fetch('https://ntfy.sh/sdvidros_portal_notificacoes', {
+        method: 'POST',
+        body: JSON.stringify({ tipo: 'batida_ponto_excluir', batidaId: batidaId || '', criadoEm: criadoEmFallback || '' })
+      }).catch(function() {});
+    } catch(_) {}
 
     if (removida && removida.jornada === 'falta') {
       try {
@@ -17748,6 +17757,13 @@ function salvarBatidaPontoModal() {
     var registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
     registros.unshift(novoRegistro);
     localStorage.setItem('sdv_batidas_ponto', JSON.stringify(registros));
+    try { window.dispatchEvent(new Event('storage')); } catch(_) {}
+    try {
+      fetch('https://ntfy.sh/sdvidros_portal_notificacoes', {
+        method: 'POST',
+        body: JSON.stringify({ tipo: 'batida_ponto_sync', registro: novoRegistro })
+      }).catch(function() {});
+    } catch(_) {}
   } catch(e) {
     console.warn('Erro ao salvar ponto:', e);
   }
