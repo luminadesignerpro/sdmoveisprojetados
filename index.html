@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.110').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.111').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -6166,6 +6166,29 @@
         <label>Observação (Opcional)</label>
         <input type="text" id="mc-obs" placeholder="Detalhes, vencimento, forma de pagamento..." style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;" />
       </div>
+
+      <!-- Comprovante: Tirar Foto, Buscar Foto ou Buscar PDF -->
+      <div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(201,168,76,0.38);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:800;color:var(--gold-light);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+          <span>📎</span> <span>Comprovante / Boleto / Recibo (Foto ou PDF)</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('mc-inp-foto-camera').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:120px;font-size:12px;padding:9px 10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;font-weight:800;">
+            📷 Tirar Foto
+          </button>
+          <button type="button" onclick="document.getElementById('mc-inp-foto-galeria').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:120px;font-size:12px;padding:9px 10px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);font-weight:800;">
+            🖼️ Buscar Foto
+          </button>
+          <button type="button" onclick="document.getElementById('mc-inp-pdf').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:120px;font-size:12px;padding:9px 10px;border-color:rgba(248,113,113,0.45);color:#fca5a5;font-weight:800;">
+            📄 Buscar PDF
+          </button>
+        </div>
+        <input type="file" id="mc-inp-foto-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarAnexoMinhaCasa(this, 'imagem')" />
+        <input type="file" id="mc-inp-foto-galeria" accept="image/*" style="display:none;" onchange="aoSelecionarAnexoMinhaCasa(this, 'imagem')" />
+        <input type="file" id="mc-inp-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="aoSelecionarAnexoMinhaCasa(this, 'pdf')" />
+        <div id="mc-anexo-preview" style="display:none;margin-top:10px;"></div>
+      </div>
+
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button type="button" class="btn btn-sec btn-sm" onclick="toggleFormMinhaCasa(false)">Cancelar</button>
         <button type="button" class="btn btn-primary btn-sm" onclick="salvarLancamentoMinhaCasa()" style="font-weight:900;padding:9px 18px;">💾 Salvar Lançamento</button>
@@ -47776,6 +47799,240 @@ window.popularFiltroAlmoco = popularFiltroAlmoco;
 //  🏠 MÓDULO: MINHA CASA — GESTÃO FINANCEIRA DA CASA
 // ══════════════════════════════════════════════════════════════════
 const K_MINHA_CASA = 'sdv_minha_casa_fin';
+let _mcAnexoAtual = null; // { dataUrl, tipo: 'imagem'|'pdf', nome }
+
+function _abrirMcAnexosIDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+    const req = indexedDB.open('sdmoveis_minha_casa_anexos_db', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('anexos')) db.createObjectStore('anexos');
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _salvarAnexoMinhaCasaIDB(id, anexoObj) {
+  try {
+    const db = await _abrirMcAnexosIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('anexos', 'readwrite');
+      tx.objectStore('anexos').put(anexoObj, String(id));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {}
+}
+
+async function _carregarAnexoMinhaCasaIDB(id) {
+  try {
+    const db = await _abrirMcAnexosIDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction('anexos', 'readonly');
+      const req = tx.objectStore('anexos').get(String(id));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch(_) { return null; }
+}
+
+async function _removerAnexoMinhaCasaIDB(id) {
+  try {
+    const db = await _abrirMcAnexosIDB();
+    const tx = db.transaction('anexos', 'readwrite');
+    tx.objectStore('anexos').delete(String(id));
+  } catch(_) {}
+}
+
+function _comprimirImagemFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const rawUrl = e.target && e.target.result;
+      const img = new Image();
+      img.onload = function() {
+        try {
+          const maxDim = 1280;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', 0.75));
+        } catch(_) { resolve(rawUrl); }
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function aoSelecionarAnexoMinhaCasa(input, tipoForcado) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const isPdf = tipoForcado === 'pdf' || file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (isPdf && file.size > 15 * 1024 * 1024) {
+    alert('Escolha um PDF de até 15 MB.');
+    input.value = '';
+    return;
+  }
+  try {
+    let dataUrl = '';
+    if (isPdf) {
+      dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = (ev) => res(ev.target.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    } else {
+      dataUrl = await _comprimirImagemFile(file);
+    }
+    _mcAnexoAtual = {
+      dataUrl,
+      tipo: isPdf ? 'pdf' : 'imagem',
+      nome: file.name || (isPdf ? 'Comprovante.pdf' : 'Comprovante.jpg')
+    };
+    renderPreviewAnexoMinhaCasa();
+  } catch(e) {
+    alert('Não foi possível ler o arquivo selecionado.');
+  }
+  input.value = '';
+}
+window.aoSelecionarAnexoMinhaCasa = aoSelecionarAnexoMinhaCasa;
+
+function removerAnexoMinhaCasa() {
+  _mcAnexoAtual = null;
+  renderPreviewAnexoMinhaCasa();
+}
+window.removerAnexoMinhaCasa = removerAnexoMinhaCasa;
+
+function renderPreviewAnexoMinhaCasa() {
+  const box = document.getElementById('mc-anexo-preview');
+  if (!box) return;
+  if (!_mcAnexoAtual || !_mcAnexoAtual.dataUrl) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'block';
+  if (_mcAnexoAtual.tipo === 'pdf') {
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:8px 12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+          <span style="font-size:20px;">📄</span>
+          <span style="font-size:12px;font-weight:800;color:#fecaca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(_mcAnexoAtual.nome || 'Documento.pdf')}</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;">👁️ Ver PDF</button>
+          <button type="button" onclick="removerAnexoMinhaCasa()" class="btn btn-danger btn-sm" style="padding:4px 9px;font-size:11px;">✕</button>
+        </div>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.35);border-radius:10px;padding:8px 10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="${_mcAnexoAtual.dataUrl}" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" style="width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid #22d3ee;cursor:pointer;" />
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#fff;">📸 ${esc(_mcAnexoAtual.nome || 'Comprovante')}</div>
+            <button type="button" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" style="background:none;border:none;color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;padding:0;">👁️ Ampliar Foto</button>
+          </div>
+        </div>
+        <button type="button" onclick="removerAnexoMinhaCasa()" class="btn btn-danger btn-sm" style="padding:5px 10px;font-size:11px;">🗑️ Remover</button>
+      </div>`;
+  }
+}
+
+async function abrirAnexoMinhaCasaModal(anexoObj) {
+  if (!anexoObj || !anexoObj.dataUrl) {
+    alert('Comprovante não encontrado.');
+    return;
+  }
+  if (anexoObj.tipo !== 'pdf') {
+    const imgEl = document.getElementById('comprovante-img-full');
+    const modalEl = document.getElementById('modal-comprovante-almoco');
+    if (imgEl && modalEl) {
+      imgEl.src = anexoObj.dataUrl;
+      modalEl.style.zIndex = '1000250';
+      modalEl.style.display = 'flex';
+      return;
+    }
+  }
+  // PDF: converte DataURL em Blob e abre no visualizador oficial #modal-preview-pdf
+  try {
+    const resp = await fetch(anexoObj.dataUrl);
+    const blob = await resp.blob();
+    if (currentPdfBlobUrl) { try { URL.revokeObjectURL(currentPdfBlobUrl); } catch(_) {} }
+    currentPdfBlobUrl = URL.createObjectURL(blob);
+    currentPdfFileName = anexoObj.nome || 'Comprovante.pdf';
+    currentPdfApiUrl = '';
+
+    const modal = document.getElementById('modal-preview-pdf');
+    const tituloEl = document.getElementById('preview-pdf-titulo');
+    const container = document.getElementById('preview-pdf-corpo');
+    if (!modal || !container) {
+      window.open(currentPdfBlobUrl, '_blank');
+      return;
+    }
+    if (tituloEl) tituloEl.textContent = '📄 ' + currentPdfFileName;
+    modal.style.zIndex = '1000250';
+    modal.style.display = 'flex';
+
+    let ok = false;
+    if (typeof pdfjsLib !== 'undefined') {
+      try {
+        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+        const ab = await blob.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
+        container.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;padding:4px;align-items:center;';
+        const larg = Math.min(container.clientWidth || window.innerWidth * 0.9, 780);
+        for (let p = 1; p <= pdfDoc.numPages; p++) {
+          const page = await pdfDoc.getPage(p);
+          const vp0 = page.getViewport({ scale: 1.0 });
+          const sc = (larg / vp0.width) || 1.3;
+          const dpr = Math.max(window.devicePixelRatio || 1, 1.5);
+          const vp = page.getViewport({ scale: sc * dpr });
+          const card = document.createElement('div');
+          card.style.cssText = 'max-width:100%;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.6);';
+          const cv = document.createElement('canvas');
+          cv.width = vp.width; cv.height = vp.height;
+          cv.style.width = (vp.width / dpr) + 'px'; cv.style.maxWidth = '100%'; cv.style.display = 'block';
+          card.appendChild(cv); wrap.appendChild(card);
+          await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        }
+        container.appendChild(wrap);
+        ok = true;
+      } catch(_) {}
+    }
+    if (!ok) {
+      container.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;min-height:260px;text-align:center;"><div style="font-size:44px;">📄</div><div style="font-size:15px;font-weight:800;color:var(--gold-light);">${esc(currentPdfFileName)}</div><a href="${currentPdfBlobUrl}" download="${esc(currentPdfFileName)}" class="btn btn-gold">📥 Baixar PDF</a></div>`;
+    }
+  } catch(_) {
+    alert('Não foi possível abrir o PDF.');
+  }
+}
+
+async function visualizarAnexoMinhaCasa(id) {
+  const lista = carregarLancamentosMinhaCasa();
+  const item = lista.find(x => String(x.id) === String(id));
+  let anexo = await _carregarAnexoMinhaCasaIDB(id);
+  if (!anexo && item && item.anexoInline) anexo = item.anexoInline;
+  if (!anexo) {
+    alert('Comprovante não encontrado neste aparelho.');
+    return;
+  }
+  await abrirAnexoMinhaCasaModal(anexo);
+}
+window.visualizarAnexoMinhaCasa = visualizarAnexoMinhaCasa;
 
 function carregarLancamentosMinhaCasa() {
   try {
@@ -47802,6 +48059,8 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
       document.getElementById('mc-desc').value = '';
       document.getElementById('mc-valor').value = '';
       document.getElementById('mc-obs').value = '';
+      _mcAnexoAtual = null;
+      renderPreviewAnexoMinhaCasa();
     }
     box.style.display = 'block';
     setTimeout(() => {
@@ -47809,11 +48068,13 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
       if (inpDesc) inpDesc.focus();
     }, 60);
   } else {
+    _mcAnexoAtual = null;
+    renderPreviewAnexoMinhaCasa();
     box.style.display = 'none';
   }
 }
 
-function salvarLancamentoMinhaCasa() {
+async function salvarLancamentoMinhaCasa() {
   const tipo = (document.getElementById('mc-tipo') || {}).value || 'despesa';
   const cat = (document.getElementById('mc-categoria') || {}).value || '📦 Outros';
   const data = (document.getElementById('mc-data') || {}).value || new Date().toISOString().split('T')[0];
@@ -47827,9 +48088,17 @@ function salvarLancamentoMinhaCasa() {
   const valNum = _parseValorMoedaAlmoco(valRaw);
   if (valNum <= 0) { alert('Informe um valor maior que zero.'); return; }
 
+  const regId = editId || ('mc_' + Date.now());
+  const temAnexo = !!(_mcAnexoAtual && _mcAnexoAtual.dataUrl);
+  if (temAnexo) {
+    await _salvarAnexoMinhaCasaIDB(regId, _mcAnexoAtual);
+  } else if (editId) {
+    await _removerAnexoMinhaCasaIDB(regId);
+  }
+
   const lista = carregarLancamentosMinhaCasa();
   const reg = {
-    id: editId || ('mc_' + Date.now()),
+    id: regId,
     tipo,
     categoria: cat,
     data,
@@ -47837,6 +48106,9 @@ function salvarLancamentoMinhaCasa() {
     desc,
     valor: valNum,
     obs,
+    temAnexo,
+    anexoTipo: temAnexo ? _mcAnexoAtual.tipo : '',
+    anexoNome: temAnexo ? _mcAnexoAtual.nome : '',
     criadoEm: new Date().toISOString()
   };
 
@@ -47853,7 +48125,7 @@ function salvarLancamentoMinhaCasa() {
   renderMinhaCasa();
 }
 
-function editarLancamentoMinhaCasa(id) {
+async function editarLancamentoMinhaCasa(id) {
   const lista = carregarLancamentosMinhaCasa();
   const item = lista.find(x => String(x.id) === String(id));
   if (!item) return;
@@ -47867,6 +48139,8 @@ function editarLancamentoMinhaCasa(id) {
   document.getElementById('mc-desc').value = item.desc || '';
   document.getElementById('mc-valor').value = Number(item.valor || 0).toFixed(2).replace('.', ',');
   document.getElementById('mc-obs').value = item.obs || '';
+  _mcAnexoAtual = item.temAnexo ? (await _carregarAnexoMinhaCasaIDB(item.id)) : null;
+  renderPreviewAnexoMinhaCasa();
 }
 
 function alternarStatusMinhaCasa(id) {
@@ -47882,6 +48156,7 @@ function excluirLancamentoMinhaCasa(id) {
   if (!confirm('Deseja excluir este lançamento de Minha Casa?')) return;
   const lista = carregarLancamentosMinhaCasa().filter(x => String(x.id) !== String(id));
   salvarLancamentosMinhaCasaStorage(lista);
+  _removerAnexoMinhaCasaIDB(id);
   renderMinhaCasa();
 }
 
@@ -47981,7 +48256,8 @@ function renderMinhaCasa() {
             </button>
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+          ${x.temAnexo ? `<button type="button" onclick="visualizarAnexoMinhaCasa('${esc(x.id)}')" class="btn btn-sec btn-sm" style="padding:4px 10px;font-size:11px;border-color:rgba(6,182,212,0.45);color:#22d3ee;">${x.anexoTipo === 'pdf' ? '📄 Ver PDF' : '📸 Ver Foto'}</button>` : ''}
           <button type="button" onclick="editarLancamentoMinhaCasa('${esc(x.id)}')" class="btn btn-sec btn-sm" style="padding:4px 10px;font-size:11px;">✏️ Editar</button>
           <button type="button" onclick="excluirLancamentoMinhaCasa('${esc(x.id)}')" class="btn btn-danger btn-sm" style="padding:4px 10px;font-size:11px;">🗑️ Excluir</button>
         </div>
