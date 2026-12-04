@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.111').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.112').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -12903,7 +12903,7 @@ function recalcularTotaisGerais(campoOrigem = '') {
       valServ = valProd * (taxaPercent / 100);
       if (elServ) elServ.value = formatarValorPtBr(valServ);
     }
-  } else {
+  } else if (campoOrigem !== 'itens_com_servico') {
     // Sincronização geral (ao recalcular itens ou carregar)
     if (taxaPercent > 0 && valProd > 0) {
       valServ = valProd * (taxaPercent / 100);
@@ -12913,7 +12913,7 @@ function recalcularTotaisGerais(campoOrigem = '') {
       if (elTaxa) elTaxa.value = formatarCampoTaxa({ value: taxaPercent });
       const inpTopTaxa = document.getElementById('inp-ambiente-top-taxa');
       if (inpTopTaxa && (inpTopTaxa.value === '' || inpTopTaxa.value === '0')) {
-        inpTopTaxa.value = Math.round(taxaPercent);
+        inpTopTaxa.value = Number(taxaPercent.toFixed(2));
       }
     }
   }
@@ -13047,15 +13047,19 @@ function calcTotal() {
     elProd.value = formatarValorPtBr(somaProdutosTabela);
   }
 
+  let origemRecalc = 'itens';
   const taxaPercent = parseNum(elTaxa ? elTaxa.value : 0);
   if (taxaPercent > 0 && somaProdutosTabela > 0) {
-    const valServicoCalculado = somaProdutosTabela * (taxaPercent / 100);
+    const valServicoCalculado = somaProdutosTabela * (taxaPercent / 100) + somaServicosTabela;
     if (elServ) elServ.value = formatarValorPtBr(valServicoCalculado);
   } else if (somaServicosTabela > 0 && elServ) {
     elServ.value = formatarValorPtBr(somaServicosTabela);
+    origemRecalc = 'itens_com_servico';
+  } else if (elServ) {
+    elServ.value = '0,00';
   }
 
-  return recalcularTotaisGerais('itens');
+  return recalcularTotaisGerais(origemRecalc);
 }
 
 function getItens() {
@@ -13756,6 +13760,9 @@ function limparFormularioOrcamentoAposEnvio() {
   // 2. Limpeza do ambiente topo
   const inpAmbTop = document.getElementById('inp-orc-ambiente-top');
   if (inpAmbTop) inpAmbTop.value = '';
+  const inpAmbTopTaxa = document.getElementById('inp-ambiente-top-taxa');
+  if (inpAmbTopTaxa) inpAmbTopTaxa.value = '0';
+  valoresResumoEditadosManualmente = false;
 
   // 3. Limpeza de valores financeiros
   ['o-val-produtos','o-val-servico','o-taxa-acrescimo','o-val-frete','o-val-desconto','o-taxa-desconto']
@@ -17879,10 +17886,11 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
 
     let serv0 = a0.servicosVal || 0;
     if (taxa0 > 0 && prod0 > 0) {
-      serv0 = prod0 * (taxa0 / 100);
-    } else if (serv0 === 0 && prod0 > 0 && elServ) {
+      serv0 = (a0.servicosVal || 0) + (prod0 * (taxa0 / 100));
+    } else if (!origemTaxa && ambientes.length === 1 && serv0 === 0 && prod0 > 0 && elServ) {
+      const taxaGeralZero = parseNum(elTaxa ? elTaxa.value : 0) === 0;
       const vS = typeof parseNum === 'function' ? parseNum(elServ.value) : 0;
-      if (vS > 0) serv0 = vS;
+      if (vS > 0 && !taxaGeralZero) serv0 = vS;
     }
     const tot0 = prod0 + serv0;
     somaGeralServico += serv0;
@@ -17928,10 +17936,8 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
 
   // 3. Atualiza campos do Resumo Financeiro Geral
   if (elProd) elProd.value = Number(somaTotalProdutos || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (somaGeralServico > 0) {
-    if (elServ) elServ.value = Number(somaGeralServico).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  } else if (elServ && elServ.value && parseNum(elServ.value) > 0) {
-    somaGeralServico = parseNum(elServ.value);
+  if (elServ) {
+    elServ.value = Number(somaGeralServico || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   const elFrete = document.getElementById('o-val-frete');
@@ -17951,8 +17957,10 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
   }
 
   // Atualiza rateio visual inline
-  if (typeof renderRateioInlineOrcamento === 'function') {
-    try { renderRateioInlineOrcamento(totalGeralCalculado); } catch(_) {}
+  if (typeof atualizarRateioInlineOrcamento === 'function') {
+    try { atualizarRateioInlineOrcamento(totalGeralCalculado); } catch(_) {}
+  } else if (typeof renderRateioInline === 'function') {
+    try { renderRateioInline(); } catch(_) {}
   }
 }
 
@@ -17962,22 +17970,42 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
 // ════════════════════════════════════════════════════════════════
 let _dirInlineCategorias = null;
 
+function normalizarPresetLegado101Rateio(cats) {
+  if (!Array.isArray(cats) || cats.length !== 6) return cats;
+  const pcts = cats.map(c => Number(c.porcentagem) || 0);
+  const soma = pcts.reduce((acc, v) => acc + v, 0);
+  if (Math.abs(soma - 101) <= 0.05 && pcts[0] === 45 && pcts[1] === 15 && pcts[2] === 3 && pcts[3] === 30 && pcts[4] === 5 && pcts[5] === 3 && /lucro/i.test(String(cats[5].nome || ''))) {
+    cats[5].porcentagem = 2;
+  }
+  return cats;
+}
+
 function obterCategoriasRateioInline() {
   if (_dirInlineCategorias && _dirInlineCategorias.length) {
-    return _dirInlineCategorias;
+    return normalizarPresetLegado101Rateio(_dirInlineCategorias);
   }
   if (dirOrcamentoTemp && Array.isArray(dirOrcamentoTemp.categorias) && dirOrcamentoTemp.categorias.length) {
-    _dirInlineCategorias = JSON.parse(JSON.stringify(dirOrcamentoTemp.categorias));
+    _dirInlineCategorias = normalizarPresetLegado101Rateio(JSON.parse(JSON.stringify(dirOrcamentoTemp.categorias)));
     return _dirInlineCategorias;
   }
-  // Categorias padrão exatamente conforme a Primeira Imagem fornecida pelo usuário
+  try {
+    const padraoSalvo = localStorage.getItem('sdm_dir_padrao_usuario');
+    if (padraoSalvo) {
+      const obj = JSON.parse(padraoSalvo);
+      if (obj && Array.isArray(obj.categorias) && obj.categorias.length > 0) {
+        _dirInlineCategorias = normalizarPresetLegado101Rateio(obj.categorias.map(c => ({ ...c, valor: 0 })));
+        return _dirInlineCategorias;
+      }
+    }
+  } catch(_) {}
+  // Categorias padrão fechando exatamente 100% do orçamento
   _dirInlineCategorias = [
     { id: 'cat_mat', nome: 'Material', cor: '#3b82f6', porcentagem: 45, valor: 0 },
     { id: 'cat_func', nome: 'Funcionário', cor: '#10b981', porcentagem: 15, valor: 0 },
     { id: 'cat_esc', nome: 'Escritório', cor: '#8b5cf6', porcentagem: 3, valor: 0 },
     { id: 'cat_alm', nome: 'Almoço', cor: '#f59e0b', porcentagem: 30, valor: 0 },
     { id: 'cat_fre', nome: 'Frete', cor: '#06b6d4', porcentagem: 5, valor: 0 },
-    { id: 'cat_luc', nome: 'Lucro da empresa', cor: '#22c55e', porcentagem: 3, valor: 0 }
+    { id: 'cat_luc', nome: 'Lucro da empresa', cor: '#22c55e', porcentagem: 2, valor: 0 }
   ];
   return _dirInlineCategorias;
 }
@@ -18072,9 +18100,7 @@ function renderRateioInline() {
   // Atualiza valores R$ com base nas porcentagens e total
   cats.forEach(c => {
     const pct = Number(c.porcentagem) || 0;
-    if (totalNum > 0) {
-      c.valor = (totalNum * pct) / 100;
-    }
+    c.valor = totalNum > 0 ? (totalNum * pct) / 100 : 0;
   });
 
   // Renderiza linhas de categorias idênticas à Imagem 1 (com botões padronizados e saldo em destaque)
@@ -48771,14 +48797,14 @@ function abrirModalDirecionamentoOs(id) {
       dirOsValorTotal = o.direcionamento.valorTotal;
     }
   } else {
-    // Categorias padrão da primeira imagem
+    // Categorias padrão fechando exatamente 100%
     dirOsCategorias = [
       { nome: 'Material', porcentagem: 45, valor: 0, cor: '#3b82f6' },
       { nome: 'Funcionário', porcentagem: 15, valor: 0, cor: '#10b981' },
       { nome: 'Escritório', porcentagem: 3, valor: 0, cor: '#8b5cf6' },
       { nome: 'Almoço', porcentagem: 30, valor: 0, cor: '#f59e0b' },
       { nome: 'Frete', porcentagem: 5, valor: 0, cor: '#06b6d4' },
-      { nome: 'Lucro da Empresa', porcentagem: 3, valor: 0, cor: '#22c55e' }
+      { nome: 'Lucro da Empresa', porcentagem: 2, valor: 0, cor: '#22c55e' }
     ];
   }
 
