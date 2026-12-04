@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.112').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.113').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -12908,12 +12908,19 @@ function recalcularTotaisGerais(campoOrigem = '') {
     if (taxaPercent > 0 && valProd > 0) {
       valServ = valProd * (taxaPercent / 100);
       if (elServ) elServ.value = formatarValorPtBr(valServ);
-    } else if (valServ > 0 && valProd > 0 && taxaPercent === 0) {
-      taxaPercent = (valServ / valProd) * 100;
-      if (elTaxa) elTaxa.value = formatarCampoTaxa({ value: taxaPercent });
-      const inpTopTaxa = document.getElementById('inp-ambiente-top-taxa');
-      if (inpTopTaxa && (inpTopTaxa.value === '' || inpTopTaxa.value === '0')) {
-        inpTopTaxa.value = Number(taxaPercent.toFixed(2));
+    } else if (valServ > 0 && valProd > 0 && taxaPercent === 0 && !document.querySelector('.inp-ambiente-taxa[data-taxa-editada="1"]')) {
+      const temServTabela = Array.from(document.querySelectorAll('#itens-lista tr')).some(tr => {
+        if (tr.classList && tr.classList.contains('tr-ambiente-secao')) return false;
+        const inDesc = tr.querySelector('.inp-item-desc') || tr.querySelectorAll('input')[1];
+        return inDesc && typeof isDescricaoServico === 'function' && isDescricaoServico(inDesc.value);
+      });
+      if (!temServTabela) {
+        taxaPercent = (valServ / valProd) * 100;
+        if (elTaxa) elTaxa.value = formatarCampoTaxa({ value: taxaPercent });
+        const inpTopTaxa = document.getElementById('inp-ambiente-top-taxa');
+        if (inpTopTaxa && (inpTopTaxa.value === '' || inpTopTaxa.value === '0')) {
+          inpTopTaxa.value = Number(taxaPercent.toFixed(2));
+        }
       }
     }
   }
@@ -13761,7 +13768,13 @@ function limparFormularioOrcamentoAposEnvio() {
   const inpAmbTop = document.getElementById('inp-orc-ambiente-top');
   if (inpAmbTop) inpAmbTop.value = '';
   const inpAmbTopTaxa = document.getElementById('inp-ambiente-top-taxa');
-  if (inpAmbTopTaxa) inpAmbTopTaxa.value = '0';
+  if (inpAmbTopTaxa) {
+    inpAmbTopTaxa.value = '0';
+    delete inpAmbTopTaxa.dataset.taxaEditada;
+  }
+  document.querySelectorAll('.inp-ambiente-taxa').forEach(el => {
+    delete el.dataset.taxaEditada;
+  });
   valoresResumoEditadosManualmente = false;
 
   // 3. Limpeza de valores financeiros
@@ -14987,20 +15000,37 @@ function editarOs(id) {
   itemId = 0;
   secaoAmbienteAtivaTr = null;
 
+  const listaItensRaw = (d.itens && d.itens.length) ? d.itens : ((o.versoes_pdf && o.versoes_pdf[0] && o.versoes_pdf[0].dados && o.versoes_pdf[0].dados.itens) || []);
+  const somaServicosItensPre = (listaItensRaw || []).reduce((acc, it) => {
+    if (!it) return acc;
+    const descIt = Array.isArray(it) ? (it[0] || '') : (it.desc || '');
+    if (typeof isDescricaoServico !== 'function' || !isDescricaoServico(descIt)) return acc;
+    const totIt = Array.isArray(it) ? parseNum(it[6] || 0) : parseNum(it.total || 0);
+    return acc + totIt;
+  }, 0);
+
   // 🛡️ Extrai previamente a taxa e valores financeiros para evitar que o serviço zere na montagem
   let taxaParaRestaurar = 0;
-  if (d.taxaAcrescimo != null && parseNum(d.taxaAcrescimo) > 0) {
-    taxaParaRestaurar = parseNum(d.taxaAcrescimo);
+  if (d.taxaAcrescimo != null) {
+    taxaParaRestaurar = Math.max(0, parseNum(d.taxaAcrescimo));
   } else if (d.valServico && d.valProdutos && parseNum(d.valProdutos) > 0) {
-    taxaParaRestaurar = Math.round((parseNum(d.valServico) / parseNum(d.valProdutos)) * 100);
+    const servAcrescimoSalvo = Math.max(0, parseNum(d.valServico) - somaServicosItensPre);
+    if (servAcrescimoSalvo > 0) {
+      taxaParaRestaurar = Math.round((servAcrescimoSalvo / parseNum(d.valProdutos)) * 10000) / 100;
+    }
   }
 
   const elTaxaPre = document.getElementById('o-taxa-acrescimo');
   const inpTopTaxaPre = document.getElementById('inp-ambiente-top-taxa');
-  if (elTaxaPre && taxaParaRestaurar > 0) elTaxaPre.value = formatarCampoTaxa({ value: taxaParaRestaurar });
-  if (inpTopTaxaPre && taxaParaRestaurar > 0) inpTopTaxaPre.value = taxaParaRestaurar;
-
-  const listaItensRaw = (d.itens && d.itens.length) ? d.itens : ((o.versoes_pdf && o.versoes_pdf[0] && o.versoes_pdf[0].dados && o.versoes_pdf[0].dados.itens) || []);
+  if (elTaxaPre) elTaxaPre.value = taxaParaRestaurar > 0 ? formatarCampoTaxa({ value: taxaParaRestaurar }) : '0,00';
+  if (inpTopTaxaPre) {
+    inpTopTaxaPre.value = taxaParaRestaurar > 0 ? taxaParaRestaurar : '0';
+    if (d.taxaAcrescimo != null && parseNum(d.taxaAcrescimo) === 0) {
+      inpTopTaxaPre.dataset.taxaEditada = '1';
+    } else {
+      delete inpTopTaxaPre.dataset.taxaEditada;
+    }
+  }
 
   if (listaItensRaw && listaItensRaw.length) {
     const itensNorm = listaItensRaw.map(it => {
@@ -15048,10 +15078,10 @@ function editarOs(id) {
 
           let taxaAmb0 = taxaParaRestaurar;
           if (ambObj) {
-            if (ambObj.taxa != null && parseNum(ambObj.taxa) > 0) taxaAmb0 = parseNum(ambObj.taxa);
-            else if (ambObj.servicosVal > 0 && ambObj.produtosVal > 0) taxaAmb0 = Math.round((ambObj.servicosVal / ambObj.produtosVal) * 100);
+            if (ambObj.taxa != null) taxaAmb0 = Math.max(0, parseNum(ambObj.taxa));
+            else if (ambObj.servicosVal > 0 && ambObj.produtosVal > 0 && somaServicosItensPre === 0) taxaAmb0 = Math.round((ambObj.servicosVal / ambObj.produtosVal) * 100);
           }
-          if (inpTopTaxaPre && taxaAmb0 > 0) inpTopTaxaPre.value = taxaAmb0;
+          if (inpTopTaxaPre) inpTopTaxaPre.value = taxaAmb0 > 0 ? taxaAmb0 : '0';
         }
         secaoAmbienteAtivaTr = null;
       } else {
@@ -15065,11 +15095,11 @@ function editarOs(id) {
             }
             let taxaAmbSec = taxaParaRestaurar;
             if (ambObjSec) {
-              if (ambObjSec.taxa != null && parseNum(ambObjSec.taxa) > 0) taxaAmbSec = parseNum(ambObjSec.taxa);
-              else if (ambObjSec.servicosVal > 0 && ambObjSec.produtosVal > 0) taxaAmbSec = Math.round((ambObjSec.servicosVal / ambObjSec.produtosVal) * 100);
+              if (ambObjSec.taxa != null) taxaAmbSec = Math.max(0, parseNum(ambObjSec.taxa));
+              else if (ambObjSec.servicosVal > 0 && ambObjSec.produtosVal > 0 && somaServicosItensPre === 0) taxaAmbSec = Math.round((ambObjSec.servicosVal / ambObjSec.produtosVal) * 100);
             }
             const inpSecTaxa = secaoAmbienteAtivaTr.querySelector('.inp-secao-taxa') || secaoAmbienteAtivaTr.querySelector('.inp-ambiente-taxa');
-            if (inpSecTaxa && taxaAmbSec > 0) inpSecTaxa.value = taxaAmbSec;
+            if (inpSecTaxa) inpSecTaxa.value = taxaAmbSec > 0 ? taxaAmbSec : '0';
           }
         }
       }
@@ -16457,18 +16487,23 @@ function obterResumoAmbientesParaPdf() {
   const somaTotalProdutos = elProd ? (typeof parseNum === 'function' ? parseNum(elProd.value) : parseFloat(elProd.value) || 0) : 0;
   const somaGeralServico = elServ ? (typeof parseNum === 'function' ? parseNum(elServ.value) : parseFloat(elServ.value) || 0) : 0;
 
-  return lista.map(a => {
+  return lista.map((a, idx) => {
     const prod = a.produtosVal || 0;
+    const inpAmbTaxa = idx === 0
+      ? document.getElementById('inp-ambiente-top-taxa')
+      : (a.trSec ? (a.trSec.querySelector('.inp-secao-taxa') || a.trSec.querySelector('.inp-ambiente-taxa')) : null);
+    const taxaAmb = inpAmbTaxa ? Math.max(0, parseNum(inpAmbTaxa.value)) : taxaPercent;
     let serv = a.servicosVal || 0;
-    if (taxaPercent > 0 && prod > 0) {
-      serv = prod * (taxaPercent / 100);
-    } else if (serv === 0 && somaTotalProdutos > 0 && somaGeralServico > 0) {
+    if (taxaAmb > 0 && prod > 0) {
+      serv = (a.servicosVal || 0) + (prod * (taxaAmb / 100));
+    } else if (serv === 0 && somaTotalProdutos > 0 && somaGeralServico > 0 && taxaAmb === 0 && !inpAmbTaxa) {
       serv = somaGeralServico * (prod / somaTotalProdutos);
     }
     const tot = prod + serv;
     return {
       nome: a.nome,
       obs: a.obs || '',
+      taxa: taxaAmb,
       produtosVal: prod,
       servicosVal: serv,
       totalVal: tot,
@@ -17704,20 +17739,23 @@ function calcularTotaisPorAmbiente() {
 function aoDigitarTaxaNoBadge(val, elOrigem) {
   const elTaxa = document.getElementById('o-taxa-acrescimo');
   const modalTaxa = document.getElementById('modal-o-taxa-acrescimo');
-  if (elTaxa) elTaxa.value = val;
-  if (modalTaxa) modalTaxa.value = val;
+  const valNum = typeof parseNum === 'function' ? Math.max(0, parseNum(val)) : (parseFloat(val) || 0);
+  const taxaStr = valNum > 0 ? formatarCampoTaxa({ value: valNum }) : '0,00';
 
   // Se a alteração veio de um input específico de ambiente (ou do badge)
   if (elOrigem && elOrigem.classList && elOrigem.classList.contains('inp-ambiente-taxa')) {
-    elOrigem.value = val;
+    elOrigem.dataset.taxaEditada = '1';
+    if (elOrigem.value !== val) elOrigem.value = val;
   }
 
-  // Atualiza os subtotais de cada ambiente e recalcula o total geral
+  if (document.querySelectorAll('.inp-ambiente-taxa').length <= 1) {
+    if (elTaxa) elTaxa.value = taxaStr;
+    if (modalTaxa) modalTaxa.value = taxaStr;
+  }
+
+  // Atualiza os subtotais de cada ambiente e o resumo geral respeitando taxa 0
   if (typeof atualizarSubtotaisAmbientes === 'function') {
     atualizarSubtotaisAmbientes(true);
-  }
-  if (typeof recalcularTotaisGerais === 'function') {
-    recalcularTotaisGerais('taxa');
   }
 }
 window.aoDigitarTaxaNoBadge = aoDigitarTaxaNoBadge;
@@ -17848,11 +17886,13 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
   const elProd = document.getElementById('o-val-produtos');
   const elTot  = document.getElementById('total');
 
+  const temTaxaEditada = Boolean(document.querySelector('.inp-ambiente-taxa[data-taxa-editada="1"]'));
+  const temServicosNaTabela = ambientes.some(a => (a.servicosVal || 0) > 0);
   let taxaGeral = 0;
   if (elTaxa && elTaxa.value) {
-    taxaGeral = typeof parseNum === 'function' ? parseNum(elTaxa.value) : parseFloat(elTaxa.value) || 0;
+    taxaGeral = typeof parseNum === 'function' ? Math.max(0, parseNum(elTaxa.value)) : Math.max(0, parseFloat(elTaxa.value) || 0);
   }
-  if (taxaGeral === 0 && elServ && elProd) {
+  if (!origemTaxa && !temTaxaEditada && !temServicosNaTabela && taxaGeral === 0 && elServ && elProd) {
     const vS = typeof parseNum === 'function' ? parseNum(elServ.value) : 0;
     const vP = typeof parseNum === 'function' ? parseNum(elProd.value) : 0;
     if (vS > 0 && vP > 0) {
@@ -17862,6 +17902,7 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
   }
 
   let somaGeralServico = 0;
+  let somaGeralAcrescimoTaxa = 0;
   let somaTotalProdutos = 0;
 
   // 1. Atualiza badges do topo (primeiro ambiente: Quintal / Topo)
@@ -17875,25 +17916,28 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
     const prod0 = a0.produtosVal || 0;
     somaTotalProdutos += prod0;
 
-    let taxa0 = taxaGeral;
+    let taxa0 = 0;
     const inpVal0 = inpTopTaxaEl ? inpTopTaxaEl.value.trim() : '';
-    if (inpVal0 !== '' && parseNum(inpVal0) > 0) {
-      taxa0 = parseNum(inpVal0);
+    const editada0 = Boolean(inpTopTaxaEl && inpTopTaxaEl.dataset.taxaEditada === '1');
+    if (inpVal0 !== '') {
+      taxa0 = Math.max(0, parseNum(inpVal0));
+    } else if (editada0 || origemTaxa) {
+      taxa0 = 0;
     } else if (taxaGeral > 0) {
       taxa0 = taxaGeral;
-      if (inpTopTaxaEl) inpTopTaxaEl.value = Math.round(taxaGeral);
+      if (inpTopTaxaEl) inpTopTaxaEl.value = Number(taxaGeral.toFixed(2));
     }
 
-    let serv0 = a0.servicosVal || 0;
-    if (taxa0 > 0 && prod0 > 0) {
-      serv0 = (a0.servicosVal || 0) + (prod0 * (taxa0 / 100));
-    } else if (!origemTaxa && ambientes.length === 1 && serv0 === 0 && prod0 > 0 && elServ) {
+    const acresc0 = (taxa0 > 0 && prod0 > 0) ? (prod0 * (taxa0 / 100)) : 0;
+    let serv0 = (a0.servicosVal || 0) + acresc0;
+    if (!origemTaxa && !editada0 && ambientes.length === 1 && serv0 === 0 && prod0 > 0 && elServ && taxa0 === 0) {
       const taxaGeralZero = parseNum(elTaxa ? elTaxa.value : 0) === 0;
       const vS = typeof parseNum === 'function' ? parseNum(elServ.value) : 0;
       if (vS > 0 && !taxaGeralZero) serv0 = vS;
     }
     const tot0 = prod0 + serv0;
     somaGeralServico += serv0;
+    somaGeralAcrescimoTaxa += acresc0;
 
     if (valTopProdEl) valTopProdEl.textContent = formatBRL(prod0);
     if (valTopServEl) valTopServEl.textContent = formatBRL(serv0);
@@ -17906,23 +17950,25 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
     const prod = a.produtosVal || 0;
     somaTotalProdutos += prod;
 
-    let taxaSec = taxaGeral;
     if (a.trSec) {
       const inpSecTaxa = a.trSec.querySelector('.inp-secao-taxa') || a.trSec.querySelector('.inp-ambiente-taxa');
       const inpValSec = inpSecTaxa ? inpSecTaxa.value.trim() : '';
-      if (inpValSec !== '' && parseNum(inpValSec) > 0) {
-        taxaSec = parseNum(inpValSec);
+      const editadaSec = Boolean(inpSecTaxa && inpSecTaxa.dataset.taxaEditada === '1');
+      let taxaSec = 0;
+      if (inpValSec !== '') {
+        taxaSec = Math.max(0, parseNum(inpValSec));
+      } else if (editadaSec || origemTaxa) {
+        taxaSec = 0;
       } else if (taxaGeral > 0) {
         taxaSec = taxaGeral;
-        if (inpSecTaxa) inpSecTaxa.value = Math.round(taxaGeral);
+        if (inpSecTaxa) inpSecTaxa.value = Number(taxaGeral.toFixed(2));
       }
 
-      let serv = a.servicosVal || 0;
-      if (taxaSec > 0 && prod > 0) {
-        serv = prod * (taxaSec / 100);
-      }
+      const acrescSec = (taxaSec > 0 && prod > 0) ? (prod * (taxaSec / 100)) : 0;
+      const serv = (a.servicosVal || 0) + acrescSec;
       const tot = prod + serv;
       somaGeralServico += serv;
+      somaGeralAcrescimoTaxa += acrescSec;
 
       const valProdEl = a.trSec.querySelector('.val-secao-produtos');
       const valServEl = a.trSec.querySelector('.val-secao-servico');
@@ -17939,22 +17985,54 @@ function atualizarSubtotaisAmbientes(origemTaxa = false) {
   if (elServ) {
     elServ.value = Number(somaGeralServico || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  const taxaEfetivaGeral = (somaTotalProdutos > 0 && somaGeralAcrescimoTaxa > 0)
+    ? (somaGeralAcrescimoTaxa / somaTotalProdutos) * 100
+    : 0;
+  if (elTaxa) elTaxa.value = taxaEfetivaGeral > 0 ? formatarCampoTaxa({ value: taxaEfetivaGeral }) : '0,00';
+
+  const modalProd = document.getElementById('modal-o-val-produtos');
+  const modalServ = document.getElementById('modal-o-val-servico');
+  const modalTaxa = document.getElementById('modal-o-taxa-acrescimo');
+  const modalAcrescimoCalc = document.getElementById('modal-o-taxa-acrescimo-calc');
+  if (modalProd && document.activeElement !== modalProd && elProd) modalProd.value = elProd.value;
+  if (modalServ && document.activeElement !== modalServ && elServ) modalServ.value = elServ.value;
+  if (modalTaxa && document.activeElement !== modalTaxa && elTaxa) modalTaxa.value = elTaxa.value;
 
   const elFrete = document.getElementById('o-val-frete');
   const elDesc = document.getElementById('o-val-desconto');
+  const elTaxaDesc = document.getElementById('o-taxa-desconto');
   const valFrete = typeof parseNum === 'function' ? parseNum(elFrete ? elFrete.value : 0) : 0;
-  const valDesc = typeof parseNum === 'function' ? parseNum(elDesc ? elDesc.value : 0) : 0;
+  const subtotalBruto = somaTotalProdutos + somaGeralServico + valFrete;
+  let valDesc = typeof parseNum === 'function' ? parseNum(elDesc ? elDesc.value : 0) : 0;
+  if (typeof tipoDescontoAtual !== 'undefined' && tipoDescontoAtual === 'porc') {
+    const taxaDesc = typeof parseNum === 'function' ? parseNum(elTaxaDesc ? elTaxaDesc.value : 0) : 0;
+    valDesc = (subtotalBruto > 0 && taxaDesc > 0) ? subtotalBruto * (taxaDesc / 100) : 0;
+    if (elDesc) elDesc.value = formatarValorPtBr(valDesc);
+  }
+  const elDescCalc = document.getElementById('o-desc-equiv-calc');
+  if (elDescCalc) {
+    if (typeof tipoDescontoAtual !== 'undefined' && tipoDescontoAtual === 'porc') {
+      elDescCalc.innerHTML = valDesc > 0
+        ? `= <strong>- R$ ${formatarValorPtBr(valDesc)}</strong>`
+        : `= - R$ 0,00`;
+    } else if (subtotalBruto > 0 && valDesc > 0) {
+      const pctD = (valDesc / subtotalBruto) * 100;
+      elDescCalc.innerHTML = `= <strong>${pctD.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%</strong> s/ total`;
+    } else {
+      elDescCalc.innerHTML = `= 0% s/ total`;
+    }
+  }
 
-  const totalGeralCalculado = Math.max(0, somaTotalProdutos + somaGeralServico + valFrete - valDesc);
+  const totalGeralCalculado = Math.max(0, subtotalBruto - valDesc);
   if (elTot) {
     elTot.textContent = 'R$ ' + Number(totalGeralCalculado).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   // Atualiza cálculo textual do acréscimo se existir
   const elAcrescimoCalc = document.getElementById('o-taxa-acrescimo-calc');
-  if (elAcrescimoCalc) {
-    elAcrescimoCalc.innerHTML = '= R$ <strong>' + Number(somaGeralServico || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong> em serviço';
-  }
+  const acrescHtml = '= R$ <strong>' + Number(somaGeralServico || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong> em serviço';
+  if (elAcrescimoCalc) elAcrescimoCalc.innerHTML = acrescHtml;
+  if (modalAcrescimoCalc) modalAcrescimoCalc.innerHTML = acrescHtml;
 
   // Atualiza rateio visual inline
   if (typeof atualizarRateioInlineOrcamento === 'function') {
@@ -18082,9 +18160,21 @@ function sincronizarModalParaFinanceiro(campo, valor) {
     if (el) { el.value = valor; if (typeof aoModificarValoresResumoFinanceiro === 'function') aoModificarValoresResumoFinanceiro('produtos'); }
   } else if (campo === 'servico') {
     const el = document.getElementById('o-val-servico');
+    const valServNum = typeof parseNum === 'function' ? parseNum(valor) : 0;
+    const valProdNum = typeof parseNum === 'function' ? parseNum((document.getElementById('o-val-produtos') || {}).value || 0) : 0;
+    const novaTaxa = (valServNum > 0 && valProdNum > 0) ? Math.round(((valServNum / valProdNum) * 100) * 100) / 100 : 0;
+    document.querySelectorAll('.inp-ambiente-taxa').forEach(inp => {
+      inp.value = novaTaxa > 0 ? novaTaxa : '0';
+      inp.dataset.taxaEditada = '1';
+    });
     if (el) { el.value = valor; if (typeof aoModificarValoresResumoFinanceiro === 'function') aoModificarValoresResumoFinanceiro('servico'); }
   } else if (campo === 'taxa') {
     const el = document.getElementById('o-taxa-acrescimo');
+    const novaTaxa = typeof parseNum === 'function' ? Math.max(0, parseNum(valor)) : 0;
+    document.querySelectorAll('.inp-ambiente-taxa').forEach(inp => {
+      inp.value = novaTaxa > 0 ? novaTaxa : '0';
+      inp.dataset.taxaEditada = '1';
+    });
     if (el) { el.value = valor; if (typeof aoModificarValoresResumoFinanceiro === 'function') aoModificarValoresResumoFinanceiro('taxa'); }
   }
 }
