@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.114').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.115').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -5744,7 +5744,10 @@
 
     <div style="background:rgba(16,18,27,0.95);border:1.5px solid rgba(201,168,76,0.28);border-radius:16px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
       <!-- Filtro rápido de fabricantes -->
-      <div id="cp-fabricantes-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+      <div id="cp-fabricantes-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
+
+      <!-- Filtro padronizado de grupos/categorias do mostruário -->
+      <div id="cp-categorias-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
 
       <!-- Barra de busca -->
       <div style="margin-bottom:14px;position:relative;">
@@ -53426,8 +53429,132 @@ const CP_ITEM_LS_KEY = 'sdv_cp_itens_ls';
 let _cpFabricantesCache = [];
 let _cpItensCache = [];
 let _cpFabSelecionado = 'todos';
+let _cpCategoriaSelecionada = 'todas';
 let _cpBuscaTexto = '';
 let _cpQuickTarget = null; // { tipo: 'fab' | 'item', id: string }
+
+const BERNECK_CATALOGO_PADRAO = {
+  fabricante: {
+    id: 'fab_berneck_oficial',
+    nome: 'Berneck',
+    foto: 'assets/berneck/berneck_capa.jpg'
+  },
+  itens: [
+    // Combine Fácil
+    { id: 'bnk_cf_cinza_cobalto', nome: 'Cinza Cobalto (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Tom Cinza Médio', foto: 'assets/berneck/cf_cinza_cobalto.jpg', ordem: 1 },
+    { id: 'bnk_cf_basalto', nome: 'Basalto (Rust)', categoria: 'Combine Fácil', obs: 'MDF BP • Pedra Escura', foto: 'assets/berneck/cf_basalto.jpg', ordem: 2 },
+    { id: 'bnk_cf_chumbo', nome: 'Chumbo (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Unicolor Grafite', foto: 'assets/berneck/cf_chumbo.jpg', ordem: 3 },
+    { id: 'bnk_cf_preto', nome: 'Preto (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Unicolor Preto', foto: 'assets/berneck/cf_preto.jpg', ordem: 4 },
+    { id: 'bnk_cf_nero', nome: 'Nero (Rust)', categoria: 'Combine Fácil', obs: 'MDF BP • Preto Texturizado', foto: 'assets/berneck/cf_nero.jpg', ordem: 5 },
+    { id: 'bnk_cf_gelo', nome: 'Gelo (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Neutro Claro', foto: 'assets/berneck/cf_gelo.jpg', ordem: 6 },
+    { id: 'bnk_cf_linen_grigio', nome: 'Linen Grigio (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Trama Tecido', foto: 'assets/berneck/cf_linen_grigio.jpg', ordem: 7 },
+    { id: 'bnk_cf_verti', nome: 'Verti (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Verde Acinzentado', foto: 'assets/berneck/cf_verti.jpg', ordem: 8 },
+    { id: 'bnk_cf_argento', nome: 'Argento (Rust)', categoria: 'Combine Fácil', obs: 'MDF BP • Cinza Metálico', foto: 'assets/berneck/cf_argento.jpg', ordem: 9 },
+    { id: 'bnk_cf_cinza_cristal', nome: 'Cinza Cristal (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Cinza Claro', foto: 'assets/berneck/cf_cinza_cristal.jpg', ordem: 10 },
+    { id: 'bnk_cf_alumi_dust', nome: 'Alumi Dust (Alumi)', categoria: 'Combine Fácil', obs: 'MDF BP • Metalizado Claro', foto: 'assets/berneck/cf_alumi_dust.jpg', ordem: 11 },
+    { id: 'bnk_cf_alumi_plomo', nome: 'Alumi Plomo (Alumi)', categoria: 'Combine Fácil', obs: 'MDF BP • Metalizado Médio', foto: 'assets/berneck/cf_alumi_plomo.jpg', ordem: 12 },
+    { id: 'bnk_cf_sky', nome: 'Sky (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Azul Claro', foto: 'assets/berneck/cf_sky.jpg', ordem: 13 },
+    { id: 'bnk_cf_azul_galeno', nome: 'Azul Galeno (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Azul Profundo', foto: 'assets/berneck/cf_azul_galeno.jpg', ordem: 14 },
+    { id: 'bnk_cf_azul', nome: 'Azul Petróleo (Vel/Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Unicolor Azul', foto: 'assets/berneck/cf_azul.jpg', ordem: 15 },
+    { id: 'bnk_cf_opera', nome: 'Ópera (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Cinza Azulado', foto: 'assets/berneck/cf_opera.jpg', ordem: 16 },
+    { id: 'bnk_cf_lana', nome: 'Lana (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Tecido Claro', foto: 'assets/berneck/cf_lana.jpg', ordem: 17 },
+    { id: 'bnk_cf_terrazza', nome: 'Terrazza (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Granilite Claro', foto: 'assets/berneck/cf_terrazza.jpg', ordem: 18 },
+    { id: 'bnk_cf_volakas', nome: 'Volakas (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Mármore Branco', foto: 'assets/berneck/cf_volakas.jpg', ordem: 19 },
+    { id: 'bnk_cf_branco_micro', nome: 'Branco (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Acabamento Micro', foto: 'assets/berneck/cf_branco_micro.jpg', ordem: 20 },
+    { id: 'bnk_cf_branco_tx', nome: 'Branco (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Acabamento Tx', foto: 'assets/berneck/cf_branco_tx.jpg', ordem: 21 },
+    { id: 'bnk_cf_branco_vel', nome: 'Branco (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Acabamento Vel', foto: 'assets/berneck/cf_branco_vel.jpg', ordem: 22 },
+    { id: 'bnk_cf_super_white', nome: 'Super White (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Branco Puro', foto: 'assets/berneck/cf_super_white.jpg', ordem: 23 },
+    { id: 'bnk_cf_latte', nome: 'Latte (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Neutro Quente', foto: 'assets/berneck/cf_latte.jpg', ordem: 24 },
+    { id: 'bnk_cf_bege', nome: 'Bege (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Unicolor Bege', foto: 'assets/berneck/cf_bege.jpg', ordem: 25 },
+    { id: 'bnk_cf_millennial', nome: 'Millennial (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Fendi Neutro', foto: 'assets/berneck/cf_millennial.jpg', ordem: 26 },
+    { id: 'bnk_cf_nude', nome: 'Nude (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Nude Rosado', foto: 'assets/berneck/cf_nude.jpg', ordem: 27 },
+    { id: 'bnk_cf_falesia', nome: 'Falésia (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Terracota Suave', foto: 'assets/berneck/cf_falesia.jpg', ordem: 28 },
+    { id: 'bnk_cf_tabasco', nome: 'Tabasco (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Terracota / Caramelo', foto: 'assets/berneck/cf_tabasco.jpg', ordem: 29 },
+    { id: 'bnk_cf_desert', nome: 'Desert (Vel)', categoria: 'Combine Fácil', obs: 'MDF BP • Areia / Creme', foto: 'assets/berneck/cf_desert.jpg', ordem: 30 },
+    { id: 'bnk_cf_taupe', nome: 'Taupe (Micro)', categoria: 'Combine Fácil', obs: 'MDF BP • Cinza Acinzentado', foto: 'assets/berneck/cf_taupe.jpg', ordem: 31 },
+    { id: 'bnk_cf_ruggine', nome: 'Ruggine (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Marrom Ferrugem', foto: 'assets/berneck/cf_ruggine.jpg', ordem: 32 },
+    { id: 'bnk_cf_metallic_suede', nome: 'Metallic Suede (Tx)', categoria: 'Combine Fácil', obs: 'MDF BP • Bronze Metalizado', foto: 'assets/berneck/cf_metallic_suede.jpg', ordem: 33 },
+    // Amadeirados Claros
+    { id: 'bnk_cl_provence', nome: 'Provence (Tatto)', categoria: 'Claros', obs: 'Amadeirado Claro • Branco Linheiro', foto: 'assets/berneck/cl_provence.jpg', ordem: 34 },
+    { id: 'bnk_cl_chiaro', nome: 'Chiaro (Vel)', categoria: 'Claros', obs: 'Amadeirado Claro • Tom Linho', foto: 'assets/berneck/cl_chiaro.jpg', ordem: 35 },
+    { id: 'bnk_cl_pecan', nome: 'Pecan (Vel)', categoria: 'Claros', obs: 'Amadeirado Claro • Acinzentado', foto: 'assets/berneck/cl_pecan.jpg', ordem: 36 },
+    { id: 'bnk_cl_carvalho_japandi', nome: 'Carvalho Japandi (Micro)', categoria: 'Claros', obs: 'Amadeirado Claro • Natural', foto: 'assets/berneck/cl_carvalho_japandi.jpg', ordem: 37 },
+    { id: 'bnk_cl_faia', nome: 'Faia (Grann)', categoria: 'Claros', obs: 'Amadeirado Claro • Clássico', foto: 'assets/berneck/cl_faia.jpg', ordem: 38 },
+    { id: 'bnk_cl_barrique', nome: 'Barrique (Tatto)', categoria: 'Claros', obs: 'Amadeirado Claro • Pátina', foto: 'assets/berneck/cl_barrique.jpg', ordem: 39 },
+    { id: 'bnk_cl_galiano', nome: 'Galiano (Grann)', categoria: 'Claros', obs: 'Amadeirado Claro • Suave', foto: 'assets/berneck/cl_galiano.jpg', ordem: 40 },
+    { id: 'bnk_cl_amantea', nome: 'Amantea (Tatto)', categoria: 'Claros', obs: 'Amadeirado Claro • Acolhedor', foto: 'assets/berneck/cl_amantea.jpg', ordem: 41 },
+    { id: 'bnk_cl_cerejeira_clara', nome: 'Cerejeira Clara (Grann)', categoria: 'Claros', obs: 'Amadeirado Claro • Coleção Legado', foto: 'assets/berneck/cl_cerejeira_clara.jpg', ordem: 42 },
+    // Amadeirados Médios
+    { id: 'bnk_md_roble_catedral', nome: 'Roble Catedral (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Carvalho Mel', foto: 'assets/berneck/md_roble_catedral.jpg', ordem: 43 },
+    { id: 'bnk_md_cinamomo', nome: 'Cinamomo (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Curinga', foto: 'assets/berneck/md_cinamomo.jpg', ordem: 44 },
+    { id: 'bnk_md_frassino_almendra', nome: 'Frassino Almendra (Poro)', categoria: 'Médios', obs: 'Amadeirado Médio • Poro Profundo', foto: 'assets/berneck/md_frassino_almendra.jpg', ordem: 45 },
+    { id: 'bnk_md_parquet', nome: 'Parquet (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Tonalidade Quente', foto: 'assets/berneck/md_parquet.jpg', ordem: 46 },
+    { id: 'bnk_md_gengibre', nome: 'Gengibre (Tatto)', categoria: 'Médios', obs: 'Amadeirado Médio • Marcante', foto: 'assets/berneck/md_gengibre.jpg', ordem: 47 },
+    { id: 'bnk_md_griseo', nome: 'Griseo (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Acinzentado', foto: 'assets/berneck/md_griseo.jpg', ordem: 48 },
+    { id: 'bnk_md_peroba', nome: 'Peroba (Tatto)', categoria: 'Médios', obs: 'Amadeirado Médio • Rústico', foto: 'assets/berneck/md_peroba.jpg', ordem: 49 },
+    { id: 'bnk_md_louro_freijo', nome: 'Louro Freijó (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Clássico Freijó', foto: 'assets/berneck/md_louro_freijo.jpg', ordem: 50 },
+    { id: 'bnk_md_freijo_nativo', nome: 'Freijó Nativo (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Coleção Legado', foto: 'assets/berneck/md_freijo_nativo.jpg', ordem: 51 },
+    { id: 'bnk_md_cerejeira_natural', nome: 'Cerejeira Natural (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Avermelhado', foto: 'assets/berneck/md_cerejeira_natural.jpg', ordem: 52 },
+    { id: 'bnk_md_jequitiba_brasil', nome: 'Jequitibá Brasil (Grann)', categoria: 'Médios', obs: 'Amadeirado Médio • Coleção Legado', foto: 'assets/berneck/md_jequitiba_brasil.jpg', ordem: 53 },
+    // Amadeirados Escuros
+    { id: 'bnk_es_solanum', nome: 'Solanum (Grann)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Sobriedade', foto: 'assets/berneck/es_solanum.jpg', ordem: 54 },
+    { id: 'bnk_es_nogal_sevilha', nome: 'Nogal Sevilha (Poro)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Nogueira', foto: 'assets/berneck/es_nogal_sevilha.jpg', ordem: 55 },
+    { id: 'bnk_es_nogal_artezzano', nome: 'Nogal Artezzano (Grann)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Elegante', foto: 'assets/berneck/es_nogal_artezzano.jpg', ordem: 56 },
+    { id: 'bnk_es_cacau', nome: 'Cacau (Grann)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Tom Cacau', foto: 'assets/berneck/es_cacau.jpg', ordem: 57 },
+    { id: 'bnk_es_castaine', nome: 'Castaine (Tatto)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Castanho', foto: 'assets/berneck/es_castaine.jpg', ordem: 58 },
+    { id: 'bnk_es_mogno_imperial', nome: 'Mogno Imperial (Grann)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Coleção Legado', foto: 'assets/berneck/es_mogno_imperial.jpg', ordem: 59 },
+    { id: 'bnk_es_italian_noce', nome: 'Italian Noce (Poro)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Nogueira Escura', foto: 'assets/berneck/es_italian_noce.jpg', ordem: 60 },
+    { id: 'bnk_es_louro_preto', nome: 'Louro Preto (Grann)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Contraste', foto: 'assets/berneck/es_louro_preto.jpg', ordem: 61 },
+    { id: 'bnk_es_wengue_valencia', nome: 'Wengue Valência (Poro)', categoria: 'Escuros', obs: 'Amadeirado Escuro • Ébano Profundo', foto: 'assets/berneck/es_wengue_valencia.jpg', ordem: 62 }
+  ]
+};
+
+async function _cpGarantirBerneckCatalogoPadrao() {
+  try {
+    const jaSeedou = localStorage.getItem('sdv_cp_berneck_seed_v1') === '1';
+    const fabsAtuais = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
+    const itensAtuais = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
+    const temBerneck = fabsAtuais.some(f => f.id === BERNECK_CATALOGO_PADRAO.fabricante.id || String(f.nome || '').trim().toLowerCase() === 'berneck');
+    if (jaSeedou && temBerneck) return;
+
+    const fabExistente = fabsAtuais.find(f => f.id === BERNECK_CATALOGO_PADRAO.fabricante.id || String(f.nome || '').trim().toLowerCase() === 'berneck');
+    const fabId = fabExistente ? fabExistente.id : BERNECK_CATALOGO_PADRAO.fabricante.id;
+    if (!fabExistente) {
+      await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, {
+        id: fabId,
+        nome: BERNECK_CATALOGO_PADRAO.fabricante.nome,
+        foto: BERNECK_CATALOGO_PADRAO.fabricante.foto,
+        criadoEm: Date.now(),
+        atualizadoEm: Date.now()
+      });
+    } else if (!fabExistente.foto) {
+      fabExistente.foto = BERNECK_CATALOGO_PADRAO.fabricante.foto;
+      await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fabExistente);
+    }
+
+    const existingIds = new Set(itensAtuais.map(it => it.id));
+    for (const pad of BERNECK_CATALOGO_PADRAO.itens) {
+      if (!existingIds.has(pad.id)) {
+        await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, {
+          id: pad.id,
+          fabricanteId: fabId,
+          nome: pad.nome,
+          precoVista: 0,
+          precoPrazo: 0,
+          categoria: pad.categoria,
+          obs: pad.obs,
+          foto: pad.foto,
+          ordem: pad.ordem,
+          criadoEm: Date.now() - (100 - pad.ordem),
+          atualizadoEm: Date.now() - (100 - pad.ordem)
+        });
+      }
+    }
+    try { localStorage.setItem('sdv_cp_berneck_seed_v1', '1'); } catch (_) {}
+  } catch (e) {
+    console.warn('Erro ao inicializar catálogo Berneck:', e);
+  }
+}
 
 function _cpEscHtml(s) {
   return String(s || '')
@@ -53537,15 +53664,67 @@ function _cpComprimirFoto(file, maxDim = 900) {
 }
 
 async function renderCatalogoPrecoView() {
+  await _cpGarantirBerneckCatalogoPadrao();
   _cpFabricantesCache = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
   _cpItensCache = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
   _cpFabricantesCache.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
-  _cpItensCache.sort((a, b) => (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0));
+  _cpItensCache.sort((a, b) => {
+    const oa = typeof a.ordem === 'number' ? a.ordem : 9999;
+    const ob = typeof b.ordem === 'number' ? b.ordem : 9999;
+    if (oa !== ob) return oa - ob;
+    return (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0);
+  });
 
   if (_cpFabSelecionado !== 'todos' && !_cpFabricantesCache.some(f => f.id === _cpFabSelecionado)) {
     _cpFabSelecionado = 'todos';
   }
   _cpRenderTabsFabricantes();
+  _cpRenderTabsCategorias();
+  _cpRenderMostruario();
+}
+
+function _cpRenderTabsCategorias() {
+  const wrap = document.getElementById('cp-categorias-tabs');
+  if (!wrap) return;
+  const itensBase = _cpFabSelecionado === 'todos'
+    ? _cpItensCache
+    : _cpItensCache.filter(it => it.fabricanteId === _cpFabSelecionado);
+  const cats = [];
+  const ordemPadrao = ['Combine Fácil', 'Claros', 'Médios', 'Escuros'];
+  itensBase.forEach(it => {
+    const c = String(it.categoria || '').trim();
+    if (c && !cats.includes(c)) cats.push(c);
+  });
+  cats.sort((a, b) => {
+    const ia = ordemPadrao.indexOf(a);
+    const ib = ordemPadrao.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b, 'pt-BR');
+  });
+
+  if (_cpCategoriaSelecionada !== 'todas' && !cats.includes(_cpCategoriaSelecionada)) {
+    _cpCategoriaSelecionada = 'todas';
+  }
+
+  if (cats.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  let html = `<button type="button" onclick="cpSelecionarCategoria('todas')" style="padding:5px 11px;border-radius:8px;border:1px solid ${_cpCategoriaSelecionada === 'todas' ? '#38bdf8' : 'rgba(255,255,255,0.12)'};background:${_cpCategoriaSelecionada === 'todas' ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.03)'};color:${_cpCategoriaSelecionada === 'todas' ? '#7dd3fc' : '#94a3b8'};font-size:11.5px;font-weight:800;cursor:pointer;">Todas as Categorias (${itensBase.length})</button>`;
+  cats.forEach(c => {
+    const ativo = _cpCategoriaSelecionada === c;
+    const qtd = itensBase.filter(it => String(it.categoria || '').trim() === c).length;
+    html += `<button type="button" onclick="cpSelecionarCategoria('${_cpEscHtml(c)}')" style="padding:5px 11px;border-radius:8px;border:1px solid ${ativo ? '#38bdf8' : 'rgba(255,255,255,0.12)'};background:${ativo ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.03)'};color:${ativo ? '#7dd3fc' : '#cbd5e1'};font-size:11.5px;font-weight:800;cursor:pointer;">${_cpEscHtml(c)} (${qtd})</button>`;
+  });
+  wrap.innerHTML = html;
+}
+
+function cpSelecionarCategoria(cat) {
+  _cpCategoriaSelecionada = cat || 'todas';
+  _cpRenderTabsCategorias();
   _cpRenderMostruario();
 }
 
@@ -53580,7 +53759,9 @@ function _cpRenderTabsFabricantes() {
 
 function cpSelecionarFabricante(fabId) {
   _cpFabSelecionado = fabId || 'todos';
+  _cpCategoriaSelecionada = 'todas';
   _cpRenderTabsFabricantes();
+  _cpRenderTabsCategorias();
   _cpRenderMostruario();
 }
 
@@ -53616,12 +53797,16 @@ function _cpRenderMostruario() {
   }
 
   let fabsVisiveis = _cpFabricantesCache.filter(f => _cpFabSelecionado === 'todos' || f.id === _cpFabSelecionado);
-  if (termo) {
+  const filtraItemBase = (it) => {
+    if (_cpCategoriaSelecionada !== 'todas' && String(it.categoria || '').trim() !== _cpCategoriaSelecionada) return false;
+    if (!termo) return true;
+    return ((it.nome || '') + ' ' + (it.categoria || '') + ' ' + (it.obs || '')).toLowerCase().includes(termo);
+  };
+  if (termo || _cpCategoriaSelecionada !== 'todas') {
     fabsVisiveis = fabsVisiveis.filter(f => {
-      const fabMatch = String(f.nome || '').toLowerCase().includes(termo);
+      const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String(f.nome || '').toLowerCase().includes(termo);
       const itensFab = _cpItensCache.filter(it => it.fabricanteId === f.id);
-      const itemMatch = itensFab.some(it => ((it.nome || '') + ' ' + (it.categoria || '') + ' ' + (it.obs || '')).toLowerCase().includes(termo));
-      return fabMatch || itemMatch;
+      return fabMatch || itensFab.some(filtraItemBase);
     });
   }
 
@@ -53636,10 +53821,10 @@ function _cpRenderMostruario() {
   }
 
   wrap.innerHTML = fabsVisiveis.map(fab => {
-    const fabMatch = termo && String(fab.nome || '').toLowerCase().includes(termo);
+    const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String(fab.nome || '').toLowerCase().includes(termo);
     let itensFab = _cpItensCache.filter(it => it.fabricanteId === fab.id);
-    if (termo && !fabMatch) {
-      itensFab = itensFab.filter(it => ((it.nome || '') + ' ' + (it.categoria || '') + ' ' + (it.obs || '')).toLowerCase().includes(termo));
+    if (!fabMatch) {
+      itensFab = itensFab.filter(filtraItemBase);
     }
 
     const fotoFabHtml = fab.foto
@@ -53651,12 +53836,13 @@ function _cpRenderMostruario() {
            Nenhum item neste mostruário ainda.
            <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="margin-left:6px;padding:5px 10px;border-radius:8px;border:none;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Adicionar Item</button>
          </div>`
-      : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + itensFab.map(item => {
+      : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;">` + itensFab.map(item => {
           const fotoItemHtml = item.foto
-            ? `<div style="position:relative;width:100%;height:155px;background:#070a10;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
+            ? `<div style="position:relative;width:100%;height:132px;background:#070a10;border-radius:10px;overflow:hidden;border:1.5px solid rgba(255,255,255,0.14);">
                  <img src="${item.foto}" alt="${_cpEscHtml(item.nome)}" onclick="cpAmpliarFoto('item', '${item.id}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+                 ${item.categoria ? `<span style="position:absolute;top:6px;left:6px;background:rgba(8,10,18,0.84);border:1px solid rgba(201,168,76,0.55);color:var(--gold-light);font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:999px;backdrop-filter:blur(4px);">${_cpEscHtml(item.categoria)}</span>` : ''}
                </div>`
-            : `<div style="width:100%;height:110px;background:#090d16;border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+            : `<div style="width:100%;height:132px;background:#090d16;border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
                  <span style="font-size:12px;color:#94a3b8;font-weight:700;">📷 Sem foto do mostruário</span>
                  <div style="display:flex;gap:6px;">
                    <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">📸 Câmera</button>
@@ -53664,32 +53850,34 @@ function _cpRenderMostruario() {
                  </div>
                </div>`;
 
+          const valVistaStr = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoVista || 0) : Number(item.precoVista || 0).toFixed(2).replace('.', ',');
+          const valPrazoStr = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoPrazo || 0) : Number(item.precoPrazo || 0).toFixed(2).replace('.', ',');
+
           return `
-            <div style="background:#0d111a;border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <div style="background:#0d111a;border:1.5px solid rgba(255,255,255,0.12);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
               ${fotoItemHtml}
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-                  <div style="font-size:14px;font-weight:900;color:#fff;word-break:break-word;">${_cpEscHtml(item.nome)}</div>
-                  ${item.categoria ? `<span style="background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);color:#c4b5fd;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;">${_cpEscHtml(item.categoria)}</span>` : ''}
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:900;color:#fff;word-break:break-word;line-height:1.25;">${_cpEscHtml(item.nome)}</div>
+                  ${item.obs ? `<div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">${_cpEscHtml(item.obs)}</div>` : ''}
                 </div>
-                ${item.obs ? `<div style="font-size:11px;color:#94a3b8;margin-top:3px;">${_cpEscHtml(item.obs)}</div>` : ''}
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;">
-                  <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);border-radius:9px;padding:7px 8px;">
-                    <div style="font-size:10px;font-weight:800;color:#34d399;">💵 À VISTA</div>
-                    <div style="font-size:14px;font-weight:900;color:#6ee7b7;margin-top:2px;">${_cpFmtMoeda(item.precoVista)}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                  <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:9px;padding:6px 7px;">
+                    <label style="display:block;font-size:9.5px;font-weight:800;color:#34d399;margin-bottom:2px;">💵 À VISTA (R$)</label>
+                    <input type="text" inputmode="decimal" value="${valVistaStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${item.id}', 'vista', this.value, this)" onchange="cpSalvarPrecoDireto('${item.id}', 'vista', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:4px 6px;color:#6ee7b7;font-size:13px;font-weight:900;text-align:right;outline:none;" />
                   </div>
-                  <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:9px;padding:7px 8px;">
-                    <div style="font-size:10px;font-weight:800;color:#fbbf24;">💳 A PRAZO</div>
-                    <div style="font-size:14px;font-weight:900;color:#fde68a;margin-top:2px;">${_cpFmtMoeda(item.precoPrazo)}</div>
+                  <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-radius:9px;padding:6px 7px;">
+                    <label style="display:block;font-size:9.5px;font-weight:800;color:#fbbf24;margin-bottom:2px;">💳 A PRAZO (R$)</label>
+                    <input type="text" inputmode="decimal" value="${valPrazoStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${item.id}', 'prazo', this.value, this)" onchange="cpSalvarPrecoDireto('${item.id}', 'prazo', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 6px;color:#fde68a;font-size:13px;font-weight:900;text-align:right;outline:none;" />
                   </div>
                 </div>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Tirar foto">📸</button>
-                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;" title="Escolher foto">🖼️</button>
-                <button type="button" onclick="cpAbrirModalItem('${item.id}')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11.5px;font-weight:800;cursor:pointer;">✏️ Editar</button>
-                <button type="button" onclick="cpCompartilharItemWhatsApp('${item.id}')" style="padding:7px 9px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;" title="Enviar no WhatsApp">📲</button>
-                <button type="button" onclick="cpExcluirItem('${item.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;" title="Excluir item">🗑️</button>
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Tirar foto">📸</button>
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;" title="Escolher foto">🖼️</button>
+                <button type="button" onclick="cpAbrirModalItem('${item.id}')" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11px;font-weight:800;cursor:pointer;">✏️ Editar</button>
+                <button type="button" onclick="cpCompartilharItemWhatsApp('${item.id}')" style="padding:6px 8px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar no WhatsApp">📲</button>
+                <button type="button" onclick="cpExcluirItem('${item.id}')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;" title="Excluir item">🗑️</button>
               </div>
             </div>`;
         }).join('') + `</div>`;
@@ -54016,7 +54204,24 @@ async function cpCompartilharItemWhatsApp(id) {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 }
 
+async function cpSalvarPrecoDireto(itemId, tipo, valorStr, elInput) {
+  const item = _cpItensCache.find(it => it.id === itemId);
+  if (!item) return;
+  const num = typeof parseNum === 'function' ? Math.max(0, parseNum(valorStr)) : Math.max(0, parseFloat(String(valorStr).replace(',', '.')) || 0);
+  const mudou = (tipo === 'vista' ? Number(item.precoVista || 0) : Number(item.precoPrazo || 0)) !== num;
+  if (tipo === 'vista') item.precoVista = num;
+  else item.precoPrazo = num;
+  item.atualizadoEm = Date.now();
+  await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, item);
+  if (mudou && elInput) {
+    elInput.style.borderColor = '#22c55e';
+    setTimeout(() => { if (elInput) elInput.style.borderColor = tipo === 'vista' ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)'; }, 900);
+  }
+}
+
 window.renderCatalogoPrecoView = renderCatalogoPrecoView;
+window.cpSelecionarCategoria = cpSelecionarCategoria;
+window.cpSalvarPrecoDireto = cpSalvarPrecoDireto;
 window.cpSelecionarFabricante = cpSelecionarFabricante;
 window.cpFiltrarMostruario = cpFiltrarMostruario;
 window.cpLimparBusca = cpLimparBusca;
