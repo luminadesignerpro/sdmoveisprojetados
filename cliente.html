@@ -509,11 +509,45 @@
 
     .timeline-content {
       background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
       border-radius: 14px;
       padding: 12px 16px;
       flex: 1;
-      transition: all 0.3s;
+      transition: all 0.25s ease;
+    }
+
+    .timeline-item[role="button"] {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .timeline-item[role="button"]:hover .timeline-content,
+    .timeline-item[role="button"]:active .timeline-content {
+      border-color: rgba(201,168,76,0.65);
+      background: rgba(201,168,76,0.12);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+
+    .timeline-step-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      align-items: center;
+    }
+
+    .timeline-step-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text2);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .timeline-item.active .timeline-content {
@@ -2574,65 +2608,83 @@
           </div>
         </div>
 
-        <!-- Linha do Tempo / Stepper -->
+        <!-- Linha do Tempo / Stepper (Botões Interativos) -->
         <div class="portal-card">
           <div class="card-title">
             <span>📍 Etapas do Seu Projeto</span>
-            <span class="badge-gold">Tempo Real</span>
+            <span class="badge-gold">Tempo Real · Toque na Etapa</span>
           </div>
 
           <div class="timeline" id="timeline-container">
             <!-- 1. Orçamento Aprovado -->
-            <div class="timeline-item done" id="step-1">
+            <div class="timeline-item done" id="step-1" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(1)">
               <div class="timeline-icon-wrap">✓</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">1. Orçamento Aprovado & Confirmado</div>
-                <div class="timeline-item-desc">Projeto aceito e registrado no sistema da SD Móveis Projetados.</div>
+                <div class="timeline-item-title" id="step-title-1">1. Orçamento Aprovado & Confirmado</div>
+                <div class="timeline-item-desc" id="step-desc-1">Projeto aceito e registrado no sistema da SD Móveis Projetados.</div>
+                <div class="timeline-step-meta" id="step-meta-1">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
 
             <!-- 2. Medição Técnica -->
-            <div class="timeline-item done" id="step-2">
+            <div class="timeline-item done" id="step-2" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(2)">
               <div class="timeline-icon-wrap">✓</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">2. Medição Técnica no Local</div>
-                <div class="timeline-item-desc">Conferência milimétrica dos vãos e detalhes de fixação.</div>
+                <div class="timeline-item-title" id="step-title-2">2. Medição Técnica no Local</div>
+                <div class="timeline-item-desc" id="step-desc-2">Conferência milimétrica dos vãos e detalhes de fixação.</div>
+                <div class="timeline-step-meta" id="step-meta-2">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
 
-            <!-- 3. Fabricação & Têmpera -->
-            <div class="timeline-item active" id="step-3">
+            <!-- 3. Fabricação -->
+            <div class="timeline-item active" id="step-3" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(3)">
               <div class="timeline-icon-wrap">⚙️</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">3. Em Fabricação & Têmpera dos Vidros</div>
-                <div class="timeline-item-desc">Vidros cortados, lapidados e submetidos ao forno de têmpera.</div>
+                <div class="timeline-item-title" id="step-title-3">3. Em Fabricação & Têmpera dos Vidros</div>
+                <div class="timeline-item-desc" id="step-desc-3">Vidros cortados, lapidados e submetidos ao forno de têmpera.</div>
+                <div class="timeline-step-meta" id="step-meta-3">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
 
             <!-- 4. Pronto para Instalação -->
-            <div class="timeline-item" id="step-4">
+            <div class="timeline-item" id="step-4" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(4)">
               <div class="timeline-icon-wrap">🚚</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">4. Pronto para Transporte & Montagem</div>
-                <div class="timeline-item-desc">Peças revisadas, embaladas e separadas para rota.</div>
+                <div class="timeline-item-title" id="step-title-4">4. Pronto para Transporte & Montagem</div>
+                <div class="timeline-item-desc" id="step-desc-4">Peças revisadas, embaladas e separadas para rota.</div>
+                <div class="timeline-step-meta" id="step-meta-4">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
 
             <!-- 5. Em Instalação -->
-            <div class="timeline-item" id="step-5">
+            <div class="timeline-item" id="step-5" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(5)">
               <div class="timeline-icon-wrap">🔧</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">5. Em Instalação no Local</div>
-                <div class="timeline-item-desc">Equipe de vidraceiros realizando a montagem e ajustes finos.</div>
+                <div class="timeline-item-title" id="step-title-5">5. Em Instalação no Local</div>
+                <div class="timeline-item-desc" id="step-desc-5">Equipe realizando a montagem e ajustes finos no local.</div>
+                <div class="timeline-step-meta" id="step-meta-5">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
 
             <!-- 6. Concluído -->
-            <div class="timeline-item" id="step-6">
+            <div class="timeline-item" id="step-6" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(6)">
               <div class="timeline-icon-wrap">🏆</div>
               <div class="timeline-content">
-                <div class="timeline-item-title">6. Concluído com Sucesso</div>
-                <div class="timeline-item-desc">Serviço entregue, limpo e termo de garantia ativado.</div>
+                <div class="timeline-item-title" id="step-title-6">6. Concluído com Sucesso</div>
+                <div class="timeline-item-desc" id="step-desc-6">Serviço entregue, limpo e termo de garantia ativado.</div>
+                <div class="timeline-step-meta" id="step-meta-6">
+                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                </div>
               </div>
             </div>
           </div>
@@ -7314,20 +7366,46 @@ function mudarAba(tab) {
     }
 
     function atualizarStepperVisual(etapaAtiva) {
+      const customMap = (typeof _etapaCarregarEstadoOs === 'function') ? _etapaCarregarEstadoOs() : {};
       for (let i = 1; i <= 6; i++) {
         const el = document.getElementById('step-' + i);
         if (!el) continue;
+        const cfg = customMap[i] || {};
         el.className = 'timeline-item';
         const iconWrap = el.querySelector('.timeline-icon-wrap');
 
-        if (i < etapaAtiva) {
+        const titEl = document.getElementById('step-title-' + i);
+        const descEl = document.getElementById('step-desc-' + i);
+        const metaEl = document.getElementById('step-meta-' + i);
+        if (titEl) titEl.textContent = cfg.titulo || (_ETAPA_DEFAULTS[i] ? _ETAPA_DEFAULTS[i].titulo : titEl.textContent);
+        if (descEl) descEl.textContent = cfg.desc || (_ETAPA_DEFAULTS[i] ? _ETAPA_DEFAULTS[i].desc : descEl.textContent);
+
+        let st = cfg.status || (i < etapaAtiva ? 'done' : (i === etapaAtiva ? 'active' : 'pending'));
+        if (st === 'done') {
           el.classList.add('done');
           if (iconWrap) iconWrap.textContent = '✓';
-        } else if (i === etapaAtiva) {
+        } else if (st === 'active') {
           el.classList.add('active');
           if (iconWrap) iconWrap.textContent = i === 6 ? '🏆' : '⚙️';
         } else {
           if (iconWrap) iconWrap.textContent = String(i);
+        }
+
+        if (metaEl) {
+          const pills = [];
+          if (st === 'done') pills.push('<span class="timeline-step-pill" style="border-color:rgba(16,185,129,0.45);color:#4ade80;background:rgba(16,185,129,0.12);">✓ Concluído</span>');
+          else if (st === 'active') pills.push('<span class="timeline-step-pill" style="border-color:rgba(201,168,76,0.5);color:var(--gold-light);background:rgba(201,168,76,0.14);">⚙️ Em Andamento</span>');
+          if (cfg.agendamento && cfg.agendamento.data) {
+            const dFmt = cfg.agendamento.data.split('-').reverse().join('/');
+            const hrFmt = cfg.agendamento.hora ? (' às ' + cfg.agendamento.hora) : '';
+            const lblAg = cfg.agendamento.tipo === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado';
+            pills.push(`<span class="timeline-step-pill" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;background:rgba(56,189,248,0.12);">${lblAg}: ${dFmt}${hrFmt}</span>`);
+          }
+          if (cfg.ultimaFoto) {
+            pills.push('<span class="timeline-step-pill" style="border-color:rgba(245,158,11,0.45);color:#fde68a;background:rgba(245,158,11,0.1);">📸 Foto anexada</span>');
+          }
+          pills.push('<span class="timeline-step-pill">✏️ Editar / Ações</span>');
+          metaEl.innerHTML = pills.join('');
         }
       }
     }
@@ -10113,6 +10191,403 @@ async function pixEnviarComprovanteWhatsApp(event, itemId = null) {
 
 window.copiarChavePix = copiarChavePix;
 window.pixEnviarComprovanteWhatsApp = pixEnviarComprovanteWhatsApp;
+
+// ══════════════════════════════════════════════════════════════════════════
+//  BOTÕES DAS ETAPAS DO PROJETO (EDITAR NOME, MENSAGEM, FOTO, AGENDAR, STATUS)
+// ══════════════════════════════════════════════════════════════════════════
+const _ETAPA_DEFAULTS = {
+  1: { titulo: '1. Orçamento Aprovado & Confirmado', desc: 'Projeto aceito e registrado no sistema da SD Móveis Projetados.' },
+  2: { titulo: '2. Medição Técnica no Local', desc: 'Conferência milimétrica dos vãos e detalhes de fixação.' },
+  3: { titulo: '3. Em Fabricação & Têmpera dos Vidros', desc: 'Vidros cortados, lapidados e submetidos ao forno de têmpera.' },
+  4: { titulo: '4. Pronto para Transporte & Montagem', desc: 'Peças revisadas, embaladas e separadas para rota.' },
+  5: { titulo: '5. Em Instalação no Local', desc: 'Equipe realizando a montagem e ajustes finos no local.' },
+  6: { titulo: '6. Concluído com Sucesso', desc: 'Serviço entregue, limpo e termo de garantia ativado.' }
+};
+
+let _etapaEmEdicaoIdx = 1;
+let _etapaStatusSelecionado = 'pending';
+
+function _etapaOsDigitosAtual() {
+  return String((typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || '0000').replace(/\D/g, '') || '0000';
+}
+
+function _etapaStorageKey() {
+  return 'sdv_cli_etapas_' + _etapaOsDigitosAtual();
+}
+
+function _etapaCarregarEstadoOs() {
+  try {
+    return JSON.parse(localStorage.getItem(_etapaStorageKey()) || '{}') || {};
+  } catch(_) {
+    return {};
+  }
+}
+
+function _etapaSalvarEstadoOs(map) {
+  try {
+    localStorage.setItem(_etapaStorageKey(), JSON.stringify(map || {}));
+  } catch(e) {
+    console.warn('Erro ao salvar estado das etapas:', e);
+  }
+}
+
+function abrirModalEtapaProjeto(idx) {
+  _etapaEmEdicaoIdx = Number(idx) || 1;
+  const map = _etapaCarregarEstadoOs();
+  const cfg = map[_etapaEmEdicaoIdx] || {};
+  const def = _ETAPA_DEFAULTS[_etapaEmEdicaoIdx] || { titulo: 'Etapa ' + _etapaEmEdicaoIdx, desc: '' };
+
+  const stepEl = document.getElementById('step-' + _etapaEmEdicaoIdx);
+  let statusAtual = cfg.status || (stepEl && stepEl.classList.contains('done') ? 'done' : (stepEl && stepEl.classList.contains('active') ? 'active' : 'pending'));
+  _etapaStatusSelecionado = statusAtual;
+
+  const badgeNum = document.getElementById('etapa-modal-badge');
+  const inpNome = document.getElementById('etapa-modal-nome');
+  const inpDesc = document.getElementById('etapa-modal-desc');
+  const inpMsg = document.getElementById('etapa-modal-msg');
+  const inpData = document.getElementById('etapa-modal-data');
+  const inpHora = document.getElementById('etapa-modal-hora');
+  const inpObsAg = document.getElementById('etapa-modal-ag-obs');
+  const agInfo = document.getElementById('etapa-modal-ag-atual');
+  const fotoPrev = document.getElementById('etapa-modal-foto-prev');
+  const fotoWrap = document.getElementById('etapa-modal-foto-wrap');
+
+  if (badgeNum) badgeNum.textContent = 'Etapa ' + _etapaEmEdicaoIdx + ' de 6';
+  if (inpNome) inpNome.value = cfg.titulo || def.titulo;
+  if (inpDesc) inpDesc.value = cfg.desc || def.desc;
+  if (inpMsg) inpMsg.value = '';
+  if (inpData) inpData.value = (cfg.agendamento && cfg.agendamento.data) || '';
+  if (inpHora) inpHora.value = (cfg.agendamento && cfg.agendamento.hora) || '';
+  if (inpObsAg) inpObsAg.value = (cfg.agendamento && cfg.agendamento.obs) || '';
+
+  if (agInfo) {
+    if (cfg.agendamento && cfg.agendamento.data) {
+      const dFmt = cfg.agendamento.data.split('-').reverse().join('/');
+      const hFmt = cfg.agendamento.hora ? (' às ' + cfg.agendamento.hora) : '';
+      const tipoTxt = cfg.agendamento.tipo === 'reagendado' ? '🔄 Último reagendamento' : '📅 Agendado atualmente';
+      agInfo.textContent = `${tipoTxt}: ${dFmt}${hFmt}`;
+      agInfo.style.display = 'block';
+    } else {
+      agInfo.style.display = 'none';
+    }
+  }
+
+  if (fotoPrev && fotoWrap) {
+    if (cfg.ultimaFoto) {
+      fotoPrev.src = cfg.ultimaFoto;
+      fotoWrap.style.display = 'block';
+    } else {
+      fotoPrev.src = '';
+      fotoWrap.style.display = 'none';
+    }
+  }
+
+  _etapaAtualizarBotoesStatusModal();
+  const modal = document.getElementById('modal-portal-etapa-acao');
+  if (modal) modal.style.display = 'flex';
+}
+
+function fecharModalEtapaProjeto(e) {
+  if (e && e.target !== document.getElementById('modal-portal-etapa-acao')) return;
+  const modal = document.getElementById('modal-portal-etapa-acao');
+  if (modal) modal.style.display = 'none';
+}
+
+function _etapaAtualizarBotoesStatusModal() {
+  const btns = {
+    done: document.getElementById('etapa-btn-status-done'),
+    active: document.getElementById('etapa-btn-status-active'),
+    pending: document.getElementById('etapa-btn-status-pending')
+  };
+  Object.keys(btns).forEach(k => {
+    const b = btns[k];
+    if (!b) return;
+    const sel = _etapaStatusSelecionado === k;
+    b.style.opacity = sel ? '1' : '0.55';
+    b.style.transform = sel ? 'scale(1.02)' : 'scale(1)';
+    b.style.boxShadow = sel ? '0 0 0 2px #fff inset' : 'none';
+  });
+}
+
+function etapaMarcarStatus(novoStatus) {
+  _etapaStatusSelecionado = novoStatus;
+  _etapaAtualizarBotoesStatusModal();
+  etapaSalvarGeral(true);
+}
+
+function etapaSalvarGeral(manterAberto = false) {
+  const idx = _etapaEmEdicaoIdx;
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const inpNome = document.getElementById('etapa-modal-nome');
+  const inpDesc = document.getElementById('etapa-modal-desc');
+
+  const titulo = ((inpNome && inpNome.value) || '').trim() || def.titulo;
+  const desc = ((inpDesc && inpDesc.value) || '').trim() || def.desc;
+
+  map[idx] = Object.assign({}, map[idx] || {}, {
+    titulo,
+    desc,
+    status: _etapaStatusSelecionado,
+    atualizadoEm: Date.now()
+  });
+
+  if (_etapaStatusSelecionado === 'active') {
+    for (let j = 1; j <= 6; j++) {
+      if (j < idx && (!map[j] || !map[j].status)) {
+        map[j] = Object.assign({}, map[j] || {}, { status: 'done' });
+      }
+    }
+    if (typeof clienteSessao !== 'undefined' && clienteSessao) {
+      if (!clienteSessao.ordem) clienteSessao.ordem = {};
+      clienteSessao.ordem.etapa_servico = idx;
+      clienteSessao.ordem.status_servico_texto = titulo.replace(/^\d+\.\s*/, '');
+      clienteSessao.ordem.status_obs = desc;
+      try { localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao)); } catch(_) {}
+    }
+    const heroNm = document.getElementById('hero-status-nome');
+    const heroDs = document.getElementById('hero-status-desc');
+    if (heroNm) heroNm.textContent = titulo.replace(/^\d+\.\s*/, '');
+    if (heroDs) heroDs.textContent = desc;
+  }
+
+  _etapaSalvarEstadoOs(map);
+  const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+    ? Number(clienteSessao.ordem.etapa_servico)
+    : idx;
+  atualizarStepperVisual(etapaAtiva);
+
+  // Sincroniza atualização de status via API/ntfy
+  try {
+    const statusLabel = _etapaStatusSelecionado === 'done'
+      ? `Concluído: ${titulo}`
+      : (_etapaStatusSelecionado === 'active' ? `Em Andamento: ${titulo}` : `Pendente: ${titulo}`);
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'atualizar_status',
+        os: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual(),
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        status: statusLabel,
+        etapa: idx,
+        obs: desc
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('✅ Etapa Atualizada', `${titulo}`, '📍');
+  }
+  if (!manterAberto) fecharModalEtapaProjeto();
+}
+
+function etapaAgendarOuReagendar(tipoAcao) {
+  const idx = _etapaEmEdicaoIdx;
+  const data = ((document.getElementById('etapa-modal-data') || {}).value || '').trim();
+  const hora = ((document.getElementById('etapa-modal-hora') || {}).value || '').trim();
+  const obs = ((document.getElementById('etapa-modal-ag-obs') || {}).value || '').trim();
+
+  if (!data) {
+    alert('Selecione a data para ' + (tipoAcao === 'reagendado' ? 'reagendar.' : 'agendar.'));
+    return;
+  }
+
+  const map = _etapaCarregarEstadoOs();
+  const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
+  const agAnterior = map[idx] && map[idx].agendamento ? map[idx].agendamento : null;
+
+  map[idx] = Object.assign({}, map[idx] || {}, {
+    titulo: tituloAtual,
+    agendamento: {
+      tipo: tipoAcao,
+      data,
+      hora,
+      obs,
+      anterior: agAnterior ? (agAnterior.data + (agAnterior.hora ? ' ' + agAnterior.hora : '')) : '',
+      salvoEm: Date.now()
+    }
+  });
+  _etapaSalvarEstadoOs(map);
+
+  const dFmt = data.split('-').reverse().join('/');
+  const hFmt = hora ? (' às ' + hora) : '';
+  const previsaoTxt = `${dFmt}${hFmt} (${tipoAcao === 'reagendado' ? 'Reagendado' : 'Agendado'})`;
+
+  const heroPrev = document.getElementById('hero-previsao-data');
+  if (heroPrev) heroPrev.textContent = previsaoTxt;
+  if (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem) {
+    clienteSessao.ordem.previsao_instalacao = previsaoTxt;
+    try { localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao)); } catch(_) {}
+  }
+
+  // Salva também nos eventos da agenda local para aparecer no histórico da O.S.
+  try {
+    const evs = JSON.parse(localStorage.getItem('sdv_agenda_eventos') || '[]');
+    evs.unshift({
+      id: 'ag_etapa_' + Date.now(),
+      data,
+      hora,
+      tipo: tituloAtual,
+      cliente: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+      tel: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || '',
+      obs: `${tipoAcao === 'reagendado' ? '[Reagendado] ' : '[Agendado] '}${obs || tituloAtual}`
+    });
+    localStorage.setItem('sdv_agenda_eventos', JSON.stringify(evs));
+  } catch(_) {}
+
+  const agInfo = document.getElementById('etapa-modal-ag-atual');
+  if (agInfo) {
+    agInfo.textContent = `${tipoAcao === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado'}: ${dFmt}${hFmt}`;
+    agInfo.style.display = 'block';
+  }
+
+  atualizarStepperVisual(idx);
+
+  try {
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'atualizar_status',
+        os: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual(),
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        status: `${tipoAcao === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado'}: ${tituloAtual}`,
+        etapa: idx,
+        previsao: previsaoTxt,
+        obs: obs || tituloAtual
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao(tipoAcao === 'reagendado' ? '🔄 Etapa Reagendada' : '📅 Etapa Agendada', `${tituloAtual}: ${dFmt}${hFmt}`, '📅');
+  }
+}
+
+function etapaEnviarMensagem() {
+  const idx = _etapaEmEdicaoIdx;
+  const inpMsg = document.getElementById('etapa-modal-msg');
+  const txtRaw = (inpMsg ? inpMsg.value : '').trim();
+  if (!txtRaw) {
+    alert('Escreva a mensagem antes de enviar.');
+    if (inpMsg) inpMsg.focus();
+    return;
+  }
+
+  const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
+  const textoFinal = `[${tituloAtual}] ${txtRaw}`;
+  const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + String(osNum).replace(/\D/g, ''));
+
+  let msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(chatKey) || '[]'); } catch(_) {}
+  msgs.push({
+    id: Date.now(),
+    remetente: 'cliente',
+    texto: textoFinal,
+    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  });
+  try { localStorage.setItem(chatKey, JSON.stringify(msgs)); } catch(_) {}
+  if (typeof renderizarMensagens === 'function') renderizarMensagens(msgs);
+
+  if (inpMsg) inpMsg.value = '';
+  try {
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'mensagem',
+        remetente: 'cliente',
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        os: osNum,
+        texto: textoFinal,
+        telefone: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || ''
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('💬 Mensagem Enviada', `Registrada sobre "${tituloAtual}".`, '💬');
+  }
+}
+
+async function etapaAoSelecionarFoto(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const idx = _etapaEmEdicaoIdx;
+  const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
+
+  try {
+    const base64 = typeof _pixComprimirImagemDataUrl === 'function'
+      ? await _pixComprimirImagemDataUrl(file, 1400)
+      : await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = e => resolve(e.target.result);
+          r.onerror = () => reject(new Error('Falha'));
+          r.readAsDataURL(file);
+        });
+
+    const map = _etapaCarregarEstadoOs();
+    map[idx] = Object.assign({}, map[idx] || {}, { ultimaFoto: base64 });
+    _etapaSalvarEstadoOs(map);
+
+    const prev = document.getElementById('etapa-modal-foto-prev');
+    const wrap = document.getElementById('etapa-modal-foto-wrap');
+    if (prev && wrap) {
+      prev.src = base64;
+      wrap.style.display = 'block';
+    }
+
+    // Adiciona na Galeria da Obra desta O.S.
+    const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
+    const gKey = typeof getGaleriaStorageKey === 'function' ? getGaleriaStorageKey(osNum) : ('sdv_galeria_' + String(osNum).replace(/\D/g, ''));
+    let fotos = [];
+    try { fotos = JSON.parse(localStorage.getItem(gKey) || '[]'); } catch(_) {}
+    fotos.unshift({
+      id: Date.now(),
+      foto: base64,
+      legenda: tituloAtual,
+      tag: 'Etapa ' + idx,
+      data: new Date().toLocaleDateString('pt-BR')
+    });
+    try { localStorage.setItem(gKey, JSON.stringify(fotos)); } catch(_) {}
+    if (typeof clienteSessao !== 'undefined' && clienteSessao && typeof carregarGaleriaFotos === 'function') {
+      carregarGaleriaFotos(clienteSessao);
+    }
+
+    atualizarStepperVisual(idx);
+    try {
+      fetch('/api/portal-cliente', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'adicionar_foto',
+          os: osNum,
+          cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+          foto_url: '',
+          legenda: `Foto enviada na etapa: ${tituloAtual}`,
+          remetente: 'cliente'
+        })
+      }).catch(() => {});
+    } catch(_) {}
+
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('📸 Foto Enviada!', `Foto salva na etapa "${tituloAtual}" e na Galeria.`, '🖼️');
+    }
+  } catch(_) {
+    alert('Não foi possível enviar a foto.');
+  }
+  input.value = '';
+}
+
+window.abrirModalEtapaProjeto = abrirModalEtapaProjeto;
+window.fecharModalEtapaProjeto = fecharModalEtapaProjeto;
+window.etapaMarcarStatus = etapaMarcarStatus;
+window.etapaSalvarGeral = etapaSalvarGeral;
+window.etapaAgendarOuReagendar = etapaAgendarOuReagendar;
+window.etapaEnviarMensagem = etapaEnviarMensagem;
+window.etapaAoSelecionarFoto = etapaAoSelecionarFoto;
 window.pixAoSelecionarComprovante = pixAoSelecionarComprovante;
 window.pixLerComprovanteAtivo = pixLerComprovanteAtivo;
 window.pixVisualizarComprovanteAtivo = pixVisualizarComprovanteAtivo;
@@ -10122,6 +10597,87 @@ window.pixAplicarValorComprovanteNaOs = pixAplicarValorComprovanteNaOs;
 window.pixExcluirComprovante = pixExcluirComprovante;
 
 </script>
+
+<!-- MODAL: GERENCIAR ETAPA DO PROJETO (EDITAR NOME, STATUS, MENSAGEM, FOTO, AGENDAR/REAGENDAR) -->
+<div id="modal-portal-etapa-acao" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000130;align-items:center;justify-content:center;padding:14px;" onclick="fecharModalEtapaProjeto(event)">
+  <div style="background:#101420;border:1.5px solid var(--gold);border-radius:18px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,0.9);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(201,168,76,0.08);">
+      <div>
+        <div id="etapa-modal-badge" style="font-size:10.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.08em;">Etapa 1 de 6</div>
+        <h3 style="margin:2px 0 0 0;font-size:16px;font-weight:900;color:#fff;">📍 Gerenciar Etapa do Projeto</h3>
+      </div>
+      <button type="button" onclick="fecharModalEtapaProjeto()" style="background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+      <!-- 1. MARCAR ATUALIZAÇÃO DO STATUS -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;margin-bottom:8px;">✅ Marcar Atualização do Status</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+          <button type="button" id="etapa-btn-status-done" onclick="etapaMarcarStatus('done')" style="padding:9px 6px;border-radius:9px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#4ade80;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">✓ Concluído</button>
+          <button type="button" id="etapa-btn-status-active" onclick="etapaMarcarStatus('active')" style="padding:9px 6px;border-radius:9px;border:1px solid var(--gold);background:rgba(201,168,76,0.2);color:var(--gold-light);font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">⚙️ Em Andamento</button>
+          <button type="button" id="etapa-btn-status-pending" onclick="etapaMarcarStatus('pending')" style="padding:9px 6px;border-radius:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(148,163,184,0.12);color:#cbd5e1;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">○ Pendente</button>
+        </div>
+      </div>
+
+      <!-- 2. EDITAR NOME PRINCIPAL E DESCRIÇÃO -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">✏️ Editar Nome Principal da Etapa</div>
+        <div style="margin-bottom:8px;">
+          <label for="etapa-modal-nome" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Nome Principal</label>
+          <input type="text" id="etapa-modal-nome" placeholder="Nome principal da etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1.5px solid rgba(201,168,76,0.4);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-weight:700;outline:none;font-family:var(--font);" />
+        </div>
+        <div style="margin-bottom:8px;">
+          <label for="etapa-modal-desc" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Descrição / Detalhes</label>
+          <input type="text" id="etapa-modal-desc" placeholder="Descrição da etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.15);border-radius:9px;padding:8px 11px;color:#cbd5e1;font-size:12px;outline:none;font-family:var(--font);" />
+        </div>
+        <button type="button" onclick="etapaSalvarGeral(false)" style="width:100%;padding:9px;border-radius:9px;border:none;background:linear-gradient(135deg,#c9a84c,#e6c66a);color:#090c14;font-size:12.5px;font-weight:900;cursor:pointer;font-family:var(--font);">💾 Salvar Nome &amp; Status</button>
+      </div>
+
+      <!-- 3. AGENDAR E REAGENDAR -->
+      <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:#7dd3fc;text-transform:uppercase;margin-bottom:6px;">📅 Agendar &amp; Reagendar Etapa</div>
+        <div id="etapa-modal-ag-atual" style="display:none;font-size:11.5px;font-weight:800;color:#38bdf8;margin-bottom:8px;background:rgba(56,189,248,0.12);padding:6px 10px;border-radius:8px;"></div>
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label for="etapa-modal-data" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Data</label>
+            <input type="date" id="etapa-modal-data" style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(56,189,248,0.35);border-radius:9px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;font-family:var(--font);" />
+          </div>
+          <div>
+            <label for="etapa-modal-hora" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Horário</label>
+            <input type="time" id="etapa-modal-hora" style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(56,189,248,0.35);border-radius:9px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;font-family:var(--font);" />
+          </div>
+        </div>
+        <input type="text" id="etapa-modal-ag-obs" placeholder="Observação do agendamento (opcional)..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.14);border-radius:9px;padding:8px 10px;color:#fff;font-size:12px;margin-bottom:8px;outline:none;font-family:var(--font);" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" onclick="etapaAgendarOuReagendar('agendado')" style="padding:9px;border-radius:9px;border:1px solid #0ea5e9;background:rgba(14,165,233,0.22);color:#7dd3fc;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">📅 Agendar</button>
+          <button type="button" onclick="etapaAgendarOuReagendar('reagendado')" style="padding:9px;border-radius:9px;border:1px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">🔄 Reagendar</button>
+        </div>
+      </div>
+
+      <!-- 4. ESCREVER MENSAGEM -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">💬 Escrever Mensagem desta Etapa</div>
+        <textarea id="etapa-modal-msg" rows="2" placeholder="Escreva sua mensagem sobre esta etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.16);border-radius:9px;padding:9px 11px;color:#fff;font-size:12.5px;resize:vertical;margin-bottom:8px;outline:none;font-family:var(--font);"></textarea>
+        <button type="button" onclick="etapaEnviarMensagem()" style="width:100%;padding:9px;border-radius:9px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.16);color:var(--gold-light);font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">💬 Enviar Mensagem</button>
+      </div>
+
+      <!-- 5. ENVIAR FOTO -->
+      <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.28);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:#86efac;text-transform:uppercase;margin-bottom:8px;">📸 Enviar Foto desta Etapa</div>
+        <div id="etapa-modal-foto-wrap" style="display:none;margin-bottom:8px;text-align:center;">
+          <img id="etapa-modal-foto-prev" src="" alt="Foto da Etapa" style="max-width:100%;max-height:160px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);object-fit:cover;" />
+        </div>
+        <input type="file" id="etapa-foto-cam" accept="image/*" capture="environment" style="display:none;" onchange="etapaAoSelecionarFoto(this)" />
+        <input type="file" id="etapa-foto-gal" accept="image/*" style="display:none;" onchange="etapaAoSelecionarFoto(this)" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" onclick="document.getElementById('etapa-foto-cam').click()" style="padding:9px;border-radius:9px;border:1px solid rgba(37,211,102,0.45);background:rgba(37,211,102,0.16);color:#86efac;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">📸 Tirar Foto</button>
+          <button type="button" onclick="document.getElementById('etapa-foto-gal').click()" style="padding:9px;border-radius:9px;border:1px solid rgba(59,130,246,0.45);background:rgba(59,130,246,0.16);color:#93c5fd;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">🖼️ Escolher Foto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL: VISUALIZAR COMPROVANTE PIX (FOTO OU PDF) -->
 <div id="modal-pix-visualizar-comprovante" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:10000120;align-items:center;justify-content:center;padding:14px;" onclick="if(event.target===this)this.style.display='none'">
