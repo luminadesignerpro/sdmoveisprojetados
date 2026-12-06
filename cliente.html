@@ -7487,6 +7487,11 @@ function mudarAba(tab) {
             const corBd = cfg.agendamento.tipo === 'reagendado' ? 'rgba(245,158,11,0.5)' : 'rgba(56,189,248,0.5)';
             const corTx = cfg.agendamento.tipo === 'reagendado' ? '#fde68a' : '#7dd3fc';
             pills.push(`<span class="timeline-step-pill" style="border-color:${corBd};color:${corTx};background:${corBg};">${lblAg}: ${dFmt}${hrFmt}</span>`);
+            if (cfg.agendamento.confirmacaoCliente && cfg.agendamento.confirmacaoCliente.status === 'confirmado') {
+              pills.push('<span class="timeline-step-pill" style="border-color:rgba(34,197,94,0.55);color:#4ade80;background:rgba(34,197,94,0.16);">✅ Cliente Confirmou</span>');
+            } else if (cfg.agendamento.confirmacaoCliente && cfg.agendamento.confirmacaoCliente.status === 'solicitou_reagendamento') {
+              pills.push('<span class="timeline-step-pill" style="border-color:rgba(245,158,11,0.55);color:#fde68a;background:rgba(245,158,11,0.16);">🔄 Cliente pediu Reagendar</span>');
+            }
           }
 
           const histCount = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos.length : (cfg.agendamento && cfg.agendamento.data ? 1 : 0);
@@ -7657,21 +7662,108 @@ function mudarAba(tab) {
       const area = document.getElementById('chat-mensagens-area');
       if (!area) return;
       const nomeCli = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? esc(clienteSessao.nome) : 'Cliente';
-      area.innerHTML = msgs.map(m => {
+      const ehModoEmp = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
+      area.innerHTML = msgs.map((m, mIdx) => {
         const ehEmpresa = m.remetente === 'empresa';
         const remetenteLabel = ehEmpresa
           ? '🏢 Empresa · SD Móveis Projetados'
           : `👤 Cliente · ${nomeCli}`;
         const horaTxt = esc(m.dataHoraFmt || m.hora || '');
+        const podeGerir = ehModoEmp || !ehEmpresa;
+        const msgIdStr = esc(String(m.id != null ? m.id : ('idx_' + mIdx)));
+        const acoesHtml = podeGerir ? `
+          <span style="display:inline-flex;align-items:center;gap:4px;margin-left:auto;">
+            <button type="button" onclick="chatEditarMensagem('${msgIdStr}')" title="Editar mensagem" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#fde68a;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;cursor:pointer;line-height:1.2;">✏️</button>
+            <button type="button" onclick="chatExcluirMensagem('${msgIdStr}')" title="Excluir mensagem" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;cursor:pointer;line-height:1.2;">🗑️</button>
+          </span>
+        ` : '';
         return `
           <div class="msg-bubble ${ehEmpresa ? 'msg-empresa' : 'msg-cliente'}">
-            <div class="msg-sender">${remetenteLabel}</div>
+            <div class="msg-sender" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${remetenteLabel}</span>${acoesHtml}</div>
             <div>${esc(m.texto || '')}</div>
             <div class="msg-time">${horaTxt}</div>
           </div>
         `;
       }).join('');
       scrollChatFim();
+    }
+
+    function _chatSyncEtapaAposEdicaoExclusao(modo, alvoMsg, novoTextoSemPref) {
+      if (typeof _etapaCarregarEstadoOs !== 'function' || typeof _etapaSalvarEstadoOs !== 'function') return;
+      const map = _etapaCarregarEstadoOs();
+      let alterou = false;
+      const textoLimpoAlvo = String((alvoMsg && alvoMsg.texto) || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      for (let i = 1; i <= 6; i++) {
+        const cfg = map[i];
+        if (!cfg || !Array.isArray(cfg.mensagensEtapa)) continue;
+        const antesLen = cfg.mensagensEtapa.length;
+        if (modo === 'excluir') {
+          cfg.mensagensEtapa = cfg.mensagensEtapa.filter(em => {
+            if (alvoMsg && alvoMsg.id != null && String(em.id) === String(alvoMsg.id)) return false;
+            if (em.remetente === (alvoMsg && alvoMsg.remetente) && String(em.texto || '').trim() === textoLimpoAlvo && String(em.hora || '') === String((alvoMsg && alvoMsg.hora) || '')) return false;
+            return true;
+          });
+          if (cfg.mensagensEtapa.length !== antesLen) alterou = true;
+        } else if (modo === 'editar') {
+          cfg.mensagensEtapa.forEach(em => {
+            const bateId = alvoMsg && alvoMsg.id != null && String(em.id) === String(alvoMsg.id);
+            const bateTxt = em.remetente === (alvoMsg && alvoMsg.remetente) && String(em.texto || '').trim() === textoLimpoAlvo && String(em.hora || '') === String((alvoMsg && alvoMsg.hora) || '');
+            if (bateId || bateTxt) {
+              em.texto = novoTextoSemPref;
+              alterou = true;
+            }
+          });
+        }
+      }
+      if (alterou) {
+        _etapaSalvarEstadoOs(map);
+        const modal = document.getElementById('modal-portal-etapa-acao');
+        if (modal && modal.style.display !== 'none' && typeof _etapaEmEdicaoIdx !== 'undefined' && typeof _etapaRenderizarMensagensModal === 'function') {
+          _etapaRenderizarMensagensModal(_etapaEmEdicaoIdx, map[_etapaEmEdicaoIdx] || {});
+        }
+        const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+          ? Number(clienteSessao.ordem.etapa_servico) : 1;
+        if (typeof atualizarStepperVisual === 'function') atualizarStepperVisual(etapaAtiva);
+      }
+    }
+
+    function chatEditarMensagem(msgIdStr) {
+      if (!clienteSessao || !clienteSessao.os) return;
+      const key = getChatStorageKey(clienteSessao.os);
+      let msgs = [];
+      try { msgs = JSON.parse(localStorage.getItem(key) || '[]'); } catch(_) {}
+      const pos = msgs.findIndex((m, idx) => String(m.id != null ? m.id : ('idx_' + idx)) === String(msgIdStr));
+      if (pos === -1) return;
+      const atual = msgs[pos];
+      const prefMatch = String(atual.texto || '').match(/^(\[[^\]]+\]\s*)/);
+      const prefixo = prefMatch ? prefMatch[1] : '';
+      const corpoAtual = prefixo ? String(atual.texto || '').slice(prefixo.length) : String(atual.texto || '');
+      const editado = prompt('✏️ Editar mensagem:', corpoAtual);
+      if (editado === null) return;
+      const novoLimpo = String(editado).trim();
+      if (!novoLimpo) return;
+      const backup = Object.assign({}, atual);
+      msgs[pos].texto = prefixo + novoLimpo;
+      msgs[pos].editadaEm = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      try { localStorage.setItem(key, JSON.stringify(msgs)); } catch(_) {}
+      renderizarMensagens(msgs);
+      _chatSyncEtapaAposEdicaoExclusao('editar', backup, novoLimpo);
+      if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('✏️ Mensagem Editada', novoLimpo, '💬');
+    }
+
+    function chatExcluirMensagem(msgIdStr) {
+      if (!clienteSessao || !clienteSessao.os) return;
+      if (!confirm('Deseja excluir esta mensagem?')) return;
+      const key = getChatStorageKey(clienteSessao.os);
+      let msgs = [];
+      try { msgs = JSON.parse(localStorage.getItem(key) || '[]'); } catch(_) {}
+      const pos = msgs.findIndex((m, idx) => String(m.id != null ? m.id : ('idx_' + idx)) === String(msgIdStr));
+      if (pos === -1) return;
+      const removida = msgs.splice(pos, 1)[0];
+      try { localStorage.setItem(key, JSON.stringify(msgs)); } catch(_) {}
+      renderizarMensagens(msgs);
+      _chatSyncEtapaAposEdicaoExclusao('excluir', removida, '');
+      if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('🗑️ Mensagem Excluída', 'A mensagem foi removida.', '🗑️');
     }
 
     function scrollChatFim() {
@@ -10669,25 +10761,30 @@ function _etapaRenderizarHistoricoAgendamentosModal(idx, cfg) {
   }
 
   el.innerHTML = lista.map(item => {
-    const ehReag = item.tipo === 'reagendado';
+    const ehCliConf = item.tipo === 'cliente_confirmou';
+    const ehCliReag = item.tipo === 'cliente_reagendou';
+    const ehReag = item.tipo === 'reagendado' || ehCliReag;
     const dFmt = item.data ? String(item.data).split('-').reverse().join('/') : '-';
     const hFmt = item.hora ? (' às ' + item.hora) : '';
-    const corBorda = ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)';
-    const corTit = ehReag ? '#fde68a' : '#7dd3fc';
-    const badgeAcao = ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou';
+    const corBorda = ehCliConf ? 'rgba(34,197,94,0.5)' : (ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)');
+    const corTit = ehCliConf ? '#4ade80' : (ehReag ? '#fde68a' : '#7dd3fc');
+    const badgeAcao = ehCliConf
+      ? '✅ 👤 Cliente Confirmou'
+      : (ehCliReag ? '🔄 👤 Cliente Solicitou Reagendar' : (ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou'));
     const antHtml = item.anterior
       ? `<div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Anterior: ${esc(String(item.anterior).split(' ')[0].split('-').reverse().join('/'))}${String(item.anterior).split(' ')[1] ? ' às ' + esc(String(item.anterior).split(' ')[1]) : ''}</div>`
       : '';
     const obsHtml = item.obs
-      ? `<div style="font-size:11px;color:#e2e8f0;margin-top:3px;">Obs.: ${esc(item.obs)}</div>`
+      ? `<div style="font-size:11px;color:#e2e8f0;margin-top:3px;">${ehCliReag ? 'Motivo/Obs.: ' : 'Obs.: '}${esc(item.obs)}</div>`
       : '';
+    const labelData = ehCliConf ? 'Confirmado para' : (ehCliReag ? 'Sugestão do cliente' : 'Data marcada');
     return `
       <div style="padding:8px 10px;border-radius:9px;background:rgba(9,12,20,0.8);border:1px solid ${corBorda};">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
           <span style="font-size:11px;font-weight:900;color:${corTit};">${badgeAcao}</span>
           <span style="font-size:10px;color:#94a3b8;">Salvo em ${esc(item.registradoEmFmt || '-')}</span>
         </div>
-        <div style="font-size:12px;font-weight:800;color:#fff;margin-top:3px;">Data marcada: ${esc(dFmt)}${esc(hFmt)}</div>
+        <div style="font-size:12px;font-weight:800;color:#fff;margin-top:3px;">${labelData}: ${esc(dFmt)}${esc(hFmt)}</div>
         ${antHtml}
         ${obsHtml}
       </div>
@@ -10704,8 +10801,9 @@ function _etapaRenderizarMensagensModal(idx, cfg) {
     return;
   }
 
+  const ehModoEmp = _portalEhModoEmpresa();
   const nomeCli = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? esc(clienteSessao.nome) : 'Cliente';
-  el.innerHTML = msgs.map(m => {
+  el.innerHTML = msgs.map((m, mIdx) => {
     const ehEmpresa = m.remetente === 'empresa';
     const remetenteBadge = ehEmpresa
       ? '🏢 Empresa enviou mensagem'
@@ -10713,16 +10811,145 @@ function _etapaRenderizarMensagensModal(idx, cfg) {
     const corBd = ehEmpresa ? 'rgba(201,168,76,0.5)' : 'rgba(34,197,94,0.4)';
     const corBg = ehEmpresa ? 'rgba(201,168,76,0.1)' : 'rgba(16,185,129,0.08)';
     const corNm = ehEmpresa ? 'var(--gold-light)' : '#4ade80';
+    const podeGerir = ehModoEmp || !ehEmpresa;
+    const msgToken = encodeURIComponent(JSON.stringify({
+      id: m.id != null ? String(m.id) : '',
+      remetente: m.remetente || 'cliente',
+      texto: String(m.texto || ''),
+      hora: String(m.hora || ''),
+      idx: mIdx
+    }));
+    const btnsHtml = podeGerir ? `
+      <span style="display:inline-flex;align-items:center;gap:4px;">
+        <button type="button" onclick="etapaEditarMensagem(${idx}, '${msgToken}')" title="Editar mensagem" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fde68a;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;cursor:pointer;line-height:1.2;">✏️</button>
+        <button type="button" onclick="etapaExcluirMensagem(${idx}, '${msgToken}')" title="Excluir mensagem" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.38);color:#fca5a5;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;cursor:pointer;line-height:1.2;">🗑️</button>
+      </span>
+    ` : '';
     return `
       <div style="padding:8px 10px;border-radius:9px;background:${corBg};border:1px solid ${corBd};">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
           <span style="font-size:10.5px;font-weight:900;color:${corNm};">${remetenteBadge}</span>
-          <span style="font-size:10px;color:#94a3b8;">${esc(m.dataHoraFmt || m.hora || '')}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:10px;color:#94a3b8;">${esc(m.dataHoraFmt || m.hora || '')}</span>
+            ${btnsHtml}
+          </div>
         </div>
         <div style="font-size:12px;color:#fff;margin-top:3px;line-height:1.4;">${esc(m.texto || '')}</div>
       </div>
     `;
   }).join('');
+}
+
+function etapaEditarMensagem(idx, encodedToken) {
+  let info = {};
+  try { info = JSON.parse(decodeURIComponent(encodedToken)); } catch(_) { return; }
+  const textoNovo = prompt('✏️ Editar mensagem desta etapa:', info.texto || '');
+  if (textoNovo === null) return;
+  const txtLimpo = String(textoNovo).trim();
+  if (!txtLimpo) return;
+
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const cfg = map[idx] || {};
+  const tituloAtual = cfg.titulo || def.titulo;
+  let editadoEmStage = false;
+
+  if (Array.isArray(cfg.mensagensEtapa)) {
+    cfg.mensagensEtapa.forEach(m => {
+      const bateId = info.id && m.id != null && String(m.id) === String(info.id);
+      const bateTxt = (m.remetente || 'cliente') === info.remetente && String(m.texto || '') === String(info.texto || '') && String(m.hora || '') === String(info.hora || '');
+      if (bateId || bateTxt) {
+        m.texto = txtLimpo;
+        editadoEmStage = true;
+      }
+    });
+  }
+  if (!editadoEmStage) {
+    const arr = Array.isArray(cfg.mensagensEtapa) ? cfg.mensagensEtapa.slice() : [];
+    arr.push({
+      id: info.id || Date.now(),
+      remetente: info.remetente || 'cliente',
+      texto: txtLimpo,
+      hora: info.hora || '',
+      dataHoraFmt: info.hora || ''
+    });
+    cfg.mensagensEtapa = arr;
+  }
+  map[idx] = Object.assign({}, cfg, { titulo: tituloAtual });
+  _etapaSalvarEstadoOs(map);
+
+  // Sincroniza edição no chat principal da O.S. (sdv_chat_<os>)
+  const osNum = _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + osNum);
+  try {
+    const msgsChat = JSON.parse(localStorage.getItem(chatKey) || '[]');
+    let mudouChat = false;
+    msgsChat.forEach(mc => {
+      const semPref = String(mc.texto || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      const bateId = info.id && mc.id != null && String(mc.id) === String(info.id);
+      const bateTxt = (mc.remetente || 'cliente') === info.remetente && semPref === String(info.texto || '').trim() && String(mc.hora || '') === String(info.hora || '');
+      if (bateId || bateTxt) {
+        const prefM = String(mc.texto || '').match(/^(\[[^\]]+\]\s*)/);
+        mc.texto = (prefM ? prefM[1] : `[${tituloAtual}] `) + txtLimpo;
+        mudouChat = true;
+      }
+    });
+    if (mudouChat) {
+      localStorage.setItem(chatKey, JSON.stringify(msgsChat));
+      if (typeof renderizarMensagens === 'function') renderizarMensagens(msgsChat);
+    }
+  } catch(_) {}
+
+  _etapaRenderizarMensagensModal(idx, map[idx]);
+  const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+    ? Number(clienteSessao.ordem.etapa_servico) : idx;
+  atualizarStepperVisual(etapaAtiva);
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('✏️ Mensagem Editada', txtLimpo, '💬');
+  }
+}
+
+function etapaExcluirMensagem(idx, encodedToken) {
+  let info = {};
+  try { info = JSON.parse(decodeURIComponent(encodedToken)); } catch(_) { return; }
+  if (!confirm('Deseja excluir esta mensagem?')) return;
+
+  const map = _etapaCarregarEstadoOs();
+  const cfg = map[idx] || {};
+  if (Array.isArray(cfg.mensagensEtapa)) {
+    cfg.mensagensEtapa = cfg.mensagensEtapa.filter(m => {
+      const bateId = info.id && m.id != null && String(m.id) === String(info.id);
+      const bateTxt = (m.remetente || 'cliente') === info.remetente && String(m.texto || '') === String(info.texto || '') && String(m.hora || '') === String(info.hora || '');
+      return !(bateId || bateTxt);
+    });
+    map[idx] = cfg;
+    _etapaSalvarEstadoOs(map);
+  }
+
+  // Remove também do chat principal da O.S. (sdv_chat_<os>) para não voltar no merge
+  const osNum = _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + osNum);
+  try {
+    const msgsChat = JSON.parse(localStorage.getItem(chatKey) || '[]');
+    const filtradas = msgsChat.filter(mc => {
+      const semPref = String(mc.texto || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      const bateId = info.id && mc.id != null && String(mc.id) === String(info.id);
+      const bateTxt = (mc.remetente || 'cliente') === info.remetente && semPref === String(info.texto || '').trim() && String(mc.hora || '') === String(info.hora || '');
+      return !(bateId || bateTxt);
+    });
+    if (filtradas.length !== msgsChat.length) {
+      localStorage.setItem(chatKey, JSON.stringify(filtradas));
+      if (typeof renderizarMensagens === 'function') renderizarMensagens(filtradas);
+    }
+  } catch(_) {}
+
+  _etapaRenderizarMensagensModal(idx, map[idx] || {});
+  const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+    ? Number(clienteSessao.ordem.etapa_servico) : idx;
+  atualizarStepperVisual(etapaAtiva);
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('🗑️ Mensagem Excluída', 'A mensagem foi removida.', '🗑️');
+  }
 }
 
 function _portalRenderizarHistoricoAgendamentosGeral() {
@@ -10735,14 +10962,21 @@ function _portalRenderizarHistoricoAgendamentosGeral() {
   const eventos = [];
 
   histAg.forEach(item => {
-    const ehReag = item.tipo === 'reagendado';
+    const ehCliConf = item.tipo === 'cliente_confirmou';
+    const ehCliReag = item.tipo === 'cliente_reagendou';
+    const ehReag = item.tipo === 'reagendado' || ehCliReag;
     const dFmt = item.data ? String(item.data).split('-').reverse().join('/') : '-';
     const hFmt = item.hora ? (' às ' + item.hora) : '';
+    const badgeEv = ehCliConf
+      ? '✅ 👤 Cliente Confirmou'
+      : (ehCliReag ? '🔄 👤 Cliente Solicitou Reagendar' : (ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou'));
+    const corBdEv = ehCliConf ? 'rgba(34,197,94,0.45)' : (ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)');
+    const corTitEv = ehCliConf ? '#4ade80' : (ehReag ? '#fde68a' : '#7dd3fc');
     eventos.push({
       ts: new Date(item.registradoEmIso || 0).getTime(),
-      badge: ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou',
-      corBd: ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)',
-      corTit: ehReag ? '#fde68a' : '#7dd3fc',
+      badge: badgeEv,
+      corBd: corBdEv,
+      corTit: corTitEv,
       titulo: item.etapaTitulo || ('Etapa ' + item.etapa),
       detalhe: `Para ${dFmt}${hFmt}${item.obs ? ' · ' + item.obs : ''}`,
       quando: item.registradoEmFmt || ''
@@ -10979,11 +11213,294 @@ function abrirModalEtapaProjeto(idx) {
 
   _etapaAtualizarBotoesStatusModal();
   _etapaAplicarBloqueioNoModal();
+  _etapaAtualizarBoxConfirmacaoCliente(cfg);
   _etapaRenderizarHistoricoAgendamentosModal(_etapaEmEdicaoIdx, cfg);
   _etapaRenderizarMensagensModal(_etapaEmEdicaoIdx, cfg);
 
   const modal = document.getElementById('modal-portal-etapa-acao');
   if (modal) modal.style.display = 'flex';
+}
+
+function _etapaAtualizarBoxConfirmacaoCliente(cfg) {
+  const wrap = document.getElementById('etapa-modal-cliente-resposta-wrap');
+  const stBox = document.getElementById('etapa-modal-cliente-ag-status');
+  const reagBox = document.getElementById('etapa-modal-cli-reag-box');
+  if (!wrap) return;
+
+  if (reagBox) reagBox.style.display = 'none';
+
+  const ag = cfg && cfg.agendamento;
+  const temAgendamento = Boolean(ag && ag.data);
+  wrap.style.display = temAgendamento ? 'block' : 'none';
+  if (!temAgendamento || !stBox) return;
+
+  const dFmt = String(ag.data).split('-').reverse().join('/');
+  const hFmt = ag.hora ? (' às ' + ag.hora) : '';
+  const conf = ag.confirmacaoCliente;
+
+  if (conf && conf.status === 'confirmado') {
+    stBox.style.borderColor = 'rgba(34,197,94,0.55)';
+    stBox.style.background = 'rgba(34,197,94,0.14)';
+    stBox.style.color = '#86efac';
+    stBox.textContent = `✅ Cliente confirmou este agendamento (${dFmt}${hFmt}) em ${conf.emFmt || ''}`;
+  } else if (conf && conf.status === 'solicitou_reagendamento') {
+    const ds = conf.dataSugerida ? String(conf.dataSugerida).split('-').reverse().join('/') : '-';
+    const hs = conf.horaSugerida ? (' às ' + conf.horaSugerida) : '';
+    stBox.style.borderColor = 'rgba(245,158,11,0.55)';
+    stBox.style.background = 'rgba(245,158,11,0.14)';
+    stBox.style.color = '#fde68a';
+    stBox.textContent = `🔄 Cliente solicitou reagendar para ${ds}${hs}${conf.motivo ? ' · Motivo: ' + conf.motivo : ''} (${conf.emFmt || ''})`;
+  } else {
+    stBox.style.borderColor = 'rgba(56,189,248,0.4)';
+    stBox.style.background = 'rgba(56,189,248,0.1)';
+    stBox.style.color = '#bae6fd';
+    stBox.textContent = `⏳ Aguardando confirmação do cliente para ${dFmt}${hFmt}.`;
+  }
+}
+
+function etapaClienteConfirmarAgendamento() {
+  const idx = _etapaEmEdicaoIdx;
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const cfg = map[idx] || {};
+  const ag = cfg.agendamento;
+  if (!ag || !ag.data) {
+    alert('Ainda não há uma data agendada nesta etapa para confirmar.');
+    return;
+  }
+
+  const tituloAtual = cfg.titulo || def.titulo;
+  const agora = new Date();
+  const emFmt = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const emIso = agora.toISOString();
+  const dFmt = String(ag.data).split('-').reverse().join('/');
+  const hFmt = ag.hora ? (' às ' + ag.hora) : '';
+
+  const confObj = {
+    status: 'confirmado',
+    data: ag.data,
+    hora: ag.hora || '',
+    emFmt,
+    emIso
+  };
+  const novoHist = {
+    id: 'ag_cli_conf_' + Date.now() + '_' + idx,
+    etapa: idx,
+    etapaTitulo: tituloAtual,
+    tipo: 'cliente_confirmou',
+    autor: 'cliente',
+    autorLabel: '👤 Cliente',
+    data: ag.data,
+    hora: ag.hora || '',
+    obs: 'Cliente confirmou o comparecimento / agendamento.',
+    registradoEmIso: emIso,
+    registradoEmFmt: emFmt
+  };
+
+  const histEtapa = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos.slice() : [];
+  histEtapa.unshift(novoHist);
+  cfg.agendamento = Object.assign({}, ag, { confirmacaoCliente: confObj });
+  cfg.historicoAgendamentos = histEtapa;
+  map[idx] = cfg;
+  _etapaSalvarEstadoOs(map);
+
+  const histGeral = _etapaCarregarHistOs();
+  histGeral.unshift(novoHist);
+  _etapaSalvarHistOs(histGeral);
+
+  // Registra também mensagem automática no chat/etapa identificando confirmação do Cliente
+  const msgTxt = `✅ Confirmei o agendamento para ${dFmt}${hFmt}.`;
+  const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + String(osNum).replace(/\D/g, ''));
+  const horaAgora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const msgId = Date.now();
+  const msgsEtapa = Array.isArray(cfg.mensagensEtapa) ? cfg.mensagensEtapa.slice() : [];
+  msgsEtapa.push({ id: msgId, remetente: 'cliente', autorLabel: '👤 Cliente', texto: msgTxt, hora: horaAgora, dataHoraFmt: emFmt });
+  cfg.mensagensEtapa = msgsEtapa;
+  map[idx] = cfg;
+  _etapaSalvarEstadoOs(map);
+
+  let msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(chatKey) || '[]'); } catch(_) {}
+  msgs.push({ id: msgId, remetente: 'cliente', etapa: idx, texto: `[${tituloAtual}] ${msgTxt}`, hora: horaAgora, dataHoraFmt: emFmt });
+  try { localStorage.setItem(chatKey, JSON.stringify(msgs)); } catch(_) {}
+  if (typeof renderizarMensagens === 'function') renderizarMensagens(msgs);
+
+  _etapaAtualizarBoxConfirmacaoCliente(cfg);
+  _etapaRenderizarHistoricoAgendamentosModal(idx, cfg);
+  _etapaRenderizarMensagensModal(idx, cfg);
+  atualizarStepperVisual(idx);
+
+  try {
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'mensagem',
+        remetente: 'cliente',
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        os: osNum,
+        etapa: idx,
+        etapa_titulo: tituloAtual,
+        texto: `[${tituloAtual}] ${msgTxt}`,
+        telefone: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || ''
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('✅ Agendamento Confirmado!', `${tituloAtual}: ${dFmt}${hFmt}`, '✅');
+  }
+}
+
+function etapaClienteAbrirReagendar() {
+  const reagBox = document.getElementById('etapa-modal-cli-reag-box');
+  if (!reagBox) return;
+  const aberto = reagBox.style.display === 'block';
+  reagBox.style.display = aberto ? 'none' : 'block';
+  if (!aberto) {
+    const map = _etapaCarregarEstadoOs();
+    const ag = (map[_etapaEmEdicaoIdx] && map[_etapaEmEdicaoIdx].agendamento) || {};
+    const dInp = document.getElementById('etapa-cli-reag-data');
+    const hInp = document.getElementById('etapa-cli-reag-hora');
+    const oInp = document.getElementById('etapa-cli-reag-obs');
+    if (dInp) dInp.value = ag.data || '';
+    if (hInp) hInp.value = ag.hora || '';
+    if (oInp) oInp.value = '';
+  }
+}
+
+function etapaClienteEnviarReagendamento() {
+  const idx = _etapaEmEdicaoIdx;
+  const dataSug = ((document.getElementById('etapa-cli-reag-data') || {}).value || '').trim();
+  const horaSug = ((document.getElementById('etapa-cli-reag-hora') || {}).value || '').trim();
+  const motivo = ((document.getElementById('etapa-cli-reag-obs') || {}).value || '').trim();
+
+  if (!dataSug) {
+    alert('Escolha uma nova data sugerida para solicitar o reagendamento.');
+    return;
+  }
+
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const cfg = map[idx] || {};
+  const ag = cfg.agendamento || {};
+  const tituloAtual = cfg.titulo || def.titulo;
+  const agora = new Date();
+  const emFmt = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const emIso = agora.toISOString();
+  const dFmt = dataSug.split('-').reverse().join('/');
+  const hFmt = horaSug ? (' às ' + horaSug) : '';
+
+  const confObj = {
+    status: 'solicitou_reagendamento',
+    dataSugerida: dataSug,
+    horaSugerida: horaSug,
+    motivo,
+    emFmt,
+    emIso
+  };
+  const novoHist = {
+    id: 'ag_cli_reag_' + Date.now() + '_' + idx,
+    etapa: idx,
+    etapaTitulo: tituloAtual,
+    tipo: 'cliente_reagendou',
+    autor: 'cliente',
+    autorLabel: '👤 Cliente',
+    data: dataSug,
+    hora: horaSug,
+    obs: motivo || 'Solicitação de reagendamento enviada pelo cliente.',
+    anterior: ag.data ? `${ag.data} ${ag.hora || ''}`.trim() : '',
+    registradoEmIso: emIso,
+    registradoEmFmt: emFmt
+  };
+
+  const histEtapa = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos.slice() : [];
+  histEtapa.unshift(novoHist);
+  cfg.agendamento = Object.assign({}, ag, { confirmacaoCliente: confObj });
+  cfg.historicoAgendamentos = histEtapa;
+
+  const msgTxt = `🔄 Solicito reagendamento para ${dFmt}${hFmt}${motivo ? ' — Motivo: ' + motivo : ''}.`;
+  const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + String(osNum).replace(/\D/g, ''));
+  const horaAgora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const msgId = Date.now();
+  const msgsEtapa = Array.isArray(cfg.mensagensEtapa) ? cfg.mensagensEtapa.slice() : [];
+  msgsEtapa.push({ id: msgId, remetente: 'cliente', autorLabel: '👤 Cliente', texto: msgTxt, hora: horaAgora, dataHoraFmt: emFmt });
+  cfg.mensagensEtapa = msgsEtapa;
+  map[idx] = cfg;
+  _etapaSalvarEstadoOs(map);
+
+  const histGeral = _etapaCarregarHistOs();
+  histGeral.unshift(novoHist);
+  _etapaSalvarHistOs(histGeral);
+
+  let msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(chatKey) || '[]'); } catch(_) {}
+  msgs.push({ id: msgId, remetente: 'cliente', etapa: idx, texto: `[${tituloAtual}] ${msgTxt}`, hora: horaAgora, dataHoraFmt: emFmt });
+  try { localStorage.setItem(chatKey, JSON.stringify(msgs)); } catch(_) {}
+  if (typeof renderizarMensagens === 'function') renderizarMensagens(msgs);
+
+  _etapaAtualizarBoxConfirmacaoCliente(cfg);
+  _etapaRenderizarHistoricoAgendamentosModal(idx, cfg);
+  _etapaRenderizarMensagensModal(idx, cfg);
+  atualizarStepperVisual(idx);
+
+  try {
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'mensagem',
+        remetente: 'cliente',
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        os: osNum,
+        etapa: idx,
+        etapa_titulo: tituloAtual,
+        texto: `[${tituloAtual}] ${msgTxt}`,
+        telefone: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || ''
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('🔄 Reagendamento Solicitado!', `Enviado para ${dFmt}${hFmt}.`, '📅');
+  }
+}
+
+function clienteConfirmarAgendamento() {
+  const map = _etapaCarregarEstadoOs();
+  let idxAlvo = 2;
+  for (let i = 1; i <= 6; i++) {
+    if (map[i] && map[i].agendamento && map[i].agendamento.data) { idxAlvo = i; break; }
+  }
+  _etapaEmEdicaoIdx = idxAlvo;
+  if (map[idxAlvo] && map[idxAlvo].agendamento && map[idxAlvo].agendamento.data) {
+    etapaClienteConfirmarAgendamento();
+  } else {
+    const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
+    const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + String(osNum).replace(/\D/g, ''));
+    const agora = new Date();
+    const horaAgora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    let msgs = [];
+    try { msgs = JSON.parse(localStorage.getItem(chatKey) || '[]'); } catch(_) {}
+    msgs.push({ id: Date.now(), remetente: 'cliente', texto: '✅ Confirmei o agendamento da O.S. ' + osNum, hora: horaAgora, dataHoraFmt: agora.toLocaleDateString('pt-BR') + ' às ' + horaAgora });
+    try { localStorage.setItem(chatKey, JSON.stringify(msgs)); } catch(_) {}
+    if (typeof renderizarMensagens === 'function') renderizarMensagens(msgs);
+    if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('✅ Agendamento Confirmado!', 'Sua confirmação foi registrada e enviada.', '✅');
+  }
+}
+
+function clienteReagendarAgendamento() {
+  const map = _etapaCarregarEstadoOs();
+  let idxAlvo = 2;
+  for (let i = 1; i <= 6; i++) {
+    if (map[i] && map[i].agendamento && map[i].agendamento.data) { idxAlvo = i; break; }
+  }
+  abrirModalEtapaProjeto(idxAlvo);
+  const wrap = document.getElementById('etapa-modal-cliente-resposta-wrap');
+  if (wrap) wrap.style.display = 'block';
+  etapaClienteAbrirReagendar();
 }
 
 function fecharModalEtapaProjeto(e) {
@@ -11462,6 +11979,15 @@ window.etapaMarcarStatus = etapaMarcarStatus;
 window.etapaSalvarGeral = etapaSalvarGeral;
 window.etapaAgendarOuReagendar = etapaAgendarOuReagendar;
 window.etapaEnviarMensagem = etapaEnviarMensagem;
+window.etapaEditarMensagem = etapaEditarMensagem;
+window.etapaExcluirMensagem = etapaExcluirMensagem;
+window.chatEditarMensagem = chatEditarMensagem;
+window.chatExcluirMensagem = chatExcluirMensagem;
+window.etapaClienteConfirmarAgendamento = etapaClienteConfirmarAgendamento;
+window.etapaClienteAbrirReagendar = etapaClienteAbrirReagendar;
+window.etapaClienteEnviarReagendamento = etapaClienteEnviarReagendamento;
+window.clienteConfirmarAgendamento = clienteConfirmarAgendamento;
+window.clienteReagendarAgendamento = clienteReagendarAgendamento;
 window.etapaAoSelecionarFoto = etapaAoSelecionarFoto;
 window.pixAoSelecionarComprovante = pixAoSelecionarComprovante;
 window.pixLerComprovanteAtivo = pixLerComprovanteAtivo;
@@ -11536,6 +12062,28 @@ window.pixExcluirComprovante = pixExcluirComprovante;
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <button type="button" id="etapa-btn-agendar" onclick="etapaAgendarOuReagendar('agendado')" style="padding:9px;border-radius:9px;border:1px solid #0ea5e9;background:rgba(14,165,233,0.22);color:#7dd3fc;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">📅 Agendar</button>
           <button type="button" id="etapa-btn-reagendar" onclick="etapaAgendarOuReagendar('reagendado')" style="padding:9px;border-radius:9px;border:1px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">🔄 Reagendar</button>
+        </div>
+
+        <!-- RESPOSTA DO CLIENTE: CONFIRMAR OU REAGENDAR O AGENDAMENTO -->
+        <div id="etapa-modal-cliente-resposta-wrap" style="display:none;border-top:1px dashed rgba(34,197,94,0.35);padding-top:9px;margin-bottom:10px;">
+          <div style="font-size:10.5px;font-weight:900;color:#86efac;text-transform:uppercase;margin-bottom:6px;">👤 Confirmação do Cliente</div>
+          <div id="etapa-modal-cliente-ag-status" style="font-size:11px;font-weight:700;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.1);color:#bae6fd;margin-bottom:8px;"></div>
+          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px;">
+            <button type="button" onclick="etapaClienteConfirmarAgendamento()" style="padding:9px 8px;border-radius:9px;border:1.5px solid #22c55e;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">✅ Confirmar Agendamento</button>
+            <button type="button" onclick="etapaClienteAbrirReagendar()" style="padding:9px 8px;border-radius:9px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.18);color:#fde68a;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">🔄 Reagendar</button>
+          </div>
+          <div id="etapa-modal-cli-reag-box" style="display:none;margin-top:9px;padding:10px;border-radius:10px;background:rgba(9,12,20,0.85);border:1px solid rgba(245,158,11,0.45);">
+            <div style="font-size:11px;font-weight:800;color:#fde68a;margin-bottom:7px;">📅 Escolha nova data e horário sugeridos:</div>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:7px;margin-bottom:7px;">
+              <input type="date" id="etapa-cli-reag-data" style="width:100%;box-sizing:border-box;background:#101420;border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:7px 8px;color:#fff;font-size:12px;outline:none;font-family:var(--font);" />
+              <input type="time" id="etapa-cli-reag-hora" style="width:100%;box-sizing:border-box;background:#101420;border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:7px 8px;color:#fff;font-size:12px;outline:none;font-family:var(--font);" />
+            </div>
+            <input type="text" id="etapa-cli-reag-obs" placeholder="Motivo ou observação (opcional)..." style="width:100%;box-sizing:border-box;background:#101420;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:7px 9px;color:#fff;font-size:11.5px;margin-bottom:7px;outline:none;font-family:var(--font);" />
+            <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:7px;">
+              <button type="button" onclick="etapaClienteEnviarReagendamento()" style="padding:8px;border-radius:8px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#090c14;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">✓ Enviar Reagendamento</button>
+              <button type="button" onclick="document.getElementById('etapa-modal-cli-reag-box').style.display='none'" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--font);">Cancelar</button>
+            </div>
+          </div>
         </div>
 
         <div style="border-top:1px dashed rgba(56,189,248,0.28);padding-top:9px;">
