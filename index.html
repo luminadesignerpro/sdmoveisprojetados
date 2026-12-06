@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.128').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.129').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -5765,8 +5765,8 @@
           <button type="button" onclick="cpExcluirSelecionados()" style="flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(239,68,68,0.5);background:rgba(239,68,68,0.2);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;">🗑️ Excluir Selecionados</button>
         </div>
       </div>
-      <!-- Filtro rápido de fabricantes -->
-      <div id="cp-fabricantes-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
+      <!-- Filtro rápido de fabricantes ocultado conforme layout solicitado -->
+      <div id="cp-fabricantes-tabs" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
 
       <!-- Filtro padronizado de grupos/categorias ocultado conforme layout solicitado -->
       <div id="cp-categorias-tabs" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
@@ -5985,6 +5985,16 @@
           <button type="button" onclick="cpAplicarEdicaoEmLote()" style="padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;font-size:12px;font-weight:900;cursor:pointer;">💾 Editar Vários</button>
           <button type="button" onclick="cpExcluirEmLoteConfig()" style="padding:10px;border-radius:9px;border:1px solid rgba(239,68,68,0.5);background:rgba(239,68,68,0.2);color:#fca5a5;font-size:12px;font-weight:900;cursor:pointer;">🗑️ Excluir Vários</button>
         </div>
+      </div>
+
+      <!-- 4) Identificar e excluir produtos duplicados -->
+      <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:12px;margin-top:12px;">
+        <div style="font-size:12.5px;font-weight:800;color:#fbbf24;margin-bottom:4px;">🔍 Produtos Duplicados (Nome ou Foto Igual)</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-bottom:8px;">Identifica itens repetidos dentro do mesmo fabricante (mesmo nome ou mesma imagem) mantendo 1 unidade (priorizando o que tem preço) e permite excluir os duplicados.</div>
+        <label style="display:block;font-size:10.5px;color:#94a3b8;font-weight:700;margin-bottom:3px;">Onde procurar duplicados:</label>
+        <select id="cp-cfg-escopo-dup" style="width:100%;background:#0b0f17;border:1px solid #2b3548;border-radius:8px;padding:8px 10px;color:#fff;font-size:12px;margin-bottom:8px;outline:none;"></select>
+        <button type="button" id="btn-cp-identificar-dup" onclick="cpIdentificarDuplicadosConfig()" style="width:100%;padding:10px;border-radius:9px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.2);color:#fde68a;font-size:12px;font-weight:900;cursor:pointer;">🔍 Identificar Produtos Duplicados</button>
+        <div id="cp-cfg-dup-resultado" style="display:none;margin-top:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px;"></div>
       </div>
     </div>
   </div>
@@ -11587,7 +11597,13 @@ function goTab(t, bypassAuth = false) {
   if (t==='veiculos')   { renderVeiculosView(); }
   if (t==='projetos')   { if (typeof renderProjetosView === 'function') renderProjetosView(); }
   if (t==='catalogo')   { if (typeof renderCatalogoView === 'function') renderCatalogoView(); }
-  if (t==='catalogo-preco') { if (typeof renderCatalogoPrecoView === 'function') renderCatalogoPrecoView(); }
+  if (t==='catalogo-preco') {
+    const inpBuscaCp = document.getElementById('cp-busca-input');
+    if (inpBuscaCp) inpBuscaCp.value = '';
+    if (typeof cpFiltrarMostruario === 'function') cpFiltrarMostruario('');
+    if (typeof cpSelecionarFabricante === 'function') cpSelecionarFabricante('todos');
+    if (typeof renderCatalogoPrecoView === 'function') renderCatalogoPrecoView();
+  }
   if (t==='minha-casa') { if (typeof renderMinhaCasa === 'function') renderMinhaCasa(); }
 
   // Rola para o topo do painel correspondente
@@ -54518,30 +54534,8 @@ function cpSelecionarCategoria(cat) {
 function _cpRenderTabsFabricantes() {
   const wrap = document.getElementById('cp-fabricantes-tabs');
   if (!wrap) return;
-  const totalItens = _cpItensCache.length;
-  const btnTodosAtivo = _cpFabSelecionado === 'todos';
-
-  let html = `
-    <button type="button" onclick="cpSelecionarFabricante('todos')" style="padding:7px 12px;border-radius:999px;border:1.5px solid ${btnTodosAtivo ? 'var(--gold)' : 'rgba(255,255,255,0.14)'};background:${btnTodosAtivo ? 'rgba(201,168,76,0.22)' : '#0d1117'};color:${btnTodosAtivo ? 'var(--gold-light)' : '#cbd5e1'};font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-      <span>🏭</span> <span>Todos</span>
-      <span style="background:rgba(255,255,255,0.12);padding:1px 7px;border-radius:999px;font-size:10.5px;">${totalItens}</span>
-    </button>`;
-
-  _cpFabricantesCache.forEach(fab => {
-    const ativo = _cpFabSelecionado === fab.id;
-    const qtd = _cpItensCache.filter(it => it.fabricanteId === fab.id).length;
-    const thumb = fab.foto
-      ? `<img src="${fab.foto}" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.3);" />`
-      : `<span>🏷️</span>`;
-    html += `
-      <button type="button" onclick="cpSelecionarFabricante('${fab.id}')" style="padding:7px 12px;border-radius:999px;border:1.5px solid ${ativo ? '#10b981' : 'rgba(255,255,255,0.14)'};background:${ativo ? 'rgba(16,185,129,0.2)' : '#0d1117'};color:${ativo ? '#6ee7b7' : '#e2e8f0'};font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-        ${thumb}
-        <span>${_cpEscHtml(fab.nome)}</span>
-        <span style="background:rgba(255,255,255,0.12);padding:1px 7px;border-radius:999px;font-size:10.5px;">${qtd}</span>
-      </button>`;
-  });
-
-  wrap.innerHTML = html;
+  wrap.innerHTML = '';
+  wrap.style.display = 'none';
 }
 
 function cpSelecionarFabricante(fabId) {
@@ -55237,7 +55231,7 @@ function _cpPopularEscoposConfig() {
     opcoes.push(`<option value="fab:${_cpEscHtml(f.id)}">🏷️ ${ _cpEscHtml(f.nome) } (${qF} itens)</option>`);
   });
 
-  ['cp-cfg-escopo-pct', 'cp-cfg-escopo-lote'].forEach(id => {
+  ['cp-cfg-escopo-pct', 'cp-cfg-escopo-lote', 'cp-cfg-escopo-dup'].forEach(id => {
     const sel = document.getElementById(id);
     if (sel) sel.innerHTML = opcoes.join('');
   });
@@ -55269,6 +55263,12 @@ function cpAbrirModalConfig(foco = '') {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  _cpDuplicadosEncontradosIds = new Set();
+  const boxDup = document.getElementById('cp-cfg-dup-resultado');
+  if (boxDup) {
+    boxDup.style.display = 'none';
+    boxDup.innerHTML = '';
+  }
   const m = document.getElementById('modal-cp-config');
   if (m) {
     if (m.parentNode !== document.body) document.body.appendChild(m);
@@ -55413,6 +55413,285 @@ async function cpExcluirEmLoteConfig() {
   if (typeof showToast === 'function') showToast(`🗑️ ${apagarSet.size} item(ns) excluído(s)!`);
 }
 
+let _cpDuplicadosEncontradosIds = new Set();
+const _cpFotoAssinaturaCache = new Map();
+
+function _cpNormDupNome(nome) {
+  let s = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  s = s.replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!s || /^padrao\s+\d+$/.test(s) || /^pag(?:ina)?\s+\d+$/.test(s)) return '';
+  return s;
+}
+
+function _cpCalcFotoAssinaturaRGB(src) {
+  const key = String(src || '').trim();
+  if (!key) return Promise.resolve(null);
+  if (_cpFotoAssinaturaCache.has(key)) return Promise.resolve(_cpFotoAssinaturaCache.get(key));
+
+  return new Promise(resolve => {
+    try {
+      const img = new Image();
+      if (/^https?:\/\//i.test(key) && !key.startsWith(location.origin)) {
+        img.crossOrigin = 'anonymous';
+      }
+      let finalizado = false;
+      const done = (val) => {
+        if (finalizado) return;
+        finalizado = true;
+        _cpFotoAssinaturaCache.set(key, val);
+        resolve(val);
+      };
+      const timer = setTimeout(() => done(null), 2500);
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 8;
+          canvas.height = 8;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return done(null);
+          ctx.drawImage(img, 0, 0, 8, 8);
+          const data = ctx.getImageData(0, 0, 8, 8).data;
+          const rgb = new Uint8Array(192);
+          let sumLum = 0;
+          let sumLumSq = 0;
+          for (let i = 0, j = 0; i < 64; i++, j += 4) {
+            const r = data[j], g = data[j + 1], b = data[j + 2];
+            rgb[i * 3] = r;
+            rgb[i * 3 + 1] = g;
+            rgb[i * 3 + 2] = b;
+            const lum = r * 0.299 + g * 0.587 + b * 0.114;
+            sumLum += lum;
+            sumLumSq += lum * lum;
+          }
+          const mean = sumLum / 64;
+          const std = Math.sqrt(Math.max(0, (sumLumSq / 64) - (mean * mean)));
+          done({ rgb, std });
+        } catch (_) {
+          done(null);
+        }
+      };
+      img.onerror = () => { clearTimeout(timer); done(null); };
+      img.src = key;
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+function _cpDistAssinaturaRGB(sigA, sigB) {
+  if (!sigA || !sigB || !sigA.rgb || !sigB.rgb) return 999;
+  let total = 0;
+  const a = sigA.rgb, b = sigB.rgb;
+  for (let i = 0; i < 192; i++) {
+    total += Math.abs(a[i] - b[i]);
+  }
+  return total / 192;
+}
+
+function _cpPontuarItemManter(it) {
+  const temV15 = Number(it.precoVista || 0) > 0 ? 1 : 0;
+  const temV06 = Number(it.precoVista06 || 0) > 0 ? 1 : 0;
+  const temP15 = Number(it.precoPrazo || 0) > 0 ? 1 : 0;
+  const temP06 = Number(it.precoPrazo06 || 0) > 0 ? 1 : 0;
+  const qtdPrecos = temV15 + temV06 + temP15 + temP06;
+  const norm = _cpNormDupNome(it.nome);
+  const nomeGenerico = /^(inicio|sumario|indice|capa|lancamentos|catalogo)\b/.test(norm) ? -5 : 0;
+  return (qtdPrecos * 100) + (it.editadoManualmente ? 20 : 0) + nomeGenerico + (norm ? 2 : 0);
+}
+
+async function cpIdentificarDuplicadosConfig() {
+  const btn = document.getElementById('btn-cp-identificar-dup');
+  const box = document.getElementById('cp-cfg-dup-resultado');
+  const escopo = (document.getElementById('cp-cfg-escopo-dup') || {}).value || 'todos';
+  const alvos = _cpObterItensPorEscopo(escopo);
+
+  if (!alvos.length) {
+    alert('Nenhum item encontrado neste escopo para verificar duplicados.');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Analisando nomes e fotos...';
+  }
+  if (box) {
+    box.style.display = 'block';
+    box.innerHTML = '<div style="font-size:11.5px;color:#fde68a;">Analisando itens e comparando imagens...</div>';
+  }
+
+  try {
+    // Pré-calcula assinaturas de fotos em lotes pequenos para não travar a interface
+    const fotosUnicas = Array.from(new Set(alvos.map(it => String(it.foto || '').trim()).filter(Boolean)));
+    for (let i = 0; i < fotosUnicas.length; i += 25) {
+      const lote = fotosUnicas.slice(i, i + 25);
+      await Promise.all(lote.map(src => _cpCalcFotoAssinaturaRGB(src)));
+    }
+
+    // Agrupa por fabricante (nunca mistura padrões de fabricantes distintos)
+    const porFab = new Map();
+    alvos.forEach(it => {
+      const fid = String(it.fabricanteId || 'sem_fab');
+      if (!porFab.has(fid)) porFab.set(fid, []);
+      porFab.get(fid).push(it);
+    });
+
+    const gruposDuplicados = [];
+    const idsParaRemover = new Set();
+
+    porFab.forEach((lista) => {
+      if (lista.length < 2) return;
+      const n = lista.length;
+      const parent = Array.from({ length: n }, (_, i) => i);
+      const find = (x) => {
+        while (parent[x] !== x) {
+          parent[x] = parent[parent[x]];
+          x = parent[x];
+        }
+        return x;
+      };
+      const union = (a, b) => {
+        const ra = find(a), rb = find(b);
+        if (ra !== rb) parent[rb] = ra;
+      };
+
+      const meta = lista.map(it => ({
+        norm: _cpNormDupNome(it.nome),
+        foto: String(it.foto || '').trim(),
+        sig: _cpFotoAssinaturaCache.get(String(it.foto || '').trim()) || null
+      }));
+
+      // 1) Match exato por nome normalizado (O(n))
+      const porNome = new Map();
+      meta.forEach((m, idx) => {
+        if (!m.norm) return;
+        if (porNome.has(m.norm)) union(porNome.get(m.norm), idx);
+        else porNome.set(m.norm, idx);
+      });
+
+      // 2) Match exato por URL/dataUrl da foto (O(n))
+      const porFotoStr = new Map();
+      meta.forEach((m, idx) => {
+        if (!m.foto) return;
+        if (porFotoStr.has(m.foto)) union(porFotoStr.get(m.foto), idx);
+        else porFotoStr.set(m.foto, idx);
+      });
+
+      // 3) Match visual por foto texturizada/recortada semelhante (ex: Início Sinestesia vs Sumário)
+      for (let i = 0; i < n; i++) {
+        const si = meta[i].sig;
+        if (!si || si.std < 8) continue;
+        for (let j = i + 1; j < n; j++) {
+          if (find(i) === find(j)) continue;
+          const sj = meta[j].sig;
+          if (!sj || sj.std < 8) continue;
+          if (_cpDistAssinaturaRGB(si, sj) <= 5.0) {
+            union(i, j);
+          }
+        }
+      }
+
+      const buckets = new Map();
+      for (let i = 0; i < n; i++) {
+        const r = find(i);
+        if (!buckets.has(r)) buckets.set(r, []);
+        buckets.get(r).push(lista[i]);
+      }
+
+      buckets.forEach(grupo => {
+        if (grupo.length < 2) return;
+        grupo.sort((a, b) => {
+          const diffScore = _cpPontuarItemManter(b) - _cpPontuarItemManter(a);
+          if (diffScore !== 0) return diffScore;
+          const oa = typeof a.ordem === 'number' ? a.ordem : 99999;
+          const ob = typeof b.ordem === 'number' ? b.ordem : 99999;
+          if (oa !== ob) return oa - ob;
+          return (a.criadoEm || 0) - (b.criadoEm || 0);
+        });
+        const manter = grupo[0];
+        const duplicados = grupo.slice(1);
+        duplicados.forEach(d => idsParaRemover.add(d.id));
+        gruposDuplicados.push({ manter, duplicados });
+      });
+    });
+
+    _cpDuplicadosEncontradosIds = idsParaRemover;
+
+    if (!box) return;
+    if (!idsParaRemover.size) {
+      box.innerHTML = `<div style="font-size:12px;color:#86efac;font-weight:700;">✅ Nenhum produto duplicado encontrado entre os ${alvos.length} itens analisados.</div>`;
+      return;
+    }
+
+    const previewHtml = gruposDuplicados.slice(0, 25).map(g => {
+      const fabNome = (_cpFabricantesCache.find(f => f.id === g.manter.fabricanteId) || {}).nome || '';
+      const nomesRem = g.duplicados.map(d => _cpEscHtml(d.nome || 'Sem nome')).join(', ');
+      return `
+        <div style="font-size:11px;line-height:1.35;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+          <div style="color:#86efac;font-weight:700;">✔ Manter: ${_cpEscHtml(g.manter.nome || 'Sem nome')}${fabNome ? ` <span style="color:#94a3b8;font-weight:500;">(${_cpEscHtml(fabNome)})</span>` : ''}</div>
+          <div style="color:#fca5a5;">✖ Duplicado(s): ${nomesRem}</div>
+        </div>`;
+    }).join('');
+    const extraTxt = gruposDuplicados.length > 25 ? `<div style="font-size:10.5px;color:#94a3b8;margin-top:4px;">...e mais ${gruposDuplicados.length - 25} grupo(s) duplicado(s).</div>` : '';
+
+    box.innerHTML = `
+      <div style="font-size:12.5px;font-weight:900;color:#fbbf24;margin-bottom:6px;">
+        ⚠️ Encontrados ${idsParaRemover.size} item(ns) duplicado(s) em ${gruposDuplicados.length} grupo(s):
+      </div>
+      <div style="max-height:175px;overflow-y:auto;padding-right:4px;margin-bottom:10px;">
+        ${previewHtml}
+        ${extraTxt}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" onclick="cpMarcarDuplicadosNosCards()" style="padding:9px 8px;border-radius:9px;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;">☑️ Marcar nos Cards</button>
+        <button type="button" onclick="cpExcluirDuplicadosConfig()" style="padding:9px 8px;border-radius:9px;border:none;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">🗑️ Excluir Duplicados (${idsParaRemover.size})</button>
+      </div>`;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🔍 Identificar Produtos Duplicados';
+    }
+  }
+}
+
+function cpMarcarDuplicadosNosCards() {
+  if (!_cpDuplicadosEncontradosIds || !_cpDuplicadosEncontradosIds.size) {
+    alert('Identifique os duplicados primeiro.');
+    return;
+  }
+  const dupItems = _cpItensCache.filter(it => _cpDuplicadosEncontradosIds.has(it.id));
+  if (_cpFabSelecionado === 'todos' && dupItems.length) {
+    _cpFabSelecionado = dupItems[0].fabricanteId || 'todos';
+  }
+  _cpModoSelecao = true;
+  _cpSelecionadosIds = new Set(_cpDuplicadosEncontradosIds);
+  cpFecharModalConfig();
+  _cpAtualizarBarraSelecao();
+  _cpRenderMostruario();
+  if (typeof showToast === 'function') showToast(`☑️ ${_cpSelecionadosIds.size} duplicado(s) marcado(s) nos cards!`);
+}
+
+async function cpExcluirDuplicadosConfig() {
+  if (!_cpDuplicadosEncontradosIds || !_cpDuplicadosEncontradosIds.size) {
+    alert('Nenhum produto duplicado listado para excluir.');
+    return;
+  }
+  const qtd = _cpDuplicadosEncontradosIds.size;
+  if (!confirm(`⚠️ Deseja realmente excluir os ${qtd} produto(s) duplicado(s), mantendo 1 unidade de cada?`)) return;
+
+  const apagarSet = new Set(_cpDuplicadosEncontradosIds);
+  await _cpExcluirItensIdsBatchDB(apagarSet);
+  apagarSet.forEach(id => _cpSelecionadosIds.delete(id));
+  _cpDuplicadosEncontradosIds.clear();
+  _cpAtualizarBarraSelecao();
+  await renderCatalogoPrecoView(true);
+  cpFecharModalConfig();
+  if (typeof showToast === 'function') showToast(`🗑️ ${apagarSet.size} duplicado(s) excluído(s)!`);
+}
+
+window.cpIdentificarDuplicadosConfig = cpIdentificarDuplicadosConfig;
+window.cpMarcarDuplicadosNosCards = cpMarcarDuplicadosNosCards;
+window.cpExcluirDuplicadosConfig = cpExcluirDuplicadosConfig;
 window.cpAtivarSelecaoMultipla = cpAtivarSelecaoMultipla;
 window.cpAlternarSelecaoItem = cpAlternarSelecaoItem;
 window.cpSelecionarTodosVisiveis = cpSelecionarTodosVisiveis;
