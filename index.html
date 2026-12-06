@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.125').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.126').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -46198,15 +46198,15 @@ window.addEventListener('popstate', aplicarRetornoComparativo);
     </div>
 
     <div style="display:flex;flex-direction:column;gap:12px;">
-      <!-- OPÇÃO 1: APP ICSEE (CÂMERAS DE VIGILÂNCIA / SERRARIA A) -->
-      <button type="button" onclick="fecharModalOpcoesCamera(); abrirAppICSee();" style="width:100%;padding:14px 12px;background:linear-gradient(135deg,rgba(6,182,212,0.2),rgba(2,132,199,0.25));border:2px solid #06b6d4;border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;box-shadow:0 4px 16px rgba(6,182,212,0.25);transition:transform 0.15s, background 0.15s;" onmouseover="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.35),rgba(2,132,199,0.4))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.2),rgba(2,132,199,0.25))'">
-        <img src="icsee_icon.png" alt="iCSee" style="width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,0.4);border:1.5px solid rgba(255,255,255,0.2);" />
+      <!-- OPÇÃO 1: CÂMERA DO CELULAR -->
+      <input type="file" id="input-camera-celular-direta" accept="image/*" capture="environment" style="display:none;" onchange="aoCapturarFotoCameraCelular(event)" />
+      <button type="button" onclick="abrirCameraDoCelularDireto()" style="width:100%;padding:14px 12px;background:linear-gradient(135deg,rgba(6,182,212,0.2),rgba(2,132,199,0.25));border:2px solid #06b6d4;border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;box-shadow:0 4px 16px rgba(6,182,212,0.25);transition:transform 0.15s, background 0.15s;" onmouseover="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.35),rgba(2,132,199,0.4))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.2),rgba(2,132,199,0.25))'">
+        <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#0284c7);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(6,182,212,0.4);">
+          📱
+        </div>
         <div style="flex:1;">
-          <div style="font-size:15px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px;">
-            <span>Abrir App iCSee</span>
-            <span style="background:#10b981;color:#000;font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:999px;">AO VIVO</span>
-          </div>
-          <div style="font-size:11.5px;color:#7dd3fc;margin-top:2px;">Câmeras de Segurança (Serraria A, Fábrica)</div>
+          <div style="font-size:15px;font-weight:900;color:#fff;">Câmera do Celular</div>
+          <div style="font-size:11.5px;color:#7dd3fc;margin-top:2px;">Abrir câmera do aparelho para tirar foto</div>
         </div>
         <span style="font-size:20px;color:#38bdf8;font-weight:bold;">➔</span>
       </button>
@@ -46222,19 +46222,8 @@ window.addEventListener('popstate', aplicarRetornoComparativo);
         </div>
         <span style="font-size:20px;color:#fbbf24;font-weight:bold;">➔</span>
       </button>
-      <!-- OPÇÃO 3: GALERIA DE FOTOS E VÍDEOS -->
-      <button type="button" onclick="fecharModalOpcoesCamera(); abrirGaleriaCamera();" style="width:100%;padding:14px 12px;background:linear-gradient(135deg,rgba(139,92,246,0.18),rgba(109,40,217,0.22));border:1.5px solid rgba(139,92,246,0.5);border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,0.3);transition:transform 0.15s;" onmouseover="this.style.background='linear-gradient(135deg,rgba(139,92,246,0.32),rgba(109,40,217,0.38))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(139,92,246,0.18),rgba(109,40,217,0.22))'">
-        <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(139,92,246,0.4);">
-          🖼️
-        </div>
-        <div style="flex:1;">
-          <div style="font-size:14.5px;font-weight:900;color:#fff;">Galeria de Fotos e Vídeos</div>
-          <div style="font-size:11.5px;color:#c4b5fd;margin-top:2px;">Fotos e Vídeos Salvos do Sistema</div>
-        </div>
-        <span style="font-size:20px;color:#a78bfa;font-weight:bold;">➔</span>
-      </button>
 
-      <!-- OPÇÃO 4: PORTFÓLIO DE TRABALHOS -->
+      <!-- OPÇÃO 3: PORTFÓLIO DE TRABALHOS -->
       <button type="button" onclick="fecharModalOpcoesCamera(); abrirModalPortfolio();" style="width:100%;padding:14px 12px;background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.2));border:1.5px solid rgba(16,185,129,0.5);border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,0.3);transition:transform 0.15s;" onmouseover="this.style.background='linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.35))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.2))'">
         <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(16,185,129,0.4);">
           🗂️
@@ -46369,6 +46358,49 @@ function fecharModalOpcoesCamera() {
   if (m) m.style.display = 'none';
 }
 window.fecharModalOpcoesCamera = fecharModalOpcoesCamera;
+
+function abrirCameraDoCelularDireto() {
+  const inp = document.getElementById('input-camera-celular-direta');
+  if (inp) {
+    inp.value = '';
+    inp.click();
+  }
+  fecharModalOpcoesCamera();
+}
+window.abrirCameraDoCelularDireto = abrirCameraDoCelularDireto;
+
+async function aoCapturarFotoCameraCelular(event) {
+  const file = event && event.target && event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const dataUrl = typeof _cpComprimirFoto === 'function'
+      ? await _cpComprimirFoto(file, 1400)
+      : await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = e => resolve(e.target.result);
+          r.onerror = () => reject(new Error('Falha'));
+          r.readAsDataURL(file);
+        });
+    const arr = carregarGaleria();
+    arr.unshift({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: 'image',
+      data: dataUrl,
+      name: file.name || ('Foto_' + Date.now() + '.jpg'),
+      camera: 'Câmera do Celular',
+      timestamp: Date.now(),
+      size: file.size || 0
+    });
+    salvarGaleriaStorage(arr);
+    if (typeof abrirPreviewGaleria === 'function') abrirPreviewGaleria(0);
+    if (typeof mostrarToast === 'function') mostrarToast('📱 Foto capturada da câmera do celular!');
+    else if (typeof showToast === 'function') showToast('📱 Foto capturada da câmera do celular!');
+  } catch (e) {
+    alert('Não foi possível capturar a foto pela câmera do celular.');
+  }
+  if (event && event.target) event.target.value = '';
+}
+window.aoCapturarFotoCameraCelular = aoCapturarFotoCameraCelular;
 
 function abrirAppICSee() {
   const isAndroid = /android/i.test(navigator.userAgent);
