@@ -41,6 +41,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="pdf.min.js"></script>
   <style>
     .ponto-badge-tempo {
       background: rgba(14,165,233,0.12); border: 1px solid rgba(14,165,233,0.3);
@@ -2809,6 +2810,81 @@
             <button type="button" class="btn-copiar-pix" onclick="copiarChavePix()">
               <span id="btn-copiar-txt">📋 Copiar Chave PIX</span>
             </button>
+          </div>
+
+          <!-- COMPROVANTE PIX: BUSCAR ARQUIVO/FOTO, LER VALOR, VISUALIZAR E CALCULAR AUTOMATICAMENTE -->
+          <div id="pix-comprovante-section" style="margin-top:14px;background:rgba(8,14,18,0.75);border:1.5px solid rgba(37,211,102,0.38);border-radius:14px;padding:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <div>
+                <div style="font-size:13.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px;">
+                  <span>🧾</span> <span>Enviar &amp; Ler Comprovante PIX</span>
+                </div>
+                <div style="font-size:11px;color:#86efac;margin-top:2px;">
+                  Busque o arquivo PDF ou foto do comprovante para ler o valor e calcular automaticamente sobre o total da O.S.
+                </div>
+              </div>
+            </div>
+
+            <input type="file" id="pix-comp-input-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="pixAoSelecionarComprovante(this, 'pdf')" />
+            <input type="file" id="pix-comp-input-foto" accept="image/*" style="display:none;" onchange="pixAoSelecionarComprovante(this, 'foto')" />
+            <input type="file" id="pix-comp-input-cam" accept="image/*" capture="environment" style="display:none;" onchange="pixAoSelecionarComprovante(this, 'foto')" />
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+              <button type="button" onclick="document.getElementById('pix-comp-input-pdf').click()" style="background:rgba(59,130,246,0.16);border:1.5px solid rgba(59,130,246,0.5);color:#93c5fd;padding:10px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font);">
+                <span>📁</span> <span>Buscar Arquivo (PDF)</span>
+              </button>
+              <button type="button" onclick="document.getElementById('pix-comp-input-foto').click()" style="background:rgba(201,168,76,0.16);border:1.5px solid rgba(201,168,76,0.5);color:var(--gold-light);padding:10px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font);">
+                <span>🖼️</span> <span>Buscar Foto</span>
+              </button>
+              <button type="button" onclick="document.getElementById('pix-comp-input-cam').click()" style="background:rgba(37,211,102,0.14);border:1.5px solid rgba(37,211,102,0.45);color:#86efac;padding:10px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font);">
+                <span>📸</span> <span>Tirar Foto</span>
+              </button>
+            </div>
+
+            <!-- Box do comprovante atual em leitura/conferência -->
+            <div id="pix-comp-ativo-box" style="display:none;margin-top:12px;background:rgba(15,20,30,0.92);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div style="min-width:0;flex:1;">
+                  <div id="pix-comp-nome-arq" style="font-size:12.5px;font-weight:800;color:#fff;word-break:break-word;">comprovante.pdf</div>
+                  <div id="pix-comp-status" style="font-size:11.5px;color:#fbbf24;margin-top:2px;font-weight:700;">Pronto para leitura</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" onclick="pixVisualizarComprovanteAtivo()" style="background:rgba(59,130,246,0.2);border:1px solid rgba(59,130,246,0.5);color:#93c5fd;padding:7px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:var(--font);">
+                    👁️ Visualizar
+                  </button>
+                  <button type="button" onclick="pixLerComprovanteAtivo(true)" style="background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.5);color:var(--gold-light);padding:7px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:var(--font);">
+                    🔍 Ler Comprovante
+                  </button>
+                </div>
+              </div>
+
+              <!-- Valor lido + cálculo automático sobre o total da O.S. -->
+              <div style="background:rgba(0,0,0,0.45);border:1px solid rgba(37,211,102,0.3);border-radius:10px;padding:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <label for="pix-comp-valor-lido" style="font-size:11.5px;font-weight:800;color:#86efac;">💵 Valor do Comprovante (R$):</label>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input type="text" id="pix-comp-valor-lido" inputmode="decimal" placeholder="0,00" value="0,00"
+                      onfocus="this.select()"
+                      oninput="pixAtualizarPreviaCalculo()"
+                      style="width:125px;background:#0a0f18;border:1.5px solid #25D366;border-radius:8px;padding:7px 10px;color:#4ade80;font-size:15px;font-weight:900;text-align:right;outline:none;font-family:var(--font);" />
+                    <button type="button" onclick="pixAplicarValorComprovanteNaOs()" style="background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);white-space:nowrap;">
+                      ✓ Calcular / Aplicar
+                    </button>
+                  </div>
+                </div>
+
+                <div id="pix-comp-calculo-resumo" style="margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.12);font-size:11.5px;color:var(--text2);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;">
+                </div>
+              </div>
+
+              <details id="pix-comp-texto-wrap" style="display:none;margin-top:8px;">
+                <summary style="font-size:11px;color:var(--muted);cursor:pointer;font-weight:700;">Ver texto extraído do comprovante</summary>
+                <pre id="pix-comp-texto-pre" style="margin-top:6px;padding:8px;background:#070a10;border:1px solid rgba(255,255,255,0.08);border-radius:8px;font-size:10.5px;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;max-height:130px;overflow-y:auto;"></pre>
+              </details>
+            </div>
+
+            <!-- Lista de comprovantes anexados / calculados nesta O.S. -->
+            <div id="pix-comprovantes-salvos-wrap" style="margin-top:10px;"></div>
           </div>
 
           <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
@@ -8516,16 +8592,31 @@ function mudarAba(tab) {
       const condEl = document.getElementById('fin-condicao-pagamento');
       if (condEl) condEl.textContent = forma;
 
-      // Extrai valor pago e saldo restante (SEM dados fake)
-      let valorPagoNum = 0;
+      // Extrai valor pago e saldo restante (somando comprovantes PIX lidos desta O.S.)
+      let valorPagoBase = 0;
       if (osData && osData.valor_pago !== undefined && osData.valor_pago !== '') {
-        const vLimp = String(osData.valor_pago).replace(/[^\d,\.]/g, '').replace(',', '.');
-        valorPagoNum = parseFloat(vLimp) || 0;
+        valorPagoBase = parseMoneyCliente(osData.valor_pago);
       } else if (osData && osData.status === 'pago') {
-        valorPagoNum = totalNum;
-      } else {
-        valorPagoNum = 0;
+        valorPagoBase = totalNum;
       }
+
+      let somaComprovantesPix = 0;
+      let qtdComprovantesPix = 0;
+      if (osDigitos) {
+        try {
+          const pixResumoRaw = localStorage.getItem('sdv_cli_pix_resumo_' + osDigitos);
+          if (pixResumoRaw) {
+            const pixResumo = JSON.parse(pixResumoRaw);
+            somaComprovantesPix = Number(pixResumo.totalPago || 0) || 0;
+            qtdComprovantesPix = Number(pixResumo.qtd || 0) || 0;
+          }
+        } catch(_) {}
+      }
+
+      const valorPagoNum = valorPagoBase + somaComprovantesPix;
+      window._pixTotalOsAtual = totalNum;
+      window._pixPagoBaseAtual = valorPagoBase;
+      window._pixOsDigitosAtual = osDigitos;
 
       let saldoNum = Math.max(0, totalNum - valorPagoNum);
       const formatBRL = (val) => 'R$ ' + Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8581,12 +8672,16 @@ function mudarAba(tab) {
         if (saldoSub) saldoSub.textContent = 'Nenhum saldo pendente';
       } else if (pct > 0) {
         if (badge) {
-          badge.textContent = `🟡 Entrada Paga (${pct}%)`;
+          badge.textContent = `🟡 Entrada / Parcial Pago (${pct}%)`;
           badge.style.borderColor = 'var(--gold)';
           badge.style.color = 'var(--gold-light)';
           badge.style.background = 'rgba(201,168,76,0.15)';
         }
-        if (pagoSub) pagoSub.textContent = '✓ Entrada confirmada';
+        if (pagoSub) {
+          pagoSub.textContent = qtdComprovantesPix > 0
+            ? `✓ ${qtdComprovantesPix} comprovante(s) PIX lido(s)`
+            : '✓ Entrada confirmada';
+        }
         if (saldoSub) saldoSub.textContent = 'Restante na entrega';
       } else {
         if (badge) {
@@ -8597,6 +8692,13 @@ function mudarAba(tab) {
         }
         if (pagoSub) pagoSub.textContent = 'Pendente';
         if (saldoSub) saldoSub.textContent = 'Pendente de pagamento';
+      }
+
+      if (typeof pixRenderizarComprovantesSalvos === 'function') {
+        pixRenderizarComprovantesSalvos(osDigitos);
+      }
+      if (typeof pixAtualizarPreviaCalculo === 'function') {
+        pixAtualizarPreviaCalculo();
       }
 
       // Cronograma (apenas se for parcelado)
@@ -9341,6 +9443,617 @@ function baixarSincronizacaoAlarmeCalendario() {
   alert('📅 Arquivo de calendário baixado! Toque nele para importar os alarmes no despertador do celular.');
 }
 
+// ══════════════════════════════════════════════════════════════════════════
+//  COMPROVANTE PIX: BUSCAR ARQUIVO/FOTO, LER VALOR, VISUALIZAR E CALCULAR
+// ══════════════════════════════════════════════════════════════════════════
+const PIX_COMP_DB_NAME = 'sdv_cli_comprovantes_db';
+let _pixComprovanteAtivo = null; // { id, osDigitos, nome, tipo, mime, dataUrl, valor, textoLido, criadoEm }
+let _pixComprovantesCache = [];
+
+function copiarChavePix() {
+  const el = document.getElementById('pix-chave-texto');
+  const txt = el ? el.textContent.trim() : '';
+  if (!txt) return;
+  const done = () => {
+    const lbl = document.getElementById('btn-copiar-txt');
+    if (lbl) {
+      lbl.textContent = '✓ Chave Copiada!';
+      setTimeout(() => { lbl.textContent = '📋 Copiar Chave PIX'; }, 2500);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch(_) {}
+      done();
+    });
+  } else {
+    done();
+  }
+}
+
+function _pixEsc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function _pixFmtBRL(v) {
+  const n = Number(v || 0);
+  return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function _pixAbrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+    const req = indexedDB.open(PIX_COMP_DB_NAME, 1);
+    req.onupgradeneeded = function(e) {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('comprovantes')) {
+        db.createObjectStore('comprovantes', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _pixListarComprovantesDB(osDigitos) {
+  const keyLs = 'sdv_cli_pix_lista_' + (osDigitos || 'geral');
+  try {
+    const db = await _pixAbrirDB();
+    const todos = await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readonly');
+      const req = tx.objectStore('comprovantes').getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+    return todos.filter(x => !osDigitos || x.osDigitos === osDigitos);
+  } catch(_) {
+    try { return JSON.parse(localStorage.getItem(keyLs) || '[]'); } catch(__) { return []; }
+  }
+}
+
+async function _pixSalvarComprovanteDB(item) {
+  const keyLs = 'sdv_cli_pix_lista_' + (item.osDigitos || 'geral');
+  try {
+    const db = await _pixAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readwrite');
+      tx.objectStore('comprovantes').put(item);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {
+    const arr = await _pixListarComprovantesDB(item.osDigitos);
+    const idx = arr.findIndex(x => x.id === item.id);
+    if (idx >= 0) arr[idx] = item; else arr.push(item);
+    try { localStorage.setItem(keyLs, JSON.stringify(arr)); } catch(__) {}
+  }
+  await _pixAtualizarResumoLocal(item.osDigitos);
+}
+
+async function _pixExcluirComprovanteDB(id, osDigitos) {
+  const keyLs = 'sdv_cli_pix_lista_' + (osDigitos || 'geral');
+  try {
+    const db = await _pixAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readwrite');
+      tx.objectStore('comprovantes').delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {
+    const arr = (await _pixListarComprovantesDB(osDigitos)).filter(x => x.id !== id);
+    try { localStorage.setItem(keyLs, JSON.stringify(arr)); } catch(__) {}
+  }
+  await _pixAtualizarResumoLocal(osDigitos);
+}
+
+async function _pixAtualizarResumoLocal(osDigitos) {
+  if (!osDigitos) return 0;
+  const lista = await _pixListarComprovantesDB(osDigitos);
+  const totalPago = lista.reduce((acc, it) => acc + (Number(it.valor) || 0), 0);
+  try {
+    localStorage.setItem('sdv_cli_pix_resumo_' + osDigitos, JSON.stringify({
+      totalPago,
+      qtd: lista.length,
+      atualizadoEm: Date.now()
+    }));
+  } catch(_) {}
+  return totalPago;
+}
+
+function _pixComprimirImagemDataUrl(file, maxDim = 1600) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        try {
+          let w = img.width || maxDim;
+          let h = img.height || maxDim;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        } catch(_) {
+          resolve(ev.target.result);
+        }
+      };
+      img.onerror = () => resolve(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => reject(new Error('Falha ao ler foto'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function _pixPrepararCanvasOCR(imgOrCanvas) {
+  const srcW = imgOrCanvas.width || 800;
+  const srcH = imgOrCanvas.height || 1000;
+  const scale = srcW < 1000 ? 2 : 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(srcW * scale);
+  canvas.height = Math.round(srcH * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.filter = 'contrast(1.35) grayscale(1)';
+  ctx.drawImage(imgOrCanvas, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function _pixCarregarTesseract() {
+  if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+    return Promise.resolve(window.Tesseract);
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-pix-tesseract="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.Tesseract));
+      existing.addEventListener('error', () => reject(new Error('Falha ao carregar OCR')));
+      return;
+    }
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.dataset.pixTesseract = '1';
+    sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR indisponível'));
+    sc.onerror = () => reject(new Error('Sem conexão para carregar OCR'));
+    document.head.appendChild(sc);
+  });
+}
+
+function _pixExtrairValorComprovante(textoRaw) {
+  if (!textoRaw) return 0;
+  const texto = String(textoRaw)
+    .replace(/\u00a0/g, ' ')
+    .replace(/R\s*[\$5S]\s*/gi, 'R$ ')
+    .replace(/(\d)\s*([,\.])\s*(\d{2})(?!\d)/g, '$1$2$3');
+
+  const parseCandidato = (s) => {
+    if (!s) return 0;
+    let limpo = String(s).replace(/[^\d,\.]/g, '').trim();
+    if (!limpo) return 0;
+    if (limpo.includes(',') && limpo.includes('.')) {
+      if (limpo.lastIndexOf('.') < limpo.lastIndexOf(',')) {
+        limpo = limpo.replace(/\./g, '').replace(',', '.');
+      } else {
+        limpo = limpo.replace(/,/g, '');
+      }
+    } else if (limpo.includes(',')) {
+      limpo = limpo.replace(',', '.');
+    } else if (/^\d+\.\d{2}$/.test(limpo)) {
+      // ok
+    } else {
+      return 0;
+    }
+    const n = parseFloat(limpo);
+    return (isFinite(n) && n > 0 && n < 10000000) ? Math.round(n * 100) / 100 : 0;
+  };
+
+  // 1. Rótulos explícitos comuns em comprovantes PIX brasileiros
+  const regexRotulos = [
+    /(?:valor\s*(?:da\s*transfer[eê]ncia|do\s*pix|pago|recebido|enviado|total|liquido|l[ií]quido)?|total\s*pago|quantia)\s*[:\-]?\s*(?:R\$\s*)?([\d.]{1,12}[,\.]\d{2})/gi,
+    /R\$\s*([\d.]{1,12}[,\.]\d{2})/gi
+  ];
+
+  for (const re of regexRotulos) {
+    const encontrados = [];
+    let m;
+    while ((m = re.exec(texto)) !== null) {
+      const ctxAntes = texto.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
+      if (/tarifa|taxa|desconto|juros|multa|iof/.test(ctxAntes)) continue;
+      const v = parseCandidato(m[1]);
+      if (v > 0) encontrados.push(v);
+    }
+    if (encontrados.length > 0) {
+      return encontrados[0];
+    }
+  }
+
+  // 2. Fallback: qualquer valor decimal com centavos no formato brasileiro (X,XX)
+  const fallbackRe = /(?:^|\s)([\d]{1,3}(?:\.\d{3})*,\d{2}|[\d]{1,7},\d{2})(?:\s|$)/g;
+  const fallbackVals = [];
+  let mf;
+  while ((mf = fallbackRe.exec(texto)) !== null) {
+    const v = parseCandidato(mf[1]);
+    if (v > 0) fallbackVals.push(v);
+  }
+  return fallbackVals.length > 0 ? fallbackVals[0] : 0;
+}
+
+async function _pixLerTextoArquivo(comp) {
+  if (!comp || !comp.dataUrl) return '';
+  if (comp.tipo === 'pdf') {
+    if (typeof pdfjsLib === 'undefined') {
+      throw new Error('Leitor PDF não carregado');
+    }
+    if (pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+    }
+    const base64 = comp.dataUrl.split(',')[1] || '';
+    const binStr = atob(base64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+    const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    let textoTotal = '';
+    const maxPag = Math.min(pdfDoc.numPages || 1, 3);
+    for (let p = 1; p <= maxPag; p++) {
+      const page = await pdfDoc.getPage(p);
+      const tc = await page.getTextContent();
+      const lin = (tc.items || []).map(it => it.str || '').join(' ');
+      textoTotal += lin + '\n';
+    }
+    if (_pixExtrairValorComprovante(textoTotal) > 0 || textoTotal.trim().length > 25) {
+      return textoTotal.trim();
+    }
+    // PDF escaneado sem camada de texto -> renderiza página 1 e aplica OCR
+    const page1 = await pdfDoc.getPage(1);
+    const vp = page1.getViewport({ scale: 2 });
+    const c = document.createElement('canvas');
+    c.width = vp.width;
+    c.height = vp.height;
+    await page1.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const T = await _pixCarregarTesseract();
+    const prep = _pixPrepararCanvasOCR(c);
+    const res = await T.recognize(prep, 'por');
+    return (res && res.data && res.data.text) ? res.data.text : '';
+  }
+
+  // Foto / Imagem
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('Falha ao abrir imagem'));
+    im.src = comp.dataUrl;
+  });
+  const T = await _pixCarregarTesseract();
+  const prep = _pixPrepararCanvasOCR(img);
+  const res = await T.recognize(prep, 'por');
+  return (res && res.data && res.data.text) ? res.data.text : '';
+}
+
+async function pixAoSelecionarComprovante(input, tipo) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const osDigitos = window._pixOsDigitosAtual || String((clienteSessao && clienteSessao.os) || '').replace(/\D/g, '') || 'geral';
+
+  try {
+    let dataUrl = '';
+    if (tipo === 'pdf' || (file.type && file.type.includes('pdf')) || /\.pdf$/i.test(file.name)) {
+      tipo = 'pdf';
+      dataUrl = await new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = e => resolve(e.target.result);
+        rd.onerror = () => reject(new Error('Falha ao ler PDF'));
+        rd.readAsDataURL(file);
+      });
+    } else {
+      tipo = 'foto';
+      dataUrl = await _pixComprimirImagemDataUrl(file, 1600);
+    }
+
+    _pixComprovanteAtivo = {
+      id: 'pixcomp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      osDigitos,
+      nome: file.name || (tipo === 'pdf' ? 'comprovante.pdf' : 'comprovante.jpg'),
+      tipo,
+      mime: file.type || (tipo === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+      dataUrl,
+      valor: 0,
+      textoLido: '',
+      criadoEm: Date.now()
+    };
+
+    const box = document.getElementById('pix-comp-ativo-box');
+    const nmEl = document.getElementById('pix-comp-nome-arq');
+    const stEl = document.getElementById('pix-comp-status');
+    const valInp = document.getElementById('pix-comp-valor-lido');
+    if (box) box.style.display = 'block';
+    if (nmEl) nmEl.textContent = (tipo === 'pdf' ? '📄 ' : '🖼️ ') + _pixComprovanteAtivo.nome;
+    if (valInp) valInp.value = '0,00';
+    if (stEl) {
+      stEl.textContent = '⏳ Lendo comprovante automaticamente...';
+      stEl.style.color = '#fbbf24';
+    }
+    pixAtualizarPreviaCalculo();
+    await pixLerComprovanteAtivo(false);
+  } catch (e) {
+    alert('Não foi possível abrir o comprovante selecionado.');
+  }
+  input.value = '';
+}
+
+async function pixLerComprovanteAtivo(manualTrigger = false) {
+  if (!_pixComprovanteAtivo) return;
+  const stEl = document.getElementById('pix-comp-status');
+  const valInp = document.getElementById('pix-comp-valor-lido');
+  const txtWrap = document.getElementById('pix-comp-texto-wrap');
+  const txtPre = document.getElementById('pix-comp-texto-pre');
+
+  if (stEl) {
+    stEl.textContent = _pixComprovanteAtivo.tipo === 'pdf'
+      ? '⏳ Lendo texto e valores do PDF...'
+      : '⏳ Lendo valores da foto (OCR)...';
+    stEl.style.color = '#fbbf24';
+  }
+
+  try {
+    const texto = await _pixLerTextoArquivo(_pixComprovanteAtivo);
+    _pixComprovanteAtivo.textoLido = texto || '';
+    if (txtPre) txtPre.textContent = texto || '(Nenhum texto reconhecido)';
+    if (txtWrap) txtWrap.style.display = texto ? 'block' : 'none';
+
+    const valLido = _pixExtrairValorComprovante(texto);
+    if (valLido > 0) {
+      _pixComprovanteAtivo.valor = valLido;
+      if (valInp) {
+        valInp.value = valLido.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      if (stEl) {
+        stEl.textContent = `✅ Valor lido automaticamente: ${_pixFmtBRL(valLido)}`;
+        stEl.style.color = '#4ade80';
+      }
+      pixAtualizarPreviaCalculo();
+      await pixAplicarValorComprovanteNaOs(true);
+    } else {
+      if (stEl) {
+        stEl.textContent = '⚠️ Não foi possível identificar o valor sozinho. Digite o valor abaixo ou visualize o comprovante.';
+        stEl.style.color = '#fbbf24';
+      }
+      pixAtualizarPreviaCalculo();
+      if (manualTrigger && valInp) valInp.focus();
+    }
+  } catch (e) {
+    if (stEl) {
+      stEl.textContent = '⚠️ Leitura automática indisponível (' + (e.message || 'erro') + '). Digite o valor manualmente abaixo.';
+      stEl.style.color = '#f87171';
+    }
+    pixAtualizarPreviaCalculo();
+  }
+}
+
+function pixAtualizarPreviaCalculo() {
+  const resumoEl = document.getElementById('pix-comp-calculo-resumo');
+  if (!resumoEl) return;
+  const valInp = document.getElementById('pix-comp-valor-lido');
+  const valNovo = valInp ? parseMoneyCliente(valInp.value) : 0;
+  const totalOs = Number(window._pixTotalOsAtual || 0);
+  const pagoBase = Number(window._pixPagoBaseAtual || 0);
+  const jaNosSalvos = _pixComprovantesCache
+    .filter(c => !_pixComprovanteAtivo || c.id !== _pixComprovanteAtivo.id)
+    .reduce((acc, c) => acc + (Number(c.valor) || 0), 0);
+  const totalPagoProj = pagoBase + jaNosSalvos + valNovo;
+  const saldoProj = Math.max(0, totalOs - totalPagoProj);
+  const pctProj = totalOs > 0 ? Math.min(100, Math.round((totalPagoProj / totalOs) * 100)) : 0;
+
+  resumoEl.innerHTML = `
+    <div>
+      <div style="color:var(--muted);font-size:10px;font-weight:700;">TOTAL DA O.S.</div>
+      <div style="color:var(--gold-light);font-weight:900;">${_pixFmtBRL(totalOs)}</div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:10px;font-weight:700;">COMPROVANTE ATUAL</div>
+      <div style="color:#4ade80;font-weight:900;">${_pixFmtBRL(valNovo)}</div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:10px;font-weight:700;">SALDO APÓS CALCULAR</div>
+      <div style="color:${saldoProj === 0 && totalOs > 0 ? '#4ade80' : '#fff'};font-weight:900;">${saldoProj === 0 && totalOs > 0 ? 'Quitado ✅' : _pixFmtBRL(saldoProj)} (${pctProj}%)</div>
+    </div>
+  `;
+}
+
+async function pixAplicarValorComprovanteNaOs(silencioso = false) {
+  if (!_pixComprovanteAtivo) return;
+  const valInp = document.getElementById('pix-comp-valor-lido');
+  const valNum = valInp ? parseMoneyCliente(valInp.value) : 0;
+  if (valNum <= 0) {
+    if (!silencioso) alert('Informe um valor válido maior que zero para calcular na O.S.');
+    return;
+  }
+  _pixComprovanteAtivo.valor = Math.round(valNum * 100) / 100;
+  if (valInp) {
+    valInp.value = _pixComprovanteAtivo.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  await _pixSalvarComprovanteDB(_pixComprovanteAtivo);
+  if (clienteSessao) carregarDadosFinanceiros(clienteSessao);
+
+  const stEl = document.getElementById('pix-comp-status');
+  if (stEl) {
+    stEl.textContent = `✅ Comprovante aplicado (${_pixFmtBRL(_pixComprovanteAtivo.valor)}) e calculado sobre o total!`;
+    stEl.style.color = '#4ade80';
+  }
+  if (!silencioso && typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('🧾 Comprovante Calculado', `${_pixFmtBRL(_pixComprovanteAtivo.valor)} aplicado ao pagamento da O.S.`, '💰');
+  }
+
+  // Notifica a empresa via portal-cliente
+  try {
+    const totalOs = Number(window._pixTotalOsAtual || 0);
+    const pagoNovo = await _pixAtualizarResumoLocal(_pixComprovanteAtivo.osDigitos) + Number(window._pixPagoBaseAtual || 0);
+    const saldoRest = Math.max(0, totalOs - pagoNovo);
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'atualizar_financeiro',
+        os: (clienteSessao && clienteSessao.os) || _pixComprovanteAtivo.osDigitos,
+        cliente_nome: (clienteSessao && clienteSessao.nome) || 'Cliente',
+        valor_pago: _pixFmtBRL(pagoNovo),
+        saldo_restante: _pixFmtBRL(saldoRest),
+        total: _pixFmtBRL(totalOs),
+        status_pagamento: saldoRest === 0 && totalOs > 0 ? 'Quitado (Comprovante PIX)' : 'Entrada / Parcial PIX'
+      })
+    }).catch(() => {});
+  } catch(_) {}
+}
+
+async function pixRenderizarComprovantesSalvos(osDigitos) {
+  const wrap = document.getElementById('pix-comprovantes-salvos-wrap');
+  if (!wrap) return;
+  const lista = await _pixListarComprovantesDB(osDigitos);
+  lista.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  _pixComprovantesCache = lista;
+
+  if (lista.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const totalOs = Number(window._pixTotalOsAtual || 0);
+  wrap.innerHTML = `
+    <div style="font-size:11px;font-weight:800;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">
+      📎 Comprovantes PIX Calculados (${lista.length})
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${lista.map(it => {
+        const pctItem = totalOs > 0 ? Math.min(100, Math.round(((Number(it.valor) || 0) / totalOs) * 100)) : 0;
+        const dataFmt = it.criadoEm ? new Date(it.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div style="background:rgba(15,20,30,0.85);border:1px solid rgba(37,211,102,0.3);border-radius:10px;padding:9px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              ${it.tipo === 'foto' && it.dataUrl
+                ? `<img src="${it.dataUrl}" alt="" onclick="pixVisualizarComprovantePorId('${it.id}')" style="width:40px;height:40px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.2);cursor:pointer;flex-shrink:0;" />`
+                : `<div onclick="pixVisualizarComprovantePorId('${it.id}')" style="width:40px;height:40px;border-radius:8px;background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;">📄</div>`}
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${_pixEsc(it.nome)}</div>
+                <div style="font-size:11px;color:#4ade80;font-weight:800;">${_pixFmtBRL(it.valor)} <span style="color:var(--muted);font-weight:600;">(${pctItem}% do total${dataFmt ? ' · ' + dataFmt : ''})</span></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" onclick="pixVisualizarComprovantePorId('${it.id}')" style="background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ Ver</button>
+              <button type="button" onclick="pixExcluirComprovante('${it.id}')" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">🗑️</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function pixExcluirComprovante(id) {
+  if (!confirm('Remover este comprovante e recalcular o saldo da O.S.?')) return;
+  const osDigitos = window._pixOsDigitosAtual || String((clienteSessao && clienteSessao.os) || '').replace(/\D/g, '') || 'geral';
+  await _pixExcluirComprovanteDB(id, osDigitos);
+  if (_pixComprovanteAtivo && _pixComprovanteAtivo.id === id) {
+    _pixComprovanteAtivo = null;
+    const box = document.getElementById('pix-comp-ativo-box');
+    if (box) box.style.display = 'none';
+  }
+  if (clienteSessao) carregarDadosFinanceiros(clienteSessao);
+}
+
+function pixVisualizarComprovanteAtivo() {
+  if (!_pixComprovanteAtivo) return;
+  _pixAbrirModalVisualizacao(_pixComprovanteAtivo);
+}
+
+function pixVisualizarComprovantePorId(id) {
+  const item = _pixComprovantesCache.find(x => x.id === id) || (_pixComprovanteAtivo && _pixComprovanteAtivo.id === id ? _pixComprovanteAtivo : null);
+  if (item) _pixAbrirModalVisualizacao(item);
+}
+
+async function _pixAbrirModalVisualizacao(comp) {
+  const modal = document.getElementById('modal-pix-visualizar-comprovante');
+  const tit = document.getElementById('pix-modal-vis-titulo');
+  const valBadge = document.getElementById('pix-modal-vis-valor');
+  const body = document.getElementById('pix-modal-vis-body');
+  if (!modal || !body) return;
+
+  if (tit) tit.textContent = (comp.tipo === 'pdf' ? '📄 ' : '🖼️ ') + (comp.nome || 'Comprovante');
+  if (valBadge) valBadge.textContent = Number(comp.valor || 0) > 0 ? ('Valor: ' + _pixFmtBRL(comp.valor)) : 'Comprovante anexado';
+  body.innerHTML = '<div style="color:#cbd5e1;font-size:13px;padding:20px;text-align:center;">Carregando visualização...</div>';
+  modal.style.display = 'flex';
+
+  if (comp.tipo === 'foto') {
+    body.innerHTML = `<img src="${comp.dataUrl}" alt="Comprovante PIX" style="max-width:100%;max-height:72vh;border-radius:10px;display:block;margin:0 auto;object-fit:contain;" />`;
+    return;
+  }
+
+  // Renderiza PDF via pdf.js em canvases dentro do modal (funciona perfeitamente no mobile!)
+  if (typeof pdfjsLib !== 'undefined') {
+    try {
+      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+      const base64 = comp.dataUrl.split(',')[1] || '';
+      const binStr = atob(base64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+      body.innerHTML = '';
+      const maxPag = Math.min(pdfDoc.numPages || 1, 5);
+      for (let p = 1; p <= maxPag; p++) {
+        const page = await pdfDoc.getPage(p);
+        const vp = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        canvas.style.cssText = 'width:100%;height:auto;border-radius:8px;margin-bottom:10px;background:#fff;display:block;';
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        body.appendChild(canvas);
+      }
+      return;
+    } catch (_) {}
+  }
+  body.innerHTML = `<iframe src="${comp.dataUrl}" style="width:100%;height:70vh;border:none;border-radius:8px;background:#fff;"></iframe>`;
+}
+
+window.copiarChavePix = copiarChavePix;
+window.pixAoSelecionarComprovante = pixAoSelecionarComprovante;
+window.pixLerComprovanteAtivo = pixLerComprovanteAtivo;
+window.pixVisualizarComprovanteAtivo = pixVisualizarComprovanteAtivo;
+window.pixVisualizarComprovantePorId = pixVisualizarComprovantePorId;
+window.pixAtualizarPreviaCalculo = pixAtualizarPreviaCalculo;
+window.pixAplicarValorComprovanteNaOs = pixAplicarValorComprovanteNaOs;
+window.pixExcluirComprovante = pixExcluirComprovante;
+
 </script>
+
+<!-- MODAL: VISUALIZAR COMPROVANTE PIX (FOTO OU PDF) -->
+<div id="modal-pix-visualizar-comprovante" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:10000120;align-items:center;justify-content:center;padding:14px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#101420;border:1.5px solid var(--gold);border-radius:16px;max-width:680px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,0.85);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.1);">
+      <div style="min-width:0;">
+        <div id="pix-modal-vis-titulo" style="font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Comprovante PIX</div>
+        <div id="pix-modal-vis-valor" style="font-size:12px;font-weight:800;color:#4ade80;margin-top:2px;"></div>
+      </div>
+      <button type="button" onclick="document.getElementById('modal-pix-visualizar-comprovante').style.display='none'" style="background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:800;cursor:pointer;">✕ Fechar</button>
+    </div>
+    <div id="pix-modal-vis-body" style="padding:14px;overflow-y:auto;flex:1;background:#080a10;"></div>
+  </div>
+</div>
+
 </body>
 </html>
