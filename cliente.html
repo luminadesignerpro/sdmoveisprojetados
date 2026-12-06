@@ -3920,9 +3920,13 @@
       <button type="button" onclick="fecharModalSeletorOrdens()" style="background:rgba(255,255,255,0.08);border:none;color:#94a3b8;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
     </div>
 
-    <!-- Campo de Busca Rápida -->
+    <!-- Campo de Busca Rápida + Filtro O.S. Aprovadas (Portal Empresa) -->
     <div style="padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.2);">
       <input type="text" id="input-busca-seletor-os" placeholder="🔍 Buscar por cliente ou número (ex: 0003)..." oninput="filtrarModalOrdens(this.value)" style="width:100%;box-sizing:border-box;padding:10px 14px;background:#090a14;border:1px solid rgba(212,175,55,0.25);border-radius:10px;color:#fff;font-size:13px;outline:none;" />
+      <div id="modal-seletor-os-filtros" style="display:none;gap:8px;margin-top:9px;flex-wrap:wrap;">
+        <button type="button" id="btn-filtro-os-aprovadas" onclick="setFiltroStatusModalOrdens('aprovadas')" style="flex:1;min-width:135px;padding:7px 10px;border-radius:9px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.22);color:#4ade80;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">✅ O.S. Aprovadas</button>
+        <button type="button" id="btn-filtro-os-todas" onclick="setFiltroStatusModalOrdens('todas')" style="flex:1;min-width:120px;padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;font-family:var(--font);">📋 Todas as O.S.</button>
+      </div>
     </div>
 
     <!-- Lista de Ordens Clicáveis (Scroll) -->
@@ -4032,14 +4036,28 @@
 
     
     // ── HELPERS GERAIS DE ARMAZENAMENTO & O.S. ──
+    function _ordemEhAprovadaPortal(o) {
+      if (!o) return false;
+      const st = String(o.status || '').toLowerCase().trim();
+      if (st === 'aprovado' || st === 'aprovada' || st.includes('aprovad')) return true;
+      if (o.assinado_por || o.aprovadoEm || o.aprovado_em) return true;
+      return false;
+    }
+
     function carregarOrdensDoStorage() {
       try {
         const lic = (typeof obterLicencaAtivaCliente === 'function' ? obterLicencaAtivaCliente() : { id: 'sdmoveis' });
         const empId = lic.id || 'sdmoveis';
+        let excluidasSet = new Set();
+        try {
+          const bl = JSON.parse(localStorage.getItem('sdv_ordens_excluidas') || '[]');
+          if (Array.isArray(bl)) bl.forEach(x => { if (x) excluidasSet.add(String(x)); });
+        } catch(_) {}
+
         const chaves = new Set(['sdv_ordens_' + empId, 'sdv_ordens', 'sdv_ordens_sdmoveis', 'sdv_ordens_sdvidros', 'sdm_orders', 'sdv_orders']);
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('sdv_ordens') || k.startsWith('sdm_orders') || k === 'sdv_orders')) {
+          if (k && k !== 'sdv_ordens_excluidas' && (k.startsWith('sdv_ordens') || k.startsWith('sdm_orders') || k === 'sdv_orders')) {
             chaves.add(k);
           }
         }
@@ -4052,13 +4070,16 @@
               if (Array.isArray(arr)) {
                 arr.forEach(o => {
                   if (o && (o.id || o.numero)) {
-                    const ch = String(o.numero || o.id).replace(/\D/g, '') || String(o.id);
+                    const oIdStr = o.id ? String(o.id) : '';
+                    const oNumDig = String(o.numero || '').replace(/\D/g, '');
+                    if ((oIdStr && excluidasSet.has(oIdStr)) || (oNumDig && excluidasSet.has(oNumDig))) return;
+                    const ch = oNumDig || String(o.id);
                     if (!mapa.has(ch)) {
                       mapa.set(ch, o);
                     } else {
                       const ex = mapa.get(ch);
-                      if (o.status === 'aprovado' && ex.status !== 'aprovado') mapa.set(ch, o);
-                      if ((!ex.total || ex.total === 'R$ 0,00') && o.total && o.total !== 'R$ 0,00') mapa.set(ch, o);
+                      if (_ordemEhAprovadaPortal(o) && !_ordemEhAprovadaPortal(ex)) mapa.set(ch, o);
+                      else if ((!ex.total || ex.total === 'R$ 0,00') && o.total && o.total !== 'R$ 0,00') mapa.set(ch, o);
                     }
                   }
                 });
@@ -7216,16 +7237,20 @@ function mudarAba(tab) {
       if (!container) return;
 
       const ordens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+      const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
 
-      // Se só existe 1 OS, esconde o seletor e usa automaticamente
-      if (ordens.length <= 1 && !filtro) {
+      // Se só existe 1 OS e não está em modo Empresa, esconde o seletor
+      if (ordens.length <= 1 && !filtro && !ehEmpresa) {
         if (cardSeletor) cardSeletor.style.display = 'none';
         return;
       }
 
-      // Filtra as ordens do cliente (por nome/telefone da sessão atual)
+      // No Portal do Cliente (Empresa), mostra todas as O.S. aprovadas (ou todas se nenhuma aprovada); na Área do Cliente filtra só as do cliente
       let ordensCliente = ordens;
-      if (clienteSessao && clienteSessao.nome && !clienteSessao.isFuncionario) {
+      if (ehEmpresa) {
+        const aprovadas = ordens.filter(o => typeof _ordemEhAprovadaPortal === 'function' ? _ordemEhAprovadaPortal(o) : String(o.status || '').toLowerCase() === 'aprovado');
+        ordensCliente = aprovadas.length > 0 ? aprovadas : ordens;
+      } else if (clienteSessao && clienteSessao.nome && !clienteSessao.isFuncionario) {
         const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
         const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
         const ordensFiltradas = ordens.filter(o => {
@@ -7288,35 +7313,49 @@ function mudarAba(tab) {
     }
 
     function selecionarOSCliente(numOs, nomeCliente) {
+      const ordens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+      const dig = String(numOs || '').replace(/\D/g, '');
+      const enc = ordens.find(o => o.numero === numOs || (dig && String(o.numero || '').replace(/\D/g, '') === dig));
+      const nomeFinal = (enc && (enc.nome || (enc.dados && enc.dados.nome))) || nomeCliente || (clienteSessao && clienteSessao.nome) || 'Cliente';
+      const telFinal = (enc && enc.dados && (enc.dados.tel || enc.dados.telefone)) || (enc && enc.telefone) || (clienteSessao && clienteSessao.telefone) || '';
+
       if (!clienteSessao) {
-        clienteSessao = { nome: nomeCliente || 'Cliente', os: numOs };
+        clienteSessao = { nome: nomeFinal, telefone: telFinal, os: numOs, ordem: enc || null };
       } else {
         clienteSessao.os = numOs;
-        if (nomeCliente) clienteSessao.nome = nomeCliente;
+        if (nomeFinal) clienteSessao.nome = nomeFinal;
+        if (telFinal) clienteSessao.telefone = telFinal;
+        if (enc) clienteSessao.ordem = enc;
       }
       localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao));
+
+      const lblCliNome = document.getElementById('lbl-cliente-nome');
+      if (lblCliNome) lblCliNome.textContent = clienteSessao.nome || 'Cliente';
 
       // Atualiza badge do seletor
       const badge = document.getElementById('badge-os-selecionada-cliente');
       if (badge) { badge.textContent = numOs; badge.style.display = 'inline-block'; }
 
-      // Recarrega status, galeria e mensagens para a nova OS
+      // Recarrega status, galeria, mensagens e financeiro para a nova OS
       carregarDadosStatus(clienteSessao);
       if (typeof carregarGaleriaFotos === 'function') carregarGaleriaFotos(clienteSessao);
       if (typeof carregarMensagensChat === 'function') carregarMensagensChat(clienteSessao);
+      if (typeof carregarDadosFinanceiros === 'function') carregarDadosFinanceiros(clienteSessao);
+      if (typeof renderizarOrdensMensagens === 'function') renderizarOrdensMensagens();
 
       // Atualiza header da página
       const elOsTxt = document.getElementById('lbl-cliente-os-texto');
       if (elOsTxt) elOsTxt.textContent = 'O.S. ' + numOs;
 
       renderizarSeletorOSCliente();
-      mostrarToastNotificacao('O.S. Selecionada!', `Acompanhando o pedido ${numOs}.`, '📋');
+      mostrarToastNotificacao('O.S. Selecionada!', `Acompanhando ${numOs} · ${nomeFinal}.`, '📋');
     }
 
     function carregarDadosStatus(sessao) {
 
       const ordens = carregarOrdensDoStorage();
-      const osData = ordens.find(o => o.numero === sessao.os) || sessao.ordem;
+      const digSess = String((sessao && sessao.os) || '').replace(/\D/g, '');
+      const osData = ordens.find(o => o.numero === sessao.os || (digSess && String(o.numero || '').replace(/\D/g, '') === digSess)) || sessao.ordem;
       dadosOsCliente = osData;
 
       // Etapa atual (1 a 6)
@@ -7687,6 +7726,11 @@ function mudarAba(tab) {
 
     function obterOrdensDoClienteLogado() {
       const todasOrdens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+      const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
+      if (ehEmpresa) {
+        const aprovadas = todasOrdens.filter(o => typeof _ordemEhAprovadaPortal === 'function' ? _ordemEhAprovadaPortal(o) : String(o.status || '').toLowerCase() === 'aprovado');
+        return aprovadas.length > 0 ? aprovadas : todasOrdens;
+      }
       if (!clienteSessao || (!clienteSessao.nome && !clienteSessao.telefone && !clienteSessao.os)) {
         return todasOrdens;
       }
@@ -7754,9 +7798,11 @@ function mudarAba(tab) {
           return;
         }
         sel.innerHTML = listaUnica.map(({ o, numFmt }) => {
+          const nomeOs = o.nome || (o.dados && o.dados.nome) || '';
           const dataOs = o.data_orc || (o.dados && o.dados.data) || '';
           const totalOs = o.total || (o.dados && o.dados.total) || '';
-          const extras = [incluirValor && totalOs ? totalOs : '', dataOs].filter(Boolean).join(' · ');
+          const ehEmpresaSel = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
+          const extras = [ehEmpresaSel && nomeOs ? nomeOs : '', incluirValor && totalOs ? totalOs : '', dataOs].filter(Boolean).join(' · ');
           const label = `O.S. ${numFmt}` + (extras ? ` — ${extras}` : '');
           return `<option value="${esc(numFmt)}">${esc(label)}</option>`;
         }).join('');
@@ -7858,14 +7904,24 @@ function mudarAba(tab) {
     }
 
     function selecionarOsNoPortal(numOs, nomeCliente) {
+      const ordens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
+      const dig = String(numOs || '').replace(/\D/g, '');
+      const enc = ordens.find(o => o.numero === numOs || (dig && String(o.numero || '').replace(/\D/g, '') === dig));
+      const nomeFinal = (enc && (enc.nome || (enc.dados && enc.dados.nome))) || nomeCliente || (clienteSessao && clienteSessao.nome) || 'Cliente';
+      const telFinal = (enc && enc.dados && (enc.dados.tel || enc.dados.telefone)) || (enc && enc.telefone) || (clienteSessao && clienteSessao.telefone) || '';
+
       if (!clienteSessao) {
-        clienteSessao = { nome: nomeCliente, os: numOs };
+        clienteSessao = { nome: nomeFinal, telefone: telFinal, os: numOs, ordem: enc || null };
       } else {
         clienteSessao.os = numOs;
-        if (nomeCliente && !clienteSessao.isFuncionario) clienteSessao.nome = nomeCliente;
+        if (nomeFinal && !clienteSessao.isFuncionario) clienteSessao.nome = nomeFinal;
+        if (telFinal) clienteSessao.telefone = telFinal;
+        if (enc) clienteSessao.ordem = enc;
       }
       localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao));
       
+      const lblCliNome = document.getElementById('lbl-cliente-nome');
+      if (lblCliNome) lblCliNome.textContent = clienteSessao.nome || 'Cliente';
       const lblOs = document.getElementById('lbl-cliente-os-texto') || document.getElementById('lbl-cliente-os');
       if (lblOs) lblOs.textContent = 'O.S. ' + numOs;
 
@@ -7874,6 +7930,7 @@ function mudarAba(tab) {
       carregarMensagensChat(clienteSessao);
       carregarDadosFinanceiros(clienteSessao);
       renderizarOrdensMensagens();
+      if (typeof renderizarSeletorOSCliente === 'function') renderizarSeletorOSCliente();
     }
 
     // ══════════════════════════════════════════════
@@ -8115,19 +8172,47 @@ function mudarAba(tab) {
       }).catch(() => {});
     }
 
+    let _modalSeletorFiltroStatus = 'aprovadas';
+
+    function setFiltroStatusModalOrdens(modo) {
+      _modalSeletorFiltroStatus = modo === 'todas' ? 'todas' : 'aprovadas';
+      const bApr = document.getElementById('btn-filtro-os-aprovadas');
+      const bTod = document.getElementById('btn-filtro-os-todas');
+      if (bApr) {
+        const at = _modalSeletorFiltroStatus === 'aprovadas';
+        bApr.style.border = at ? '1.5px solid #22c55e' : '1px solid rgba(255,255,255,0.16)';
+        bApr.style.background = at ? 'rgba(34,197,94,0.22)' : 'rgba(255,255,255,0.06)';
+        bApr.style.color = at ? '#4ade80' : '#cbd5e1';
+      }
+      if (bTod) {
+        const at = _modalSeletorFiltroStatus === 'todas';
+        bTod.style.border = at ? '1.5px solid var(--gold)' : '1px solid rgba(255,255,255,0.16)';
+        bTod.style.background = at ? 'rgba(201,168,76,0.22)' : 'rgba(255,255,255,0.06)';
+        bTod.style.color = at ? 'var(--gold-light)' : '#cbd5e1';
+      }
+      const inp = document.getElementById('input-busca-seletor-os');
+      renderizarListaModalOrdens(inp ? inp.value : '');
+    }
+
     function abrirSeletorTrocaOs() {
       const m = document.getElementById('modal-seletor-ordens');
       if (!m) return;
       m.style.display = 'flex';
+      const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
+      const boxFiltros = document.getElementById('modal-seletor-os-filtros');
+      if (boxFiltros) boxFiltros.style.display = ehEmpresa ? 'flex' : 'none';
+      if (ehEmpresa) _modalSeletorFiltroStatus = 'aprovadas';
       const inp = document.getElementById('input-busca-seletor-os');
       if (inp) {
         inp.value = '';
         setTimeout(() => inp.focus(), 100);
       }
-      renderizarListaModalOrdens('');
+      if (ehEmpresa) setFiltroStatusModalOrdens('aprovadas');
+      else renderizarListaModalOrdens('');
     }
 
-    function fecharModalSeletorOrdens() {
+    function fecharModalSeletorOrdens(e) {
+      if (e && e.target !== document.getElementById('modal-seletor-ordens')) return;
       const m = document.getElementById('modal-seletor-ordens');
       if (m) m.style.display = 'none';
     }
@@ -8142,52 +8227,70 @@ function mudarAba(tab) {
 
       const ordens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
       const fLimpo = (filtro || '').trim().toLowerCase();
+      const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
 
-      // ── FILTRA ESTREITAMENTE AS ORDENS DO CLIENTE DA SESSÃO ATUAL ──
-      let ordensDoCliente = ordens;
-      if (clienteSessao && (clienteSessao.nome || clienteSessao.telefone || clienteSessao.os)) {
-        const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
-        const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
-        const osNumLimpo = String(clienteSessao.os || '').replace(/\D/g, '');
+      let ordensBase = [];
+      if (ehEmpresa) {
+        const aprovadas = ordens.filter(o => typeof _ordemEhAprovadaPortal === 'function' ? _ordemEhAprovadaPortal(o) : String(o.status || '').toLowerCase() === 'aprovado');
+        const bApr = document.getElementById('btn-filtro-os-aprovadas');
+        const bTod = document.getElementById('btn-filtro-os-todas');
+        if (bApr) bApr.textContent = `✅ O.S. Aprovadas (${aprovadas.length})`;
+        if (bTod) bTod.textContent = `📋 Todas as O.S. (${ordens.length})`;
 
-        const encontradas = ordens.filter(o => {
-          const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
-          const oTel = String(o.telefone || (o.dados && o.dados.telefone) || '').replace(/\D/g, '');
-          const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
-
-          // Se bate a O.S. da sessão
-          if (osNumLimpo && oNum === osNumLimpo) return true;
-          // Se bate o telefone (válido)
-          if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
-          // Se bate o nome do cliente logado (excluindo termo genérico 'cliente')
-          if (nLimpo && nLimpo !== 'cliente' && (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome))) return true;
-
-          return false;
+        ordensBase = _modalSeletorFiltroStatus === 'todas' ? ordens : aprovadas;
+        // Ordena da O.S. mais recente / maior número para a menor
+        ordensBase = [...ordensBase].sort((a, b) => {
+          const na = parseInt(String(a.numero || '0').replace(/\D/g, ''), 10) || 0;
+          const nb = parseInt(String(b.numero || '0').replace(/\D/g, ''), 10) || 0;
+          return nb - na;
         });
+      } else {
+        // ── ÁREA EXCLUSIVA DO CLIENTE: FILTRA ESTREITAMENTE AS ORDENS DO CLIENTE DA SESSÃO ATUAL ──
+        ordensBase = ordens;
+        if (clienteSessao && (clienteSessao.nome || clienteSessao.telefone || clienteSessao.os)) {
+          const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
+          const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
+          const osNumLimpo = String(clienteSessao.os || '').replace(/\D/g, '');
 
-        if (encontradas.length > 0) {
-          ordensDoCliente = encontradas;
-        } else if (osNumLimpo) {
-          const porOs = ordens.filter(o => String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '') === osNumLimpo);
-          if (porOs.length > 0) ordensDoCliente = porOs;
+          const encontradas = ordens.filter(o => {
+            const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
+            const oTel = String(o.telefone || (o.dados && o.dados.telefone) || '').replace(/\D/g, '');
+            const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
+
+            if (osNumLimpo && oNum === osNumLimpo) return true;
+            if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
+            if (nLimpo && nLimpo !== 'cliente' && (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome))) return true;
+            return false;
+          });
+
+          if (encontradas.length > 0) {
+            ordensBase = encontradas;
+          } else if (osNumLimpo) {
+            const porOs = ordens.filter(o => String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '') === osNumLimpo);
+            if (porOs.length > 0) ordensBase = porOs;
+          }
         }
       }
 
-      let filtradas = ordensDoCliente;
+      let filtradas = ordensBase;
       if (fLimpo) {
-        filtradas = ordensDoCliente.filter(o => 
+        filtradas = ordensBase.filter(o =>
           String(o.numero || '').toLowerCase().includes(fLimpo) ||
-          String(o.nome || '').toLowerCase().includes(fLimpo) ||
+          String(o.nome || (o.dados && o.dados.nome) || '').toLowerCase().includes(fLimpo) ||
+          String(o.telefone || (o.dados && (o.dados.tel || o.dados.telefone)) || '').toLowerCase().includes(fLimpo) ||
           String(o.servico || o.descricao || '').toLowerCase().includes(fLimpo)
         );
       }
 
       if (!filtradas.length) {
+        const msgVazio = (ehEmpresa && _modalSeletorFiltroStatus === 'aprovadas')
+          ? 'Nenhuma O.S. com status Aprovada encontrada. Toque em "📋 Todas as O.S." acima para ver todas.'
+          : 'Nenhuma O.S. corresponde ao termo pesquisado.';
         container.innerHTML = `
           <div style="text-align:center;padding:30px 10px;color:#94a3b8;">
             <div style="font-size:32px;margin-bottom:8px;">🔍</div>
             <div style="font-size:14px;font-weight:700;color:#fff;">Nenhuma Ordem de Serviço encontrada</div>
-            <div style="font-size:12px;margin-top:4px;">Nenhuma O.S. corresponde ao termo pesquisado.</div>
+            <div style="font-size:12px;margin-top:4px;line-height:1.45;">${msgVazio}</div>
           </div>
         `;
         return;
@@ -8199,30 +8302,35 @@ function mudarAba(tab) {
         const numOs = o.numero || '#0001';
         const numLimpo = String(numOs).replace(/\D/g, '');
         const isAtiva = (osAtual && osAtual === numLimpo);
-        const nome = o.nome || 'Cliente';
+        const nome = o.nome || (o.dados && o.dados.nome) || 'Cliente';
         const serv = o.servico || o.descricao || 'Projeto / Instalação sob medida';
-        const st = o.status || 'Em Andamento';
-        const val = o.valorTotal ? (typeof o.valorTotal === 'number' ? 'R$ ' + o.valorTotal.toFixed(2).replace('.', ',') : o.valorTotal) : '';
+        const ehApr = typeof _ordemEhAprovadaPortal === 'function' ? _ordemEhAprovadaPortal(o) : String(o.status || '').toLowerCase() === 'aprovado';
+        const st = ehApr ? '✅ Aprovada' : (o.status || 'Em Andamento');
+        const stBg = ehApr ? 'rgba(16,185,129,0.16)' : 'rgba(56,189,248,0.15)';
+        const stBd = ehApr ? 'rgba(16,185,129,0.45)' : 'rgba(56,189,248,0.3)';
+        const stCor = ehApr ? '#4ade80' : '#38bdf8';
+        const valRaw = o.total || o.valorTotal || (o.dados && o.dados.total) || '';
+        const val = valRaw ? (typeof valRaw === 'number' ? 'R$ ' + valRaw.toFixed(2).replace('.', ',') : String(valRaw)) : '';
 
         return `
-          <div class="card-ordem-clicavel" onclick="selecionarOsNoPortal('${numOs}', '${(nome||'').replace(/'/g, "\\'")}'); fecharModalSeletorOrdens();" style="background:${isAtiva ? 'linear-gradient(135deg,rgba(212,175,55,0.22),rgba(20,20,35,0.95))' : 'rgba(255,255,255,0.035)'};border:${isAtiva ? '1.5px solid var(--gold)' : '1px solid rgba(255,255,255,0.1)'};border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:all 0.2s ease;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
+          <div class="card-ordem-clicavel" onclick="selecionarOsNoPortal('${esc(numOs)}', '${esc(nome).replace(/'/g, "\\'")}'); fecharModalSeletorOrdens();" style="background:${isAtiva ? 'linear-gradient(135deg,rgba(212,175,55,0.22),rgba(20,20,35,0.95))' : 'rgba(255,255,255,0.035)'};border:${isAtiva ? '1.5px solid var(--gold)' : '1px solid rgba(255,255,255,0.1)'};border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:all 0.2s ease;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
             <div style="flex:1;min-width:0;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                 <span style="font-size:12px;font-weight:900;color:#facc15;background:rgba(250,204,21,0.15);padding:3px 8px;border-radius:6px;border:1px solid rgba(250,204,21,0.3);letter-spacing:0.5px;">
-                  ${numOs}
+                  ${esc(numOs)}
                 </span>
                 <strong style="font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  ${nome}
+                  ${esc(nome)}
                 </strong>
                 ${isAtiva ? '<span style="font-size:10px;background:#10b981;color:#000;font-weight:900;padding:2px 6px;border-radius:4px;">ABERTA AGORA</span>' : ''}
               </div>
               <div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${serv} ${val ? `· <span style="color:#4ade80;font-weight:700;">${val}</span>` : ''}
+                ${esc(serv)} ${val ? `· <span style="color:#4ade80;font-weight:700;">${esc(val)}</span>` : ''}
               </div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
-              <span style="font-size:10.5px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.15);padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.3);white-space:nowrap;">
-                ${st}
+              <span style="font-size:10.5px;font-weight:800;color:${stCor};background:${stBg};padding:3px 8px;border-radius:999px;border:1px solid ${stBd};white-space:nowrap;">
+                ${esc(st)}
               </span>
               <button type="button" style="background:${isAtiva ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#eab308,#ca8a04)'};color:#000;border:none;padding:6px 14px;border-radius:8px;font-size:11px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:2px;">
                 ${isAtiva ? '✓ Aberta' : 'Abrir ➔'}
