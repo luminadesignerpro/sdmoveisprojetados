@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.124').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.125').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -5757,6 +5757,9 @@
         <input type="text" id="cp-busca-input" placeholder="🔍 Buscar fabricante, cor, padrão ou categoria..." oninput="cpFiltrarMostruario(this.value)" style="width:100%;box-sizing:border-box;background:#0d1117;border:1.5px solid rgba(201,168,76,0.38);border-radius:10px;padding:10px 38px 10px 12px;font-size:13px;color:#fff;outline:none;" />
         <button type="button" id="cp-btn-limpar-busca" onclick="cpLimparBusca()" title="Limpar busca" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>
       </div>
+
+      <!-- Barra de status da leitura automática de catálogos PDF -->
+      <div id="cp-extracao-status" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;font-size:12px;font-weight:800;"></div>
 
       <!-- Lista de Fabricantes e Mostruários -->
       <div id="cp-lista-mostruario"></div>
@@ -53514,6 +53517,576 @@ const BERNECK_CATALOGO_PADRAO = {
   ]
 };
 
+async function cpAbrirCatalogoPdf(pdfId) {
+  if (!_catPdfsCache || !_catPdfsCache.length) {
+    _catPdfsCache = await _catListarPdfsDB();
+  }
+  await catAbrirPdf(pdfId);
+}
+
+async function cpCompartilharCatalogoPdf(pdfId) {
+  if (!_catPdfsCache || !_catPdfsCache.length) {
+    _catPdfsCache = await _catListarPdfsDB();
+  }
+  await catCompartilharPdf(pdfId);
+}
+
+async function cpCopiarCatalogoPdfParaProjetos(pdfId) {
+  if (!_catPdfsCache || !_catPdfsCache.length) {
+    _catPdfsCache = await _catListarPdfsDB();
+  }
+  await catCopiarParaProjetos(pdfId);
+}
+
+function cpBaixarCatalogoPdf(pdfId) {
+  if (!_catPdfsCache || !_catPdfsCache.length) {
+    _catListarPdfsDB().then(arr => { _catPdfsCache = arr; catBaixarPdf(pdfId); });
+    return;
+  }
+  catBaixarPdf(pdfId);
+}
+
+function _cpNormalizarChaveMarca(txt) {
+  let s = String(txt || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\.pdf$/i, '')
+    .replace(/\b(cartela|digital|catalogo|mostruario|linha|padroes|padrao|plac|mdf|mdp|moveis|oficial|edicao|edition|lancamentos|colecao)\b/g, ' ')
+    .replace(/\b20\d{2}(-\d+)?\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  return s || String(txt || '').toLowerCase().replace(/\.pdf$/i, '').trim();
+}
+
+async function _cpSincronizarFabricantesDoCatalogoPdf() {
+  try {
+    const pdfs = await _catListarPdfsDB();
+    _catPdfsCache = Array.isArray(pdfs) ? pdfs : [];
+    if (!_catPdfsCache.length) return [];
+
+    const fabsAtuais = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
+    const vinculados = [];
+
+    for (const pdf of _catPdfsCache) {
+      const pdfTitulo = String(pdf.titulo || pdf.nomeArquivo || 'Fabricante').replace(/\.pdf$/i, '').trim();
+      const chavePdf = _cpNormalizarChaveMarca(pdfTitulo);
+
+      let fab = fabsAtuais.find(f => f.pdfId === pdf.id)
+        || fabsAtuais.find(f => {
+          const cf = _cpNormalizarChaveMarca(f.nome);
+          if (!cf || !chavePdf) return false;
+          return cf === chavePdf || cf.includes(chavePdf) || chavePdf.includes(cf);
+        });
+
+      if (!fab) {
+        fab = {
+          id: 'fab_cat_' + pdf.id,
+          nome: pdfTitulo,
+          foto: '',
+          pdfId: pdf.id,
+          pdfTitulo: pdfTitulo,
+          pdfNomeArquivo: pdf.nomeArquivo || (pdfTitulo + '.pdf'),
+          pdfTamanho: pdf.tamanho || 0,
+          pdfDataFmt: pdf.dataFmt || '',
+          criadoEm: pdf.criadoEm || Date.now(),
+          atualizadoEm: Date.now()
+        };
+        fabsAtuais.push(fab);
+        await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+      } else {
+        let mudou = false;
+        if (fab.pdfId !== pdf.id) { fab.pdfId = pdf.id; mudou = true; }
+        if (fab.pdfTitulo !== pdfTitulo) { fab.pdfTitulo = pdfTitulo; mudou = true; }
+        if (pdf.nomeArquivo && fab.pdfNomeArquivo !== pdf.nomeArquivo) { fab.pdfNomeArquivo = pdf.nomeArquivo; mudou = true; }
+        if (pdf.tamanho && fab.pdfTamanho !== pdf.tamanho) { fab.pdfTamanho = pdf.tamanho; mudou = true; }
+        if (pdf.dataFmt && fab.pdfDataFmt !== pdf.dataFmt) { fab.pdfDataFmt = pdf.dataFmt; mudou = true; }
+        if (mudou) {
+          fab.atualizadoEm = Date.now();
+          await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+        }
+      }
+      vinculados.push({ fab, pdf });
+    }
+    return vinculados;
+  } catch (e) {
+    console.warn('Erro ao sincronizar fabricantes do Catálogo PDF:', e);
+    return [];
+  }
+}
+
+async function _cpGarantirPdfJs() {
+  if (typeof pdfjsLib !== 'undefined') return true;
+  await new Promise((resolve) => {
+    let tentativas = 0;
+    const iv = setInterval(() => {
+      tentativas++;
+      if (typeof pdfjsLib !== 'undefined' || tentativas >= 20) {
+        clearInterval(iv);
+        resolve();
+      }
+    }, 150);
+  });
+  if (typeof pdfjsLib !== 'undefined') return true;
+
+  return await new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => resolve(typeof pdfjsLib !== 'undefined');
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+function _cpMultMat(m1, m2) {
+  return [
+    m1[0] * m2[0] + m1[2] * m2[1],
+    m1[1] * m2[0] + m1[3] * m2[1],
+    m1[0] * m2[2] + m1[2] * m2[3],
+    m1[1] * m2[2] + m1[3] * m2[3],
+    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+    m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+  ];
+}
+
+function _cpRectFromMatUnit(mat, vw, vh) {
+  const pts = [
+    [mat[4], mat[5]],
+    [mat[0] + mat[4], mat[1] + mat[5]],
+    [mat[2] + mat[4], mat[3] + mat[5]],
+    [mat[0] + mat[2] + mat[4], mat[1] + mat[3] + mat[5]]
+  ];
+  return _cpClampPtsToRect(pts, vw, vh);
+}
+
+function _cpClampPtsToRect(pts, vw, vh) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  pts.forEach(p => {
+    if (p[0] < minX) minX = p[0];
+    if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1];
+    if (p[1] > maxY) maxY = p[1];
+  });
+  const x = Math.max(0, Math.round(minX));
+  const y = Math.max(0, Math.round(minY));
+  const x2 = Math.min(vw, Math.round(maxX));
+  const y2 = Math.min(vh, Math.round(maxY));
+  return { x, y, w: Math.max(0, x2 - x), h: Math.max(0, y2 - y) };
+}
+
+function _cpIoU(a, b) {
+  const ix1 = Math.max(a.x, b.x);
+  const iy1 = Math.max(a.y, b.y);
+  const ix2 = Math.min(a.x + a.w, b.x + b.w);
+  const iy2 = Math.min(a.y + a.h, b.y + b.h);
+  if (ix2 <= ix1 || iy2 <= iy1) return 0;
+  const inter = (ix2 - ix1) * (iy2 - iy1);
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+function _cpLimparTextoPadrao(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim();
+}
+
+function _cpTextoEhRuido(s) {
+  const t = _cpLimparTextoPadrao(s);
+  if (!t || t.length < 2 || t.length > 52) return true;
+  if (/^\d{1,4}$/.test(t)) return true;
+  if (/^(p[aá]g\.?|page|www\.|http|@|\+?\d{2}\s*\(?\d{2}\)?|\d+\s*x\s*\d+)/i.test(t)) return true;
+  if (/^(todos os direitos|sac\b|cnpj\b|telefone|email|instagram|facebook|youtube|ind[uú]stria brasileira)/i.test(t)) return true;
+  if (/^\d+\s*mm(\s*x\s*\d+)?/i.test(t)) return true;
+  return false;
+}
+
+function _cpAgruparLinhasTexto(textContent, viewport) {
+  const raw = [];
+  (textContent.items || []).forEach(it => {
+    const str = _cpLimparTextoPadrao(it.str);
+    if (!str) return;
+    const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
+    const fontH = Math.hypot(tx[2], tx[3]) || Math.abs(tx[0]) || 10;
+    const x = tx[4];
+    const y = tx[5] - fontH * 0.85;
+    const w = Math.max(4, (it.width || 0) * viewport.scale);
+    raw.push({ str, x, y, w, h: Math.max(8, fontH), fontSize: fontH });
+  });
+  raw.sort((a, b) => (Math.abs(a.y - b.y) > 6 ? a.y - b.y : a.x - b.x));
+
+  const grupos = [];
+  raw.forEach(tok => {
+    const ult = grupos[grupos.length - 1];
+    if (ult && Math.abs(ult.y - tok.y) <= Math.max(6, ult.h * 0.55) && (tok.x - (ult.x + ult.w)) < 26 && (tok.x - ult.x) > -6) {
+      const sep = (tok.x - (ult.x + ult.w)) > 2 ? ' ' : '';
+      ult.text = _cpLimparTextoPadrao(ult.text + sep + tok.str);
+      ult.w = Math.max(ult.w, (tok.x + tok.w) - ult.x);
+      ult.h = Math.max(ult.h, tok.h);
+      ult.fontSize = Math.max(ult.fontSize, tok.fontSize);
+    } else {
+      grupos.push({
+        text: tok.str,
+        x: tok.x,
+        y: tok.y,
+        w: tok.w,
+        h: tok.h,
+        fontSize: tok.fontSize,
+        cx: tok.x + tok.w / 2,
+        cy: tok.y + tok.h / 2
+      });
+    }
+  });
+  grupos.forEach(g => { g.cx = g.x + g.w / 2; g.cy = g.y + g.h / 2; });
+  return grupos;
+}
+
+function _cpDetectarCaixasAmostraPagina(opList, viewport) {
+  const vw = Math.round(viewport.width);
+  const vh = Math.round(viewport.height);
+  const OPS = pdfjsLib.OPS || {};
+  const stack = [];
+  let ctm = [1, 0, 0, 1, 0, 0];
+  let pathRects = [];
+  const candidatos = [];
+
+  const aceitarRect = (r, kind) => {
+    if (!r || r.w < 38 || r.h < 28) return;
+    if (r.w > vw * 0.87 && r.h > vh * 0.87) return;
+    if (r.w > vw * 0.9 && r.h < 28) return; // barra decorativa fina
+    candidatos.push({ x: r.x, y: r.y, w: r.w, h: r.h, kind });
+  };
+
+  for (let i = 0; i < opList.fnArray.length; i++) {
+    const fn = opList.fnArray[i];
+    const args = opList.argsArray[i];
+    if (fn === OPS.save) {
+      stack.push(ctm.slice());
+    } else if (fn === OPS.restore) {
+      if (stack.length) ctm = stack.pop();
+    } else if (fn === OPS.transform && args && args.length >= 6) {
+      ctm = _cpMultMat(ctm, args);
+    } else if (
+      fn === OPS.paintImageXObject ||
+      fn === OPS.paintImageMaskXObject ||
+      fn === OPS.paintInlineImageXObject ||
+      fn === OPS.paintImageXObjectRepeat ||
+      fn === OPS.paintJpegXObject
+    ) {
+      const m = _cpMultMat(viewport.transform, ctm);
+      aceitarRect(_cpRectFromMatUnit(m, vw, vh), 'img');
+    } else if (fn === OPS.rectangle && args && args.length >= 4) {
+      const [rx, ry, rw, rh] = args;
+      const m = _cpMultMat(viewport.transform, ctm);
+      const pts = [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].map(p => [
+        m[0] * p[0] + m[2] * p[1] + m[4],
+        m[1] * p[0] + m[3] * p[1] + m[5]
+      ]);
+      pathRects.push(_cpClampPtsToRect(pts, vw, vh));
+    } else if (fn === OPS.constructPath && args && Array.isArray(args[0]) && Array.isArray(args[1])) {
+      const subOps = args[0];
+      const coords = args[1];
+      let ci = 0;
+      const m = _cpMultMat(viewport.transform, ctm);
+      for (let si = 0; si < subOps.length; si++) {
+        const sop = subOps[si];
+        if (sop === OPS.moveTo || sop === OPS.lineTo) ci += 2;
+        else if (sop === OPS.curveTo) ci += 6;
+        else if (sop === OPS.curveTo2 || sop === OPS.curveTo3) ci += 4;
+        else if (sop === OPS.rectangle) {
+          const rx = coords[ci], ry = coords[ci + 1], rw = coords[ci + 2], rh = coords[ci + 3];
+          ci += 4;
+          const pts = [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].map(p => [
+            m[0] * p[0] + m[2] * p[1] + m[4],
+            m[1] * p[0] + m[3] * p[1] + m[5]
+          ]);
+          pathRects.push(_cpClampPtsToRect(pts, vw, vh));
+        }
+      }
+    } else if (fn === OPS.fill || fn === OPS.eoFill || fn === OPS.fillStroke || fn === OPS.eoFillStroke) {
+      if (pathRects.length > 0 && pathRects.length <= 4) {
+        pathRects.forEach(r => aceitarRect(r, 'rect'));
+      }
+      pathRects = [];
+    } else if (fn === OPS.endPath || fn === OPS.stroke || fn === OPS.closeStroke) {
+      pathRects = [];
+    }
+  }
+
+  // Deduplica retângulos sobrepostos priorizando imagens
+  candidatos.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'img' ? -1 : 1;
+    return (b.w * b.h) - (a.w * a.h);
+  });
+  const unicos = [];
+  candidatos.forEach(c => {
+    if (!unicos.some(u => _cpIoU(u, c) > 0.58)) {
+      unicos.push(c);
+    }
+  });
+  return unicos;
+}
+
+function _cpRecortarCanvasThumb(canvasOrig, rect, tw = 320, th = 210) {
+  const sx = Math.max(0, Math.min(canvasOrig.width - 2, Math.round(rect.x + 2)));
+  const sy = Math.max(0, Math.min(canvasOrig.height - 2, Math.round(rect.y + 2)));
+  const sw = Math.max(8, Math.min(canvasOrig.width - sx, Math.round(rect.w - 4)));
+  const sh = Math.max(8, Math.min(canvasOrig.height - sy, Math.round(rect.h - 4)));
+
+  const c2 = document.createElement('canvas');
+  c2.width = tw;
+  c2.height = th;
+  const ctx2 = c2.getContext('2d');
+  ctx2.fillStyle = '#0d111a';
+  ctx2.fillRect(0, 0, tw, th);
+  ctx2.drawImage(canvasOrig, sx, sy, sw, sh, 0, 0, tw, th);
+  return c2.toDataURL('image/jpeg', 0.8);
+}
+
+function _cpCaixaTemCorReal(canvasOrig, rect) {
+  try {
+    const ctx = canvasOrig.getContext('2d');
+    const sx = Math.max(0, Math.round(rect.x + rect.w * 0.2));
+    const sy = Math.max(0, Math.round(rect.y + rect.h * 0.2));
+    const sw = Math.max(4, Math.min(canvasOrig.width - sx, Math.round(rect.w * 0.6)));
+    const sh = Math.max(4, Math.min(canvasOrig.height - sy, Math.round(rect.h * 0.6)));
+    const data = ctx.getImageData(sx, sy, sw, sh).data;
+    let soma = 0, somaSq = 0, n = 0;
+    const step = Math.max(4, Math.floor(data.length / 400) * 4);
+    for (let i = 0; i < data.length; i += step) {
+      const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      soma += lum;
+      somaSq += lum * lum;
+      n++;
+    }
+    if (!n) return true;
+    const media = soma / n;
+    const std = Math.sqrt(Math.max(0, somaSq / n - media * media));
+    // Rejeita retângulo branco puro sem variação
+    if (media > 249 && std < 2.2) return false;
+    return true;
+  } catch (_) {
+    return true;
+  }
+}
+
+async function _cpExtrairItensDePdfCatalogo(pdfItem, fab, forcar = false) {
+  if (!pdfItem || !pdfItem.dataUrl || !fab) return 0;
+  window._cpExtraindoPdfMap = window._cpExtraindoPdfMap || {};
+  if (window._cpExtraindoPdfMap[pdfItem.id]) return 0;
+  window._cpExtraindoPdfMap[pdfItem.id] = true;
+
+  const stEl = document.getElementById('cp-extracao-status');
+  const setStatus = (msg) => {
+    if (!stEl) return;
+    stEl.style.display = msg ? 'block' : 'none';
+    stEl.textContent = msg || '';
+  };
+
+  try {
+    const okPdfJs = await _cpGarantirPdfJs();
+    if (!okPdfJs || typeof pdfjsLib === 'undefined') {
+      setStatus('');
+      return 0;
+    }
+
+    if (pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+    }
+
+    const base64 = pdfItem.dataUrl.includes(',') ? pdfItem.dataUrl.split(',')[1] : pdfItem.dataUrl;
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+    let pdfDoc;
+    try {
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes, disableFontFace: true }).promise;
+    } catch (_) {
+      if (pdfjsLib.GlobalWorkerOptions) delete pdfjsLib.GlobalWorkerOptions.workerSrc;
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes.slice(0), disableFontFace: true }).promise;
+    }
+
+    const totalPags = Math.min(pdfDoc.numPages || 1, 80);
+    const fabNome = fab.nome || fab.pdfTitulo || 'Catálogo';
+    const novosItens = [];
+    let seq = 1;
+    let categoriaAtual = '';
+
+    for (let p = 1; p <= totalPags; p++) {
+      setStatus(`🔄 Lendo cores de "${fabNome}" (${pdfItem.nomeArquivo || 'PDF'}) — página ${p} de ${totalPags} (${novosItens.length} padrões extraídos)...`);
+      const page = await pdfDoc.getPage(p);
+      const viewport = page.getViewport({ scale: 1.35 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // Página 1 vira foto de capa do fabricante se ainda não tiver (ou ao forçar leitura)
+      if (p === 1 && (!fab.foto || forcar)) {
+        fab.foto = _cpRecortarCanvasThumb(canvas, { x: 0, y: 0, w: canvas.width, h: Math.min(canvas.height, canvas.width * 0.72) }, 480, 260);
+        fab.atualizadoEm = Date.now();
+        await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+      }
+
+      const [textContent, opList] = await Promise.all([
+        page.getTextContent().catch(() => ({ items: [] })),
+        page.getOperatorList().catch(() => ({ fnArray: [], argsArray: [] }))
+      ]);
+
+      const linhas = _cpAgruparLinhasTexto(textContent, viewport);
+      const boxes = _cpDetectarCaixasAmostraPagina(opList, viewport)
+        .filter(b => _cpCaixaTemCorReal(canvas, b));
+
+      // Detecta eventual título de grupo/categoria no topo da página
+      const candCat = linhas.find(l => l.y < canvas.height * 0.24 && !_cpTextoEhRuido(l.text) && /(madeirad|unicolor|essencia|origen|b[aá]sic|claro|m[eé]dio|escuro|fosco|brilho|textur|liso|pedra|m[aá]rmore|combine|lancament|cole[cç][aã]o|linha)/i.test(l.text));
+      if (candCat) categoriaAtual = candCat.text;
+
+      const labelsValidas = linhas.filter(l => !_cpTextoEhRuido(l.text));
+
+      if (boxes.length >= 2) {
+        // Página estilo cartela com várias amostras de cor/padrão
+        boxes.sort((a, b) => (Math.abs(a.y - b.y) > 28 ? a.y - b.y : a.x - b.x));
+        const usadosLabels = new Set();
+
+        for (let bi = 0; bi < boxes.length; bi++) {
+          const box = boxes[bi];
+          const bxCx = box.x + box.w / 2;
+          const bxBot = box.y + box.h;
+
+          let melhorIdx = -1;
+          let melhorScore = Infinity;
+          for (let li = 0; li < labelsValidas.length; li++) {
+            if (usadosLabels.has(li)) continue;
+            const lb = labelsValidas[li];
+            const dy = lb.y - bxBot;
+            const dentro = lb.cx >= box.x - 10 && lb.cx <= box.x + box.w + 10 && lb.cy >= box.y - 8 && lb.cy <= bxBot + 8;
+            const abaixo = dy >= -14 && dy <= 66 && Math.abs(lb.cx - bxCx) <= Math.max(box.w * 0.85, 95);
+            const aoLado = Math.abs(lb.cy - (box.y + box.h / 2)) <= box.h * 0.7 && Math.abs(lb.cx - bxCx) <= box.w * 1.45;
+            if (!dentro && !abaixo && !aoLado) continue;
+            const dist = (abaixo ? dy : (dentro ? 2 : Math.abs(lb.cy - (box.y + box.h / 2)) + 25)) + Math.abs(lb.cx - bxCx) * 0.45;
+            if (dist < melhorScore) {
+              melhorScore = dist;
+              melhorIdx = li;
+            }
+          }
+
+          let nomeItem = '';
+          if (melhorIdx !== -1) {
+            usadosLabels.add(melhorIdx);
+            nomeItem = labelsValidas[melhorIdx].text;
+          } else {
+            nomeItem = `${fabNome} • Padrão ${seq}`;
+          }
+
+          const thumb = _cpRecortarCanvasThumb(canvas, box, 320, 210);
+          novosItens.push({
+            id: `cppdf_${pdfItem.id}_p${p}_${bi}`,
+            fabricanteId: fab.id,
+            origemPdfId: pdfItem.id,
+            nome: nomeItem,
+            precoVista: 0,
+            precoPrazo: 0,
+            categoria: categoriaAtual || `Página ${p}`,
+            obs: `${fabNome} • ${pdfItem.nomeArquivo || 'Catálogo'} (Pág. ${p})`,
+            foto: thumb,
+            ordem: seq++,
+            criadoEm: Date.now() - Math.max(0, 5000 - seq),
+            atualizadoEm: Date.now()
+          });
+        }
+      } else {
+        // Página individual (1 padrão principal) — pula página 1 se for capa de catálogo multi-página
+        const ehCapaMultiPag = (p === 1 && totalPags >= 3);
+        const ehIndicePuro = boxes.length === 0 && labelsValidas.length > 26;
+        if (!ehCapaMultiPag && !ehIndicePuro) {
+          const candTitulo = labelsValidas
+            .filter(l => l.text.length >= 3 && l.text.length <= 44 && !/^(p[aá]gina|sum[aá]rio|[ií]ndice|cat[aá]logo)/i.test(l.text))
+            .sort((a, b) => b.fontSize - a.fontSize)[0];
+          const rectCrop = boxes.length === 1
+            ? boxes[0]
+            : { x: Math.round(canvas.width * 0.08), y: Math.round(canvas.height * 0.12), w: Math.round(canvas.width * 0.84), h: Math.round(canvas.height * 0.62) };
+
+          if (rectCrop.w >= 40 && rectCrop.h >= 30) {
+            const thumb = _cpRecortarCanvasThumb(canvas, rectCrop, 320, 210);
+            novosItens.push({
+              id: `cppdf_${pdfItem.id}_p${p}_0`,
+              fabricanteId: fab.id,
+              origemPdfId: pdfItem.id,
+              nome: candTitulo ? candTitulo.text : `${fabNome} • Pág. ${p}`,
+              precoVista: 0,
+              precoPrazo: 0,
+              categoria: categoriaAtual || `Página ${p}`,
+              obs: `${fabNome} • ${pdfItem.nomeArquivo || 'Catálogo'} (Pág. ${p})`,
+              foto: thumb,
+              ordem: seq++,
+              criadoEm: Date.now() - Math.max(0, 5000 - seq),
+              atualizadoEm: Date.now()
+            });
+          }
+        }
+      }
+
+      if (p % 2 === 0) {
+        await new Promise(r => setTimeout(r, 12));
+      }
+    }
+
+    // Preserva itens editados manualmente ou com preço já preenchido; substitui só itens automáticos sem preço
+    if (novosItens.length > 0) {
+      const itensAtuais = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
+      for (const itAnt of itensAtuais) {
+        if (
+          itAnt.fabricanteId === fab.id &&
+          itAnt.origemPdfId === pdfItem.id &&
+          !itAnt.editadoManualmente &&
+          !(Number(itAnt.precoVista) > 0) &&
+          !(Number(itAnt.precoPrazo) > 0)
+        ) {
+          await _cpExcluirStoreDB('itens', CP_ITEM_LS_KEY, itAnt.id);
+        }
+      }
+
+      const restantes = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
+      const idsManuais = new Set(restantes.map(x => x.id));
+      for (const novo of novosItens) {
+        if (!idsManuais.has(novo.id)) {
+          await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, novo);
+        }
+      }
+    }
+
+    try { localStorage.setItem('sdv_cp_pdf_scan_' + pdfItem.id, String(Date.now())); } catch (_) {}
+    setStatus(novosItens.length > 0 ? `✅ ${novosItens.length} padrões lidos de "${fabNome}"!` : '');
+    setTimeout(() => setStatus(''), 3500);
+    return novosItens.length;
+  } catch (err) {
+    console.warn('Erro ao extrair padrões do PDF:', err);
+    setStatus('');
+    return 0;
+  } finally {
+    delete window._cpExtraindoPdfMap[pdfItem.id];
+  }
+}
+
+async function cpExtrairCoresDoPdf(fabId, forcar = true) {
+  const fab = _cpFabricantesCache.find(f => f.id === fabId);
+  if (!fab || !fab.pdfId) {
+    alert('Este fabricante não possui PDF vinculado no Catálogo.');
+    return;
+  }
+  if (!_catPdfsCache || !_catPdfsCache.length) {
+    _catPdfsCache = await _catListarPdfsDB();
+  }
+  const pdf = _catPdfsCache.find(x => x.id === fab.pdfId);
+  if (!pdf || !pdf.dataUrl) {
+    alert('Arquivo PDF não encontrado no navegador.');
+    return;
+  }
+  const qtd = await _cpExtrairItensDePdfCatalogo(pdf, fab, forcar);
+  await renderCatalogoPrecoView(true);
+  if (typeof showToast === 'function') {
+    showToast(qtd > 0 ? `🎨 ${qtd} cores/padrões extraídos de ${fab.nome}!` : 'Leitura concluída.');
+  }
+}
+
 async function _cpGarantirBerneckCatalogoPadrao() {
   try {
     const jaSeedou = localStorage.getItem('sdv_cp_berneck_seed_v1') === '1';
@@ -53668,24 +54241,51 @@ function _cpComprimirFoto(file, maxDim = 900) {
   });
 }
 
-async function renderCatalogoPrecoView() {
+async function renderCatalogoPrecoView(pularAutoScan = false) {
   await _cpGarantirBerneckCatalogoPadrao();
-  _cpFabricantesCache = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
-  _cpItensCache = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
-  _cpFabricantesCache.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
-  _cpItensCache.sort((a, b) => {
-    const oa = typeof a.ordem === 'number' ? a.ordem : 9999;
-    const ob = typeof b.ordem === 'number' ? b.ordem : 9999;
-    if (oa !== ob) return oa - ob;
-    return (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0);
-  });
+  const vinculados = await _cpSincronizarFabricantesDoCatalogoPdf();
 
-  if (_cpFabSelecionado !== 'todos' && !_cpFabricantesCache.some(f => f.id === _cpFabSelecionado)) {
-    _cpFabSelecionado = 'todos';
+  const _carregarERenderizar = async () => {
+    _cpFabricantesCache = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
+    _cpItensCache = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
+    _cpFabricantesCache.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+    _cpItensCache.sort((a, b) => {
+      const oa = typeof a.ordem === 'number' ? a.ordem : 9999;
+      const ob = typeof b.ordem === 'number' ? b.ordem : 9999;
+      if (oa !== ob) return oa - ob;
+      return (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0);
+    });
+
+    if (_cpFabSelecionado !== 'todos' && !_cpFabricantesCache.some(f => f.id === _cpFabSelecionado)) {
+      _cpFabSelecionado = 'todos';
+    }
+    _cpRenderTabsFabricantes();
+    _cpRenderTabsCategorias();
+    _cpRenderMostruario();
+  };
+
+  await _carregarERenderizar();
+
+  // Extrai automaticamente cores/padrões dos PDFs vinculados do Catálogo (ex: Flora, Eucatex, Formiline) na 1ª abertura
+  if (!pularAutoScan && Array.isArray(vinculados) && vinculados.length > 0 && !window._cpAutoScanEmCurso) {
+    window._cpAutoScanEmCurso = true;
+    try {
+      for (const { fab, pdf } of vinculados) {
+        if (!pdf || !pdf.dataUrl) continue;
+        const jaScan = localStorage.getItem('sdv_cp_pdf_scan_' + pdf.id);
+        const qtdAtual = _cpItensCache.filter(it => it.fabricanteId === fab.id).length;
+        const precisaScan = !jaScan && qtdAtual <= 1;
+        if (precisaScan) {
+          const qtd = await _cpExtrairItensDePdfCatalogo(pdf, fab, false);
+          if (qtd > 0 || fab.foto) {
+            await _carregarERenderizar();
+          }
+        }
+      }
+    } finally {
+      window._cpAutoScanEmCurso = false;
+    }
   }
-  _cpRenderTabsFabricantes();
-  _cpRenderTabsCategorias();
-  _cpRenderMostruario();
 }
 
 function _cpRenderTabsCategorias() {
@@ -53783,6 +54383,47 @@ function cpLimparBusca() {
   cpFiltrarMostruario('');
 }
 
+function _cpRenderCardPdfCompactoHtml(fab, qtdItens, mostrarBtnAbrirMostruario) {
+  const temPdf = Boolean(fab.pdfId);
+  const pdfNome = fab.pdfNomeArquivo || (fab.pdfTitulo ? fab.pdfTitulo + '.pdf' : '');
+  const tamFmt = fab.pdfTamanho && typeof _prjFormatarTamanho === 'function' ? _prjFormatarTamanho(fab.pdfTamanho) : '';
+  const dataFmt = fab.pdfDataFmt || '';
+  const fotoHtml = fab.foto
+    ? `<img src="${fab.foto}" alt="${_cpEscHtml(fab.nome)}" onclick="event.stopPropagation();cpAmpliarFoto('fab', '${fab.id}')" style="width:46px;height:46px;border-radius:10px;object-fit:cover;border:1.5px solid var(--gold);cursor:pointer;flex-shrink:0;" title="Toque para ampliar" />`
+    : `<div onclick="event.stopPropagation();cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="width:46px;height:46px;border-radius:10px;background:rgba(59,130,246,0.16);border:1px solid rgba(59,130,246,0.35);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;" title="Adicionar foto de capa">${temPdf ? '📖' : '🏭'}</div>`;
+
+  const pillsMeta = [
+    tamFmt ? `<span style="background:rgba(255,255,255,0.07);padding:2px 7px;border-radius:6px;">${_cpEscHtml(tamFmt)}</span>` : '',
+    dataFmt ? `<span style="background:rgba(255,255,255,0.07);padding:2px 7px;border-radius:6px;">${_cpEscHtml(dataFmt)}</span>` : '',
+    `<span style="background:rgba(201,168,76,0.16);border:1px solid rgba(201,168,76,0.4);color:var(--gold-light);padding:2px 8px;border-radius:6px;font-weight:800;">🏷️ ${qtdItens} ${qtdItens === 1 ? 'padrão' : 'padrões'}</span>`
+  ].filter(Boolean).join('');
+
+  const botoesPdfTop = temPdf ? `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      ${mostrarBtnAbrirMostruario ? `<button type="button" onclick="event.stopPropagation();cpSelecionarFabricante('${fab.id}')" style="flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;font-size:12px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;">🏷️ Abrir Cores (${qtdItens})</button>` : ''}
+      <button type="button" onclick="event.stopPropagation();cpAbrirCatalogoPdf('${fab.pdfId}')" style="flex:1;min-width:105px;padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;font-size:12px;font-weight:800;cursor:pointer;">👁️ Abrir PDF</button>
+      <button type="button" onclick="event.stopPropagation();cpCompartilharCatalogoPdf('${fab.pdfId}')" style="flex:1;min-width:105px;padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;"><span>🔗</span><span>Compartilhar</span></button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" onclick="event.stopPropagation();cpExtrairCoresDoPdf('${fab.id}', true)" style="flex:1;min-width:110px;padding:7px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Extrair fotos e nomes dos padrões direto do PDF">🔄 Ler Cores PDF</button>
+      <button type="button" onclick="event.stopPropagation();cpAbrirModalItem(null, '${fab.id}')" style="padding:7px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">➕ Item</button>
+      <button type="button" onclick="event.stopPropagation();cpCopiarCatalogoPdfParaProjetos('${fab.pdfId}')" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.15);color:#fbbf24;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar para Projetos">📐 Projetos</button>
+      <button type="button" onclick="event.stopPropagation();cpBaixarCatalogoPdf('${fab.pdfId}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;" title="Baixar PDF">⬇️</button>
+      <button type="button" onclick="event.stopPropagation();cpAbrirModalFabricante('${fab.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;" title="Editar/Renomear fabricante">✏️</button>
+      <button type="button" onclick="event.stopPropagation();cpExcluirFabricante('${fab.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;" title="Excluir fabricante">🗑️</button>
+    </div>` : `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      ${mostrarBtnAbrirMostruario ? `<button type="button" onclick="event.stopPropagation();cpSelecionarFabricante('${fab.id}')" style="flex:1;min-width:130px;padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;font-size:12px;font-weight:900;cursor:pointer;">🏷️ Abrir Cores (${qtdItens})</button>` : ''}
+      <button type="button" onclick="event.stopPropagation();cpAbrirModalItem(null, '${fab.id}')" style="padding:8px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Item</button>
+      <button type="button" onclick="event.stopPropagation();cpTrocarFotoRapida('fab', '${fab.id}', 'camera')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;" title="Tirar foto do fabricante">📸</button>
+      <button type="button" onclick="event.stopPropagation();cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11.5px;font-weight:800;cursor:pointer;" title="Buscar foto do fabricante">🖼️ Foto</button>
+      <button type="button" onclick="event.stopPropagation();cpAbrirModalFabricante('${fab.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11.5px;font-weight:800;cursor:pointer;" title="Editar fabricante">✏️</button>
+      <button type="button" onclick="event.stopPropagation();cpExcluirFabricante('${fab.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;" title="Excluir fabricante">🗑️</button>
+    </div>`;
+
+  return { fotoHtml, pdfNome, pillsMeta, botoesPdfTop };
+}
+
 function _cpRenderMostruario() {
   const wrap = document.getElementById('cp-lista-mostruario');
   if (!wrap) return;
@@ -53793,7 +54434,7 @@ function _cpRenderMostruario() {
       <div style="border:1.5px dashed rgba(201,168,76,0.35);border-radius:14px;padding:30px 16px;text-align:center;">
         <div style="font-size:38px;margin-bottom:8px;">🏷️</div>
         <div style="font-size:15px;font-weight:900;color:#fff;margin-bottom:6px;">Nenhum fabricante no mostruário ainda</div>
-        <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px;">Adicione seus fabricantes (ex: Duratex, Arauco, Guararapes) e monte o catálogo de preço com fotos e valores à vista e a prazo.</div>
+        <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px;">Adicione seus fabricantes (ex: Duratex, Arauco, Guararapes) ou envie o PDF no Catálogo para montar automaticamente com fotos e valores à vista e a prazo.</div>
         <button type="button" onclick="cpAbrirModalFabricante()" class="btn btn-gold" style="padding:10px 18px;font-size:13px;font-weight:900;border-radius:10px;">
           🏭 + Cadastrar Primeiro Fabricante
         </button>
@@ -53809,7 +54450,7 @@ function _cpRenderMostruario() {
   };
   if (termo || _cpCategoriaSelecionada !== 'todas') {
     fabsVisiveis = fabsVisiveis.filter(f => {
-      const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String(f.nome || '').toLowerCase().includes(termo);
+      const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String((f.nome || '') + ' ' + (f.pdfNomeArquivo || '')).toLowerCase().includes(termo);
       const itensFab = _cpItensCache.filter(it => it.fabricanteId === f.id);
       return fabMatch || itensFab.some(filtraItemBase);
     });
@@ -53825,21 +54466,55 @@ function _cpRenderMostruario() {
     return;
   }
 
-  wrap.innerHTML = fabsVisiveis.map(fab => {
-    const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String(fab.nome || '').toLowerCase().includes(termo);
+  // Modo Visão Geral ("Todos" sem filtro de busca/categoria): mantém a visualização de cards da aba Catálogo + botão de abrir o mostruário completo
+  const mostrarVisaoCardsCatalogo = (_cpFabSelecionado === 'todos' && !termo && _cpCategoriaSelecionada === 'todas');
+  if (mostrarVisaoCardsCatalogo) {
+    wrap.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;">' + fabsVisiveis.map(fab => {
+      const itensFab = _cpItensCache.filter(it => it.fabricanteId === fab.id);
+      const info = _cpRenderCardPdfCompactoHtml(fab, itensFab.length, true);
+      return `
+        <div onclick="cpSelecionarFabricante('${fab.id}')" style="background:#0d1117;border:1.5px solid rgba(201,168,76,0.28);border-radius:13px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.35);">
+          <div>
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              ${info.fotoHtml}
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:14px;font-weight:900;color:#fff;word-break:break-word;">${_cpEscHtml(fab.nome)}</div>
+                ${info.pdfNome ? `<div style="font-size:11px;color:#94a3b8;word-break:break-all;margin-top:2px;">${_cpEscHtml(info.pdfNome)}</div>` : `<div style="font-size:11px;color:#94a3b8;margin-top:2px;">Fabricante do mostruário</div>`}
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;color:#cbd5e1;">
+              ${info.pillsMeta}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${info.botoesPdfTop}
+          </div>
+        </div>`;
+    }).join('') + '</div>';
+    return;
+  }
+
+  // Fabricante aberto ou busca ativa: mantém o cabeçalho PDF da 1ª imagem + mostra todos os cards de cores/preços igual à 3ª imagem
+  const btnVoltarTodos = _cpFabSelecionado !== 'todos'
+    ? `<div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+         <button type="button" onclick="cpSelecionarFabricante('todos')" style="padding:7px 12px;border-radius:9px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.14);color:var(--gold-light);font-size:12px;font-weight:800;cursor:pointer;">⬅️ Todos os Fabricantes</button>
+       </div>`
+    : '';
+
+  wrap.innerHTML = btnVoltarTodos + fabsVisiveis.map(fab => {
+    const fabMatch = termo && _cpCategoriaSelecionada === 'todas' && String((fab.nome || '') + ' ' + (fab.pdfNomeArquivo || '')).toLowerCase().includes(termo);
     let itensFab = _cpItensCache.filter(it => it.fabricanteId === fab.id);
     if (!fabMatch) {
       itensFab = itensFab.filter(filtraItemBase);
     }
 
-    const fotoFabHtml = fab.foto
-      ? `<img src="${fab.foto}" alt="${_cpEscHtml(fab.nome)}" onclick="cpAmpliarFoto('fab', '${fab.id}')" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:1.5px solid var(--gold);cursor:pointer;flex-shrink:0;" title="Toque para ampliar" />`
-      : `<div onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="width:54px;height:54px;border-radius:12px;background:rgba(201,168,76,0.12);border:1.5px dashed rgba(201,168,76,0.45);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;" title="Adicionar foto do fabricante"><span>📷</span><span style="font-size:9px;">Foto</span></div>`;
+    const info = _cpRenderCardPdfCompactoHtml(fab, itensFab.length, false);
 
     const itensHtml = itensFab.length === 0
       ? `<div style="border:1px dashed rgba(255,255,255,0.15);border-radius:12px;padding:18px;text-align:center;color:#94a3b8;font-size:12px;">
            Nenhum item neste mostruário ainda.
-           <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="margin-left:6px;padding:5px 10px;border-radius:8px;border:none;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Adicionar Item</button>
+           ${fab.pdfId ? `<button type="button" onclick="cpExtrairCoresDoPdf('${fab.id}', true)" style="margin-left:6px;padding:6px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;">🔄 Ler Cores do PDF</button>` : ''}
+           <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="margin-left:6px;padding:6px 10px;border-radius:8px;border:none;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Adicionar Item</button>
          </div>`
       : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;">` + itensFab.map(item => {
           const fotoItemHtml = item.foto
@@ -53889,21 +54564,18 @@ function _cpRenderMostruario() {
 
     return `
       <div style="background:rgba(9,12,20,0.85);border:1.5px solid rgba(201,168,76,0.3);border-radius:16px;padding:14px;margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
-          <div style="display:flex;align-items:center;gap:10px;">
-            ${fotoFabHtml}
-            <div>
-              <div style="font-size:16px;font-weight:900;color:var(--gold-light);">🏭 ${_cpEscHtml(fab.nome)}</div>
-              <div style="font-size:11.5px;color:#94a3b8;">${itensFab.length} ${itensFab.length === 1 ? 'item no mostruário' : 'itens no mostruário'}</div>
+        <div style="background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            ${info.fotoHtml}
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:15px;font-weight:900;color:var(--gold-light);word-break:break-word;">🏭 ${_cpEscHtml(fab.nome)}</div>
+              ${info.pdfNome ? `<div style="font-size:11px;color:#94a3b8;word-break:break-all;margin-top:2px;">${_cpEscHtml(info.pdfNome)}</div>` : ''}
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:10.5px;color:#cbd5e1;">
+                ${info.pillsMeta}
+              </div>
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Item</button>
-            <button type="button" onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'camera')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;" title="Tirar foto do fabricante">📸</button>
-            <button type="button" onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11.5px;font-weight:800;cursor:pointer;" title="Buscar foto do fabricante">🖼️ Foto</button>
-            <button type="button" onclick="cpAbrirModalFabricante('${fab.id}')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11.5px;font-weight:800;cursor:pointer;" title="Editar fabricante">✏️</button>
-            <button type="button" onclick="cpExcluirFabricante('${fab.id}')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;" title="Excluir fabricante">🗑️</button>
-          </div>
+          ${info.botoesPdfTop}
         </div>
         ${itensHtml}
       </div>`;
@@ -54158,12 +54830,15 @@ async function cpSalvarItem() {
   const item = {
     id: existente ? existente.id : ('cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
     fabricanteId: fabId,
+    origemPdfId: existente ? (existente.origemPdfId || '') : '',
+    editadoManualmente: true,
     nome,
     precoVista,
     precoPrazo,
     categoria,
     obs,
     foto,
+    ordem: existente && typeof existente.ordem === 'number' ? existente.ordem : undefined,
     criadoEm: existente ? (existente.criadoEm || Date.now()) : Date.now(),
     atualizadoEm: Date.now()
   };
@@ -54245,6 +54920,11 @@ window.cpTrocarFotoRapida = cpTrocarFotoRapida;
 window.cpAoSelecionarFotoRapida = cpAoSelecionarFotoRapida;
 window.cpAmpliarFoto = cpAmpliarFoto;
 window.cpCompartilharItemWhatsApp = cpCompartilharItemWhatsApp;
+window.cpExtrairCoresDoPdf = cpExtrairCoresDoPdf;
+window.cpAbrirCatalogoPdf = cpAbrirCatalogoPdf;
+window.cpCompartilharCatalogoPdf = cpCompartilharCatalogoPdf;
+window.cpCopiarCatalogoPdfParaProjetos = cpCopiarCatalogoPdfParaProjetos;
+window.cpBaixarCatalogoPdf = cpBaixarCatalogoPdf;
 
 </script>
 
