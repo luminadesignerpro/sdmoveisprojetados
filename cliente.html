@@ -478,18 +478,23 @@
     }
 
     .timeline-icon-wrap {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: var(--card2);
-      border: 2px solid rgba(255,255,255,0.18);
+      border: 2px solid rgba(255,255,255,0.22);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
       z-index: 1;
       flex-shrink: 0;
-      transition: all 0.3s;
+      transition: all 0.25s;
+      cursor: pointer;
+    }
+
+    .timeline-icon-wrap:active {
+      transform: scale(0.9);
     }
 
     .timeline-item.done .timeline-icon-wrap {
@@ -2618,7 +2623,7 @@
           <div class="timeline" id="timeline-container">
             <!-- 1. Orçamento Aprovado -->
             <div class="timeline-item done" id="step-1" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(1)">
-              <div class="timeline-icon-wrap">✓</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(1)" title="Toque para alternar cor: Cinza / Amarelo / Verde">✓</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-1">1. Orçamento Aprovado & Confirmado</div>
                 <div class="timeline-item-desc" id="step-desc-1">Projeto aceito e registrado no sistema da SD Móveis Projetados.</div>
@@ -2630,7 +2635,7 @@
 
             <!-- 2. Medição Técnica -->
             <div class="timeline-item done" id="step-2" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(2)">
-              <div class="timeline-icon-wrap">✓</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(2)" title="Toque para alternar cor: Cinza / Amarelo / Verde">✓</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-2">2. Medição Técnica no Local</div>
                 <div class="timeline-item-desc" id="step-desc-2">Conferência milimétrica dos vãos e detalhes de fixação.</div>
@@ -2642,7 +2647,7 @@
 
             <!-- 3. Fabricação -->
             <div class="timeline-item active" id="step-3" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(3)">
-              <div class="timeline-icon-wrap">⚙️</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(3)" title="Toque para alternar cor: Cinza / Amarelo / Verde">⚙️</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-3">3. Em Fabricação & Têmpera dos Vidros</div>
                 <div class="timeline-item-desc" id="step-desc-3">Vidros cortados, lapidados e submetidos ao forno de têmpera.</div>
@@ -2654,7 +2659,7 @@
 
             <!-- 4. Pronto para Instalação -->
             <div class="timeline-item" id="step-4" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(4)">
-              <div class="timeline-icon-wrap">🚚</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(4)" title="Toque para alternar cor: Cinza / Amarelo / Verde">🚚</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-4">4. Pronto para Transporte & Montagem</div>
                 <div class="timeline-item-desc" id="step-desc-4">Peças revisadas, embaladas e separadas para rota.</div>
@@ -2666,7 +2671,7 @@
 
             <!-- 5. Em Instalação -->
             <div class="timeline-item" id="step-5" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(5)">
-              <div class="timeline-icon-wrap">🔧</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(5)" title="Toque para alternar cor: Cinza / Amarelo / Verde">🔧</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-5">5. Em Instalação no Local</div>
                 <div class="timeline-item-desc" id="step-desc-5">Equipe realizando a montagem e ajustes finos no local.</div>
@@ -2678,7 +2683,7 @@
 
             <!-- 6. Concluído -->
             <div class="timeline-item" id="step-6" role="button" tabindex="0" onclick="abrirModalEtapaProjeto(6)">
-              <div class="timeline-icon-wrap">🏆</div>
+              <div class="timeline-icon-wrap" onclick="event.stopPropagation();etapaAlternarCorRapida(6)" title="Toque para alternar cor: Cinza / Amarelo / Verde">🏆</div>
               <div class="timeline-content">
                 <div class="timeline-item-title" id="step-title-6">6. Concluído com Sucesso</div>
                 <div class="timeline-item-desc" id="step-desc-6">Serviço entregue, limpo e termo de garantia ativado.</div>
@@ -7404,6 +7409,8 @@ function mudarAba(tab) {
           if (cfg.ultimaFoto) {
             pills.push('<span class="timeline-step-pill" style="border-color:rgba(245,158,11,0.45);color:#fde68a;background:rgba(245,158,11,0.1);">📸 Foto anexada</span>');
           }
+          pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'active')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'active' ? '#facc15' : 'rgba(250,204,21,0.45)'};background:${st === 'active' ? 'rgba(250,204,21,0.28)' : 'rgba(250,204,21,0.1)'};color:#fde047;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Amarelo (Em Andamento)">🟡 Amarelo</button>`);
+          pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'done')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'done' ? '#22c55e' : 'rgba(34,197,94,0.45)'};background:${st === 'done' ? 'rgba(34,197,94,0.28)' : 'rgba(34,197,94,0.1)'};color:#4ade80;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Verde (Concluído)">🟢 Verde</button>`);
           pills.push('<span class="timeline-step-pill">✏️ Editar / Ações</span>');
           metaEl.innerHTML = pills.join('');
         }
@@ -10581,7 +10588,79 @@ async function etapaAoSelecionarFoto(input) {
   input.value = '';
 }
 
+function etapaMarcarCorRapida(idx, targetStatus) {
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const stepEl = document.getElementById('step-' + idx);
+  const cfg = map[idx] || {};
+  const atual = cfg.status || (stepEl && stepEl.classList.contains('done') ? 'done' : (stepEl && stepEl.classList.contains('active') ? 'active' : 'pending'));
+  const novoStatus = (atual === targetStatus) ? 'pending' : targetStatus;
+
+  const titulo = cfg.titulo || def.titulo;
+  const desc = cfg.desc || def.desc;
+  map[idx] = Object.assign({}, cfg, {
+    titulo,
+    desc,
+    status: novoStatus,
+    atualizadoEm: Date.now()
+  });
+
+  if (novoStatus === 'active') {
+    if (typeof clienteSessao !== 'undefined' && clienteSessao) {
+      if (!clienteSessao.ordem) clienteSessao.ordem = {};
+      clienteSessao.ordem.etapa_servico = idx;
+      clienteSessao.ordem.status_servico_texto = titulo.replace(/^\d+\.\s*/, '');
+      clienteSessao.ordem.status_obs = desc;
+      try { localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao)); } catch(_) {}
+    }
+    const heroNm = document.getElementById('hero-status-nome');
+    const heroDs = document.getElementById('hero-status-desc');
+    if (heroNm) heroNm.textContent = titulo.replace(/^\d+\.\s*/, '');
+    if (heroDs) heroDs.textContent = desc;
+  }
+
+  _etapaSalvarEstadoOs(map);
+  const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+    ? Number(clienteSessao.ordem.etapa_servico)
+    : idx;
+  atualizarStepperVisual(etapaAtiva);
+
+  try {
+    const statusLabel = novoStatus === 'done'
+      ? `Concluído (Verde): ${titulo}`
+      : (novoStatus === 'active' ? `Em Andamento (Amarelo): ${titulo}` : `Pendente: ${titulo}`);
+    fetch('/api/portal-cliente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'atualizar_status',
+        os: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual(),
+        cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
+        status: statusLabel,
+        etapa: idx,
+        obs: desc
+      })
+    }).catch(() => {});
+  } catch(_) {}
+
+  if (typeof mostrarToastNotificacao === 'function') {
+    const ico = novoStatus === 'done' ? '🟢' : (novoStatus === 'active' ? '🟡' : '⚪');
+    const stTxt = novoStatus === 'done' ? 'Marcado em Verde (Concluído)' : (novoStatus === 'active' ? 'Marcado em Amarelo (Em Andamento)' : 'Desmarcado (Pendente)');
+    mostrarToastNotificacao(`${ico} ${stTxt}`, titulo, ico);
+  }
+}
+
+function etapaAlternarCorRapida(idx) {
+  const stepEl = document.getElementById('step-' + idx);
+  const cfg = (_etapaCarregarEstadoOs()[idx]) || {};
+  const atual = cfg.status || (stepEl && stepEl.classList.contains('done') ? 'done' : (stepEl && stepEl.classList.contains('active') ? 'active' : 'pending'));
+  const proximo = atual === 'pending' ? 'active' : (atual === 'active' ? 'done' : 'pending');
+  etapaMarcarCorRapida(idx, proximo === 'pending' ? atual : proximo);
+}
+
 window.abrirModalEtapaProjeto = abrirModalEtapaProjeto;
+window.etapaMarcarCorRapida = etapaMarcarCorRapida;
+window.etapaAlternarCorRapida = etapaAlternarCorRapida;
 window.fecharModalEtapaProjeto = fecharModalEtapaProjeto;
 window.etapaMarcarStatus = etapaMarcarStatus;
 window.etapaSalvarGeral = etapaSalvarGeral;
@@ -10614,9 +10693,9 @@ window.pixExcluirComprovante = pixExcluirComprovante;
       <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
         <div style="font-size:11.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;margin-bottom:8px;">✅ Marcar Atualização do Status</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
-          <button type="button" id="etapa-btn-status-done" onclick="etapaMarcarStatus('done')" style="padding:9px 6px;border-radius:9px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#4ade80;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">✓ Concluído</button>
-          <button type="button" id="etapa-btn-status-active" onclick="etapaMarcarStatus('active')" style="padding:9px 6px;border-radius:9px;border:1px solid var(--gold);background:rgba(201,168,76,0.2);color:var(--gold-light);font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">⚙️ Em Andamento</button>
-          <button type="button" id="etapa-btn-status-pending" onclick="etapaMarcarStatus('pending')" style="padding:9px 6px;border-radius:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(148,163,184,0.12);color:#cbd5e1;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">○ Pendente</button>
+          <button type="button" id="etapa-btn-status-done" onclick="etapaMarcarStatus('done')" style="padding:9px 6px;border-radius:9px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#4ade80;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">🟢 Verde (Concluído)</button>
+          <button type="button" id="etapa-btn-status-active" onclick="etapaMarcarStatus('active')" style="padding:9px 6px;border-radius:9px;border:1px solid #eab308;background:rgba(234,179,8,0.2);color:#fde047;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">🟡 Amarelo (Ativo)</button>
+          <button type="button" id="etapa-btn-status-pending" onclick="etapaMarcarStatus('pending')" style="padding:9px 6px;border-radius:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(148,163,184,0.12);color:#cbd5e1;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">⚪ Desmarcar</button>
         </div>
       </div>
 
