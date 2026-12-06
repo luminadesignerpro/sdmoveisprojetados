@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.127').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.128').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -5735,17 +5735,36 @@
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;width:100%;box-sizing:border-box;">
-        <button type="button" class="btn" onclick="cpAbrirModalFabricante()" style="padding:11px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(201,168,76,0.35);display:flex;align-items:center;justify-content:center;gap:7px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;box-sizing:border-box;">
+        <button type="button" class="btn" onclick="cpAbrirModalFabricante()" style="padding:11px 12px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(201,168,76,0.35);display:flex;align-items:center;justify-content:center;gap:6px;">
           <span>🏭</span> <span>+ Novo Fabricante</span>
         </button>
-        <button type="button" class="btn" onclick="cpAbrirModalItem()" style="padding:11px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(16,185,129,0.35);display:flex;align-items:center;justify-content:center;gap:7px;">
+        <button type="button" class="btn" onclick="cpAbrirModalItem()" style="padding:11px 12px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(16,185,129,0.35);display:flex;align-items:center;justify-content:center;gap:6px;">
           <span>➕</span> <span>+ Item no Mostruário</span>
+        </button>
+        <button type="button" class="btn" onclick="cpAbrirModalConfig()" style="padding:11px 12px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(56,189,248,0.35);display:flex;align-items:center;justify-content:center;gap:6px;">
+          <span>⚙️</span> <span>Configuração</span>
         </button>
       </div>
     </div>
 
     <div style="background:rgba(16,18,27,0.95);border:1.5px solid rgba(201,168,76,0.28);border-radius:16px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <!-- Barra fixa de Seleção Múltipla -->
+      <div id="cp-barra-selecao-multipla" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(14,165,233,0.14);border:1.5px solid #38bdf8;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span id="cp-sel-contador" style="font-size:12.5px;font-weight:900;color:#7dd3fc;">☑️ 0 item(ns) selecionado(s)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="cpSelecionarTodosVisiveis(true)" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.16);color:#bae6fd;font-size:11px;font-weight:800;cursor:pointer;">☑️ Todos</button>
+            <button type="button" onclick="cpSelecionarTodosVisiveis(false)" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">☐ Limpar</button>
+            <button type="button" onclick="cpAtivarSelecaoMultipla(false)" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.18);background:#161b26;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">✕ Concluir</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="cpAbrirModalConfig('lote')" style="flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.16);color:var(--gold-light);font-size:11.5px;font-weight:800;cursor:pointer;">✏️ Editar Vários</button>
+          <button type="button" onclick="cpAbrirModalConfig('pct')" style="flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">📈 Reajustar %</button>
+          <button type="button" onclick="cpExcluirSelecionados()" style="flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(239,68,68,0.5);background:rgba(239,68,68,0.2);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;">🗑️ Excluir Selecionados</button>
+        </div>
+      </div>
       <!-- Filtro rápido de fabricantes -->
       <div id="cp-fabricantes-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
 
@@ -5831,13 +5850,25 @@
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <div>
-          <label style="display:block;font-size:12px;color:#34d399;font-weight:800;margin-bottom:6px;">💵 Valor À Vista (R$)</label>
-          <input type="text" id="cp-item-preco-vista" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(16,185,129,0.5);border-radius:10px;padding:10px 12px;color:#6ee7b7;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label style="display:block;font-size:11.5px;color:#34d399;font-weight:800;margin-bottom:4px;">💵 À Vista 15 (R$)</label>
+            <input type="text" id="cp-item-preco-vista" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(16,185,129,0.5);border-radius:10px;padding:9px 11px;color:#6ee7b7;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:#34d399;font-weight:800;margin-bottom:4px;">💵 À Vista 06 (R$)</label>
+            <input type="text" id="cp-item-preco-vista-06" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(16,185,129,0.4);border-radius:10px;padding:9px 11px;color:#6ee7b7;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+          </div>
         </div>
-        <div>
-          <label style="display:block;font-size:12px;color:#fcd34d;font-weight:800;margin-bottom:6px;">💳 Valor A Prazo (R$)</label>
-          <input type="text" id="cp-item-preco-prazo" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(245,158,11,0.5);border-radius:10px;padding:10px 12px;color:#fde68a;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label style="display:block;font-size:11.5px;color:#fcd34d;font-weight:800;margin-bottom:4px;">💳 A Prazo 15 (R$)</label>
+            <input type="text" id="cp-item-preco-prazo" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(245,158,11,0.5);border-radius:10px;padding:9px 11px;color:#fde68a;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:#fcd34d;font-weight:800;margin-bottom:4px;">💳 A Prazo 06 (R$)</label>
+            <input type="text" id="cp-item-preco-prazo-06" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(245,158,11,0.4);border-radius:10px;padding:9px 11px;color:#fde68a;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+          </div>
         </div>
       </div>
 
@@ -5870,6 +5901,90 @@
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" onclick="cpFecharModalItem()" class="btn btn-sec" style="padding:10px 14px;font-size:12.5px;border-radius:10px;">Cancelar</button>
         <button type="button" onclick="cpSalvarItem()" class="btn" style="padding:10px 18px;font-size:13px;font-weight:900;border-radius:10px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;">💾 Salvar Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURAÇÃO EM LOTE (ESCOLHER VÁRIOS, EDITAR, EXCLUIR E REAJUSTAR %) -->
+  <div id="modal-cp-config" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.86);z-index:999999;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)cpFecharModalConfig()">
+    <div style="background:#121622;border:1.5px solid #38bdf8;border-radius:16px;max-width:500px;width:100%;padding:18px;box-shadow:0 16px 45px rgba(0,0,0,0.85);max-height:92vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;color:#7dd3fc;font-size:16px;font-weight:900;">⚙️ Configuração do Catálogo</h3>
+        <button type="button" onclick="cpFecharModalConfig()" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+
+      <!-- 1. ESCOLHER VÁRIOS -->
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:900;color:#7dd3fc;text-transform:uppercase;margin-bottom:6px;">☑️ Escolher Vários Itens nos Cards</div>
+        <div id="cp-cfg-sel-resumo" style="font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">Ative a seleção múltipla para marcar vários padrões e editar, reajustar % ou excluir juntos.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="cpAtivarSelecaoMultipla(true); cpFecharModalConfig();" style="flex:1;min-width:140px;padding:9px 10px;border-radius:9px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">☑️ Escolher Vários</button>
+          <button type="button" onclick="cpAtivarSelecaoMultipla(true); cpSelecionarTodosVisiveis(true); cpFecharModalConfig();" style="flex:1;min-width:140px;padding:9px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.16);color:#bae6fd;font-size:12px;font-weight:800;cursor:pointer;">☑️ Marcar Todos Visíveis</button>
+        </div>
+      </div>
+
+      <!-- 2. REAJUSTAR VALORES POR PORCENTAGEM (%) -->
+      <div id="cp-cfg-sec-pct" style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:900;color:#34d399;text-transform:uppercase;margin-bottom:8px;">📈 Reajustar Valores por Porcentagem (%)</div>
+        <div style="margin-bottom:8px;">
+          <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Aplicar em:</label>
+          <select id="cp-cfg-escopo-pct" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:9px;padding:9px 10px;color:#fff;font-size:12.5px;outline:none;"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Operação</label>
+            <select id="cp-cfg-op-pct" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:9px;padding:9px 10px;color:#fff;font-size:12.5px;outline:none;">
+              <option value="aumentar">➕ Aumentar (+ %)</option>
+              <option value="diminuir">➖ Descontar (- %)</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Porcentagem (%)</label>
+            <input type="number" step="0.01" min="0" id="cp-cfg-valor-pct" placeholder="Ex: 10" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(16,185,129,0.5);border-radius:9px;padding:9px 10px;color:#6ee7b7;font-size:13.5px;font-weight:900;outline:none;" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;font-size:11.5px;color:#e2e8f0;font-weight:700;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cp-cfg-pct-v15" checked /> 💵 À Vista 15</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cp-cfg-pct-p15" checked /> 💳 A Prazo 15</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cp-cfg-pct-v06" checked /> 💵 À Vista 06</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="cp-cfg-pct-p06" checked /> 💳 A Prazo 06</label>
+        </div>
+        <button type="button" onclick="cpAplicarReajustePorcentagem()" style="width:100%;padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">✅ Aplicar Reajuste (%)</button>
+      </div>
+
+      <!-- 3. EDITAR & EXCLUIR VÁRIOS EM LOTE -->
+      <div id="cp-cfg-sec-lote" style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.35);border-radius:12px;padding:12px;">
+        <div style="font-size:12px;font-weight:900;color:var(--gold-light);text-transform:uppercase;margin-bottom:8px;">✏️ Editar ou Excluir Vários</div>
+        <div style="margin-bottom:8px;">
+          <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Aplicar nos itens:</label>
+          <select id="cp-cfg-escopo-lote" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:9px;padding:9px 10px;color:#fff;font-size:12.5px;outline:none;"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;color:#34d399;font-weight:800;margin-bottom:3px;">💵 Definir À Vista 15</label>
+            <input type="text" id="cp-cfg-lote-v15" inputmode="decimal" placeholder="(Manter)" onblur="if(this.value.trim())formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid rgba(16,185,129,0.4);border-radius:8px;padding:7px 9px;color:#6ee7b7;font-size:12.5px;font-weight:800;text-align:right;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:#fcd34d;font-weight:800;margin-bottom:3px;">💳 Definir A Prazo 15</label>
+            <input type="text" id="cp-cfg-lote-p15" inputmode="decimal" placeholder="(Manter)" onblur="if(this.value.trim())formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid rgba(245,158,11,0.4);border-radius:8px;padding:7px 9px;color:#fde68a;font-size:12.5px;font-weight:800;text-align:right;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:#34d399;font-weight:800;margin-bottom:3px;">💵 Definir À Vista 06</label>
+            <input type="text" id="cp-cfg-lote-v06" inputmode="decimal" placeholder="(Manter)" onblur="if(this.value.trim())formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:7px 9px;color:#6ee7b7;font-size:12.5px;font-weight:800;text-align:right;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:#fcd34d;font-weight:800;margin-bottom:3px;">💳 Definir A Prazo 06</label>
+            <input type="text" id="cp-cfg-lote-p06" inputmode="decimal" placeholder="(Manter)" onblur="if(this.value.trim())formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:7px 9px;color:#fde68a;font-size:12.5px;font-weight:800;text-align:right;outline:none;" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <input type="text" id="cp-cfg-lote-cat" placeholder="Nova Categoria (opcional)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid #2b3548;border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;outline:none;" />
+          <input type="text" id="cp-cfg-lote-obs" placeholder="Nova Obs (opcional)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1px solid #2b3548;border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;outline:none;" />
+        </div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;">
+          <button type="button" onclick="cpAplicarEdicaoEmLote()" style="padding:10px;border-radius:9px;border:none;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;font-size:12px;font-weight:900;cursor:pointer;">💾 Editar Vários</button>
+          <button type="button" onclick="cpExcluirEmLoteConfig()" style="padding:10px;border-radius:9px;border:1px solid rgba(239,68,68,0.5);background:rgba(239,68,68,0.2);color:#fca5a5;font-size:12px;font-weight:900;cursor:pointer;">🗑️ Excluir Vários</button>
+        </div>
       </div>
     </div>
   </div>
@@ -54560,9 +54675,11 @@ function _cpRenderMostruario() {
   }
 
   // Fabricante aberto ou busca ativa: mantém o cabeçalho PDF da 1ª imagem + mostra todos os cards de cores/preços igual à 3ª imagem
+  _cpUltimosItensVisiveisIds = [];
   const btnVoltarTodos = _cpFabSelecionado !== 'todos'
     ? `<div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
          <button type="button" onclick="cpSelecionarFabricante('todos')" style="padding:7px 12px;border-radius:9px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.14);color:var(--gold-light);font-size:12px;font-weight:800;cursor:pointer;">⬅️ Todos os Fabricantes</button>
+         <button type="button" onclick="cpAbrirModalConfig()" style="padding:7px 12px;border-radius:9px;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:12px;font-weight:800;cursor:pointer;">⚙️ Configuração</button>
        </div>`
     : '';
 
@@ -54573,6 +54690,7 @@ function _cpRenderMostruario() {
       itensFab = itensFab.filter(filtraItemBase);
     }
 
+    itensFab.forEach(it => { if (it && it.id) _cpUltimosItensVisiveisIds.push(it.id); });
     const info = _cpRenderCardPdfCompactoHtml(fab, itensFab.length, false);
 
     const itensHtml = itensFab.length === 0
@@ -54580,25 +54698,37 @@ function _cpRenderMostruario() {
            Nenhum item neste mostruário ainda.
            <button type="button" onclick="cpAbrirModalItem(null, '${_cpEscHtml(fab.id)}')" style="margin-left:6px;padding:6px 10px;border-radius:8px;border:none;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Adicionar Item</button>
          </div>`
-      : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;">` + itensFab.map(item => {
+      : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">` + itensFab.map(item => {
+          const selAtiva = _cpSelecionadosIds.has(item.id);
+          const checkSelHtml = _cpModoSelecao
+            ? `<label onclick="event.stopPropagation();" style="position:absolute;top:6px;right:6px;z-index:3;display:inline-flex;align-items:center;gap:4px;background:rgba(8,10,18,0.88);border:1.5px solid ${selAtiva ? '#38bdf8' : 'rgba(255,255,255,0.35)'};padding:3px 7px;border-radius:8px;cursor:pointer;font-size:10.5px;font-weight:900;color:${selAtiva ? '#7dd3fc' : '#fff'};">
+                 <input type="checkbox" ${selAtiva ? 'checked' : ''} onchange="cpAlternarSelecaoItem('${_cpEscHtml(item.id)}')" style="width:15px;height:15px;accent-color:#38bdf8;cursor:pointer;" />
+                 <span>${selAtiva ? 'Marcado' : 'Escolher'}</span>
+               </label>`
+            : '';
+
           const fotoItemHtml = item.foto
             ? `<div style="position:relative;width:100%;height:132px;background:#070a10;border-radius:10px;overflow:hidden;border:1.5px solid rgba(255,255,255,0.14);">
-                 <img src="${item.foto}" alt="${_cpEscHtml(item.nome)}" onclick="cpAmpliarFoto('item', '${item.id}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+                 <img src="${item.foto}" alt="${_cpEscHtml(item.nome)}" onclick="${_cpModoSelecao ? `cpAlternarSelecaoItem('${_cpEscHtml(item.id)}')` : `cpAmpliarFoto('item', '${_cpEscHtml(item.id)}')`}" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
                  ${item.categoria ? `<span style="position:absolute;top:6px;left:6px;background:rgba(8,10,18,0.84);border:1px solid rgba(201,168,76,0.55);color:var(--gold-light);font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:999px;backdrop-filter:blur(4px);">${_cpEscHtml(item.categoria)}</span>` : ''}
+                 ${checkSelHtml}
                </div>`
-            : `<div style="width:100%;height:132px;background:#090d16;border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+            : `<div style="position:relative;width:100%;height:132px;background:#090d16;border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+                 ${checkSelHtml}
                  <span style="font-size:12px;color:#94a3b8;font-weight:700;">📷 Sem foto do mostruário</span>
                  <div style="display:flex;gap:6px;">
-                   <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">📸 Câmera</button>
-                   <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.14);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;">🖼️ Foto</button>
+                   <button type="button" onclick="cpTrocarFotoRapida('item', '${_cpEscHtml(item.id)}', 'camera')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">📸 Câmera</button>
+                   <button type="button" onclick="cpTrocarFotoRapida('item', '${_cpEscHtml(item.id)}', 'galeria')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.14);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;">🖼️ Foto</button>
                  </div>
                </div>`;
 
           const valVistaStr = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoVista || 0) : Number(item.precoVista || 0).toFixed(2).replace('.', ',');
+          const valVista06Str = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoVista06 || 0) : Number(item.precoVista06 || 0).toFixed(2).replace('.', ',');
           const valPrazoStr = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoPrazo || 0) : Number(item.precoPrazo || 0).toFixed(2).replace('.', ',');
+          const valPrazo06Str = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(item.precoPrazo06 || 0) : Number(item.precoPrazo06 || 0).toFixed(2).replace('.', ',');
 
           return `
-            <div style="background:#0d111a;border:1.5px solid rgba(255,255,255,0.12);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
+            <div style="background:#0d111a;border:${selAtiva ? '2px solid #38bdf8' : '1.5px solid rgba(255,255,255,0.12)'};border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
               ${fotoItemHtml}
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div>
@@ -54606,22 +54736,34 @@ function _cpRenderMostruario() {
                   ${item.obs ? `<div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">${_cpEscHtml(item.obs)}</div>` : ''}
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                  <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:9px;padding:6px 7px;">
-                    <label style="display:block;font-size:9.5px;font-weight:800;color:#34d399;margin-bottom:2px;">💵 À VISTA (R$)</label>
-                    <input type="text" inputmode="decimal" value="${valVistaStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${item.id}', 'vista', this.value, this)" onchange="cpSalvarPrecoDireto('${item.id}', 'vista', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:4px 6px;color:#6ee7b7;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:9px;padding:5px 6px;">
+                      <label style="display:block;font-size:9.5px;font-weight:800;color:#34d399;margin-bottom:2px;">💵 À VISTA 15 (R$)</label>
+                      <input type="text" inputmode="decimal" value="${valVistaStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'vista', this.value, this)" onchange="cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'vista', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:4px 6px;color:#6ee7b7;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                    </div>
+                    <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.32);border-radius:9px;padding:5px 6px;">
+                      <label style="display:block;font-size:9.5px;font-weight:800;color:#34d399;margin-bottom:2px;">💵 À VISTA 06 (R$)</label>
+                      <input type="text" inputmode="decimal" value="${valVista06Str}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'vista06', this.value, this)" onchange="cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'vista06', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(16,185,129,0.3);border-radius:6px;padding:4px 6px;color:#6ee7b7;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                    </div>
                   </div>
-                  <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-radius:9px;padding:6px 7px;">
-                    <label style="display:block;font-size:9.5px;font-weight:800;color:#fbbf24;margin-bottom:2px;">💳 A PRAZO (R$)</label>
-                    <input type="text" inputmode="decimal" value="${valPrazoStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${item.id}', 'prazo', this.value, this)" onchange="cpSalvarPrecoDireto('${item.id}', 'prazo', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 6px;color:#fde68a;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-radius:9px;padding:5px 6px;">
+                      <label style="display:block;font-size:9.5px;font-weight:800;color:#fbbf24;margin-bottom:2px;">💳 A PRAZO 15 (R$)</label>
+                      <input type="text" inputmode="decimal" value="${valPrazoStr}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'prazo', this.value, this)" onchange="cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'prazo', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 6px;color:#fde68a;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                    </div>
+                    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);border-radius:9px;padding:5px 6px;">
+                      <label style="display:block;font-size:9.5px;font-weight:800;color:#fbbf24;margin-bottom:2px;">💳 A PRAZO 06 (R$)</label>
+                      <input type="text" inputmode="decimal" value="${valPrazo06Str}" onfocus="this.select()" onblur="formatarCampoMoeda(this);cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'prazo06', this.value, this)" onchange="cpSalvarPrecoDireto('${_cpEscHtml(item.id)}', 'prazo06', this.value, this)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.45);border:1px solid rgba(245,158,11,0.3);border-radius:6px;padding:4px 6px;color:#fde68a;font-size:13px;font-weight:900;text-align:right;outline:none;" />
+                    </div>
                   </div>
                 </div>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Tirar foto">📸</button>
-                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;" title="Escolher foto">🖼️</button>
-                <button type="button" onclick="cpAbrirModalItem('${item.id}')" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11px;font-weight:800;cursor:pointer;">✏️ Editar</button>
-                <button type="button" onclick="cpCompartilharItemWhatsApp('${item.id}')" style="padding:6px 8px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar no WhatsApp">📲</button>
-                <button type="button" onclick="cpExcluirItem('${item.id}')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;" title="Excluir item">🗑️</button>
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${_cpEscHtml(item.id)}', 'camera')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Tirar foto">📸</button>
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${_cpEscHtml(item.id)}', 'galeria')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;" title="Escolher foto">🖼️</button>
+                <button type="button" onclick="cpAbrirModalItem('${_cpEscHtml(item.id)}')" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11px;font-weight:800;cursor:pointer;">✏️ Editar</button>
+                <button type="button" onclick="cpCompartilharItemWhatsApp('${_cpEscHtml(item.id)}')" style="padding:6px 8px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar no WhatsApp">📲</button>
+                <button type="button" onclick="cpExcluirItem('${_cpEscHtml(item.id)}')" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;" title="Excluir item">🗑️</button>
               </div>
             </div>`;
         }).join('') + `</div>`;
@@ -54845,7 +54987,9 @@ function cpAbrirModalItem(itemId = null, fabIdDefault = '') {
   const inpId = document.getElementById('cp-item-id');
   const inpNome = document.getElementById('cp-item-nome');
   const inpVista = document.getElementById('cp-item-preco-vista');
+  const inpVista06 = document.getElementById('cp-item-preco-vista-06');
   const inpPrazo = document.getElementById('cp-item-preco-prazo');
+  const inpPrazo06 = document.getElementById('cp-item-preco-prazo-06');
   const inpCat = document.getElementById('cp-item-categoria');
   const inpObs = document.getElementById('cp-item-obs');
 
@@ -54853,7 +54997,9 @@ function cpAbrirModalItem(itemId = null, fabIdDefault = '') {
   if (inpId) inpId.value = item ? item.id : '';
   if (inpNome) inpNome.value = item ? (item.nome || '') : '';
   if (inpVista) inpVista.value = item ? formatarValorPtBr(item.precoVista || 0) : '0,00';
+  if (inpVista06) inpVista06.value = item ? formatarValorPtBr(item.precoVista06 || 0) : '0,00';
   if (inpPrazo) inpPrazo.value = item ? formatarValorPtBr(item.precoPrazo || 0) : '0,00';
+  if (inpPrazo06) inpPrazo06.value = item ? formatarValorPtBr(item.precoPrazo06 || 0) : '0,00';
   if (inpCat) inpCat.value = item ? (item.categoria || '') : '';
   if (inpObs) inpObs.value = item ? (item.obs || '') : '';
   _cpAtualizarPreviewModal('item', item ? (item.foto || '') : '');
@@ -54895,7 +55041,9 @@ async function cpSalvarItem() {
   const id = (document.getElementById('cp-item-id') || {}).value || '';
   const nome = ((document.getElementById('cp-item-nome') || {}).value || '').trim();
   const precoVista = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-vista') || {}).value || 0) : 0;
+  const precoVista06 = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-vista-06') || {}).value || 0) : 0;
   const precoPrazo = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-prazo') || {}).value || 0) : 0;
+  const precoPrazo06 = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-prazo-06') || {}).value || 0) : 0;
   const categoria = ((document.getElementById('cp-item-categoria') || {}).value || '').trim();
   const obs = ((document.getElementById('cp-item-obs') || {}).value || '').trim();
   const foto = ((document.getElementById('cp-item-foto-data') || {}).value || '');
@@ -54913,7 +55061,9 @@ async function cpSalvarItem() {
     editadoManualmente: true,
     nome,
     precoVista,
+    precoVista06,
     precoPrazo,
+    precoPrazo06,
     categoria,
     obs,
     foto,
@@ -54933,6 +55083,7 @@ async function cpExcluirItem(id) {
   if (!item) return;
   if (!confirm(`Deseja excluir "${item.nome}" do mostruário?`)) return;
   await _cpExcluirStoreDB('itens', CP_ITEM_LS_KEY, item.id);
+  _cpSelecionadosIds.delete(item.id);
   await renderCatalogoPrecoView(true);
   if (typeof showToast === 'function') showToast('🗑️ Item excluído!');
 }
@@ -54945,8 +55096,10 @@ async function cpCompartilharItemWhatsApp(id) {
     `🏷️ *Catálogo de Preço — SD Móveis Projetados*`,
     fab ? `🏭 *Fabricante:* ${fab.nome}` : '',
     `📦 *Item:* ${item.nome}${item.categoria ? ' (' + item.categoria + ')' : ''}`,
-    `💵 *À Vista:* ${_cpFmtMoeda(item.precoVista)}`,
-    `💳 *A Prazo:* ${_cpFmtMoeda(item.precoPrazo)}`,
+    `💵 *À Vista 15:* ${_cpFmtMoeda(item.precoVista)}`,
+    Number(item.precoVista06) > 0 ? `💵 *À Vista 06:* ${_cpFmtMoeda(item.precoVista06)}` : '',
+    `💳 *A Prazo 15:* ${_cpFmtMoeda(item.precoPrazo)}`,
+    Number(item.precoPrazo06) > 0 ? `💳 *A Prazo 06:* ${_cpFmtMoeda(item.precoPrazo06)}` : '',
     item.obs ? `📝 ${item.obs}` : ''
   ].filter(Boolean).join('\n');
 
@@ -54968,16 +55121,307 @@ async function cpSalvarPrecoDireto(itemId, tipo, valorStr, elInput) {
   const item = _cpItensCache.find(it => it.id === itemId);
   if (!item) return;
   const num = typeof parseNum === 'function' ? Math.max(0, parseNum(valorStr)) : Math.max(0, parseFloat(String(valorStr).replace(',', '.')) || 0);
-  const mudou = (tipo === 'vista' ? Number(item.precoVista || 0) : Number(item.precoPrazo || 0)) !== num;
-  if (tipo === 'vista') item.precoVista = num;
-  else item.precoPrazo = num;
+  const campoMap = { vista: 'precoVista', vista06: 'precoVista06', prazo: 'precoPrazo', prazo06: 'precoPrazo06' };
+  const campo = campoMap[tipo] || 'precoVista';
+  const mudou = Number(item[campo] || 0) !== num;
+  item[campo] = num;
+  item.editadoManualmente = true;
   item.atualizadoEm = Date.now();
   await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, item);
   if (mudou && elInput) {
     elInput.style.borderColor = '#22c55e';
-    setTimeout(() => { if (elInput) elInput.style.borderColor = tipo === 'vista' ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)'; }, 900);
+    const corOrig = tipo.startsWith('vista') ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)';
+    setTimeout(() => { if (elInput) elInput.style.borderColor = corOrig; }, 900);
   }
 }
+
+// ── SELEÇÃO MÚLTIPLA, EDIÇÃO/EXCLUSÃO EM LOTE E REAJUSTE POR PORCENTAGEM (%) ──
+let _cpModoSelecao = false;
+const _cpSelecionadosIds = new Set();
+let _cpUltimosItensVisiveisIds = [];
+
+function _cpAtualizarBarraSelecao() {
+  const barra = document.getElementById('cp-barra-selecao-multipla');
+  const cnt = document.getElementById('cp-sel-contador');
+  if (barra) barra.style.display = _cpModoSelecao ? 'flex' : 'none';
+  if (cnt) cnt.textContent = `☑️ ${_cpSelecionadosIds.size} item(ns) selecionado(s)`;
+}
+
+function cpAtivarSelecaoMultipla(ativar = true) {
+  _cpModoSelecao = Boolean(ativar);
+  if (!_cpModoSelecao) _cpSelecionadosIds.clear();
+  // Se estiver na visão geral "Todos", avisa ou abre primeiro fabricante se houver
+  if (_cpModoSelecao && _cpFabSelecionado === 'todos' && _cpFabricantesCache.length > 0 && !(_cpBuscaTexto || '').trim()) {
+    _cpFabSelecionado = _cpFabricantesCache[0].id;
+    _cpRenderTabsFabricantes();
+  }
+  _cpAtualizarBarraSelecao();
+  _cpRenderMostruario();
+}
+
+function cpAlternarSelecaoItem(itemId) {
+  if (_cpSelecionadosIds.has(itemId)) _cpSelecionadosIds.delete(itemId);
+  else _cpSelecionadosIds.add(itemId);
+  _cpAtualizarBarraSelecao();
+  _cpRenderMostruario();
+}
+
+function cpSelecionarTodosVisiveis(selecionar = true) {
+  if (!_cpModoSelecao) _cpModoSelecao = true;
+  if (selecionar) {
+    _cpUltimosItensVisiveisIds.forEach(id => _cpSelecionadosIds.add(id));
+  } else {
+    _cpSelecionadosIds.clear();
+  }
+  _cpAtualizarBarraSelecao();
+  _cpRenderMostruario();
+}
+
+async function _cpSalvarItensBatchDB(itensArr) {
+  if (!Array.isArray(itensArr) || !itensArr.length) return;
+  try {
+    const db = await _cpAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('itens', 'readwrite');
+      const store = tx.objectStore('itens');
+      itensArr.forEach(it => store.put(it));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {}
+  try {
+    const arrLs = JSON.parse(localStorage.getItem(CP_ITEM_LS_KEY) || '[]');
+    if (Array.isArray(arrLs) && arrLs.length > 0) {
+      const mp = new Map(arrLs.map(x => [x.id, x]));
+      itensArr.forEach(it => mp.set(it.id, it));
+      localStorage.setItem(CP_ITEM_LS_KEY, JSON.stringify(Array.from(mp.values())));
+    }
+  } catch (_) {}
+}
+
+async function _cpExcluirItensIdsBatchDB(idsSet) {
+  if (!idsSet || !idsSet.size) return;
+  try {
+    const db = await _cpAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('itens', 'readwrite');
+      const store = tx.objectStore('itens');
+      idsSet.forEach(id => store.delete(id));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {}
+  try {
+    const arrLs = JSON.parse(localStorage.getItem(CP_ITEM_LS_KEY) || '[]');
+    if (Array.isArray(arrLs)) {
+      localStorage.setItem(CP_ITEM_LS_KEY, JSON.stringify(arrLs.filter(x => x && !idsSet.has(x.id))));
+    }
+  } catch (_) {}
+}
+
+function _cpPopularEscoposConfig() {
+  const opcoes = [];
+  const qtdSel = _cpSelecionadosIds.size;
+  if (qtdSel > 0) {
+    opcoes.push(`<option value="selecionados">☑️ Itens selecionados (${qtdSel})</option>`);
+  }
+  const fabAtual = _cpFabSelecionado !== 'todos' ? _cpFabricantesCache.find(f => f.id === _cpFabSelecionado) : null;
+  if (fabAtual) {
+    const qFab = _cpItensCache.filter(it => it.fabricanteId === fabAtual.id).length;
+    opcoes.push(`<option value="fabricante">🏭 Apenas ${ _cpEscHtml(fabAtual.nome) } (${qFab} itens)</option>`);
+  }
+  opcoes.push(`<option value="todos">📚 Todo o Catálogo (${_cpItensCache.length} itens)</option>`);
+  _cpFabricantesCache.forEach(f => {
+    if (fabAtual && f.id === fabAtual.id) return;
+    const qF = _cpItensCache.filter(it => it.fabricanteId === f.id).length;
+    opcoes.push(`<option value="fab:${_cpEscHtml(f.id)}">🏷️ ${ _cpEscHtml(f.nome) } (${qF} itens)</option>`);
+  });
+
+  ['cp-cfg-escopo-pct', 'cp-cfg-escopo-lote'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.innerHTML = opcoes.join('');
+  });
+}
+
+function _cpObterItensPorEscopo(escopo) {
+  if (escopo === 'selecionados') {
+    return _cpItensCache.filter(it => _cpSelecionadosIds.has(it.id));
+  }
+  if (escopo === 'fabricante' && _cpFabSelecionado !== 'todos') {
+    return _cpItensCache.filter(it => it.fabricanteId === _cpFabSelecionado);
+  }
+  if (typeof escopo === 'string' && escopo.startsWith('fab:')) {
+    const fId = escopo.slice(4);
+    return _cpItensCache.filter(it => it.fabricanteId === fId);
+  }
+  return _cpItensCache.slice();
+}
+
+function cpAbrirModalConfig(foco = '') {
+  _cpPopularEscoposConfig();
+  const resumo = document.getElementById('cp-cfg-sel-resumo');
+  if (resumo) {
+    resumo.textContent = _cpSelecionadosIds.size > 0
+      ? `Você tem ${_cpSelecionadosIds.size} item(ns) selecionado(s) pronto(s) para editar, reajustar % ou excluir.`
+      : 'Ative a seleção múltipla para marcar vários padrões e editar, reajustar % ou excluir juntos.';
+  }
+  ['cp-cfg-lote-v15', 'cp-cfg-lote-v06', 'cp-cfg-lote-p15', 'cp-cfg-lote-p06', 'cp-cfg-lote-cat', 'cp-cfg-lote-obs'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const m = document.getElementById('modal-cp-config');
+  if (m) {
+    if (m.parentNode !== document.body) document.body.appendChild(m);
+    m.style.zIndex = '999999';
+    m.style.display = 'flex';
+    m.classList.add('active');
+    if (foco === 'pct') {
+      setTimeout(() => {
+        const inp = document.getElementById('cp-cfg-valor-pct');
+        if (inp) inp.focus();
+      }, 120);
+    }
+  }
+}
+
+function cpFecharModalConfig() {
+  const m = document.getElementById('modal-cp-config');
+  if (m) {
+    m.style.display = 'none';
+    m.classList.remove('active');
+  }
+}
+
+async function cpAplicarReajustePorcentagem() {
+  const escopo = (document.getElementById('cp-cfg-escopo-pct') || {}).value || 'todos';
+  const op = (document.getElementById('cp-cfg-op-pct') || {}).value || 'aumentar';
+  const pctRaw = parseFloat(String((document.getElementById('cp-cfg-valor-pct') || {}).value || '').replace(',', '.'));
+  if (!pctRaw || isNaN(pctRaw) || pctRaw <= 0) {
+    alert('Digite uma porcentagem maior que 0 (ex: 10).');
+    return;
+  }
+
+  const campos = [];
+  if (document.getElementById('cp-cfg-pct-v15')?.checked) campos.push('precoVista');
+  if (document.getElementById('cp-cfg-pct-v06')?.checked) campos.push('precoVista06');
+  if (document.getElementById('cp-cfg-pct-p15')?.checked) campos.push('precoPrazo');
+  if (document.getElementById('cp-cfg-pct-p06')?.checked) campos.push('precoPrazo06');
+  if (!campos.length) {
+    alert('Marque pelo menos um tipo de valor (À Vista 15/06 ou A Prazo 15/06).');
+    return;
+  }
+
+  const alvos = _cpObterItensPorEscopo(escopo);
+  if (!alvos.length) {
+    alert('Nenhum item encontrado para reajustar.');
+    return;
+  }
+
+  const fator = op === 'diminuir' ? Math.max(0, 1 - pctRaw / 100) : (1 + pctRaw / 100);
+  const msgOp = op === 'diminuir' ? `Descontar -${pctRaw}%` : `Aumentar +${pctRaw}%`;
+  if (!confirm(`${msgOp} em ${alvos.length} item(ns)?`)) return;
+
+  const agora = Date.now();
+  const atualizados = alvos.map(it => {
+    campos.forEach(c => {
+      const atual = Number(it[c] || 0);
+      if (atual > 0) {
+        it[c] = Math.round(atual * fator * 100) / 100;
+      }
+    });
+    it.editadoManualmente = true;
+    it.atualizadoEm = agora;
+    return it;
+  });
+
+  await _cpSalvarItensBatchDB(atualizados);
+  await renderCatalogoPrecoView(true);
+  cpFecharModalConfig();
+  if (typeof showToast === 'function') showToast(`📈 ${msgOp} aplicado em ${atualizados.length} item(ns)!`);
+}
+
+async function cpAplicarEdicaoEmLote() {
+  const escopo = (document.getElementById('cp-cfg-escopo-lote') || {}).value || 'todos';
+  const alvos = _cpObterItensPorEscopo(escopo);
+  if (!alvos.length) {
+    alert('Nenhum item selecionado/encontrado neste escopo.');
+    return;
+  }
+
+  const v15Str = ((document.getElementById('cp-cfg-lote-v15') || {}).value || '').trim();
+  const v06Str = ((document.getElementById('cp-cfg-lote-v06') || {}).value || '').trim();
+  const p15Str = ((document.getElementById('cp-cfg-lote-p15') || {}).value || '').trim();
+  const p06Str = ((document.getElementById('cp-cfg-lote-p06') || {}).value || '').trim();
+  const catStr = ((document.getElementById('cp-cfg-lote-cat') || {}).value || '').trim();
+  const obsStr = ((document.getElementById('cp-cfg-lote-obs') || {}).value || '').trim();
+
+  if (!v15Str && !v06Str && !p15Str && !p06Str && !catStr && !obsStr) {
+    alert('Preencha pelo menos um campo (valor, categoria ou obs) para aplicar nos itens.');
+    return;
+  }
+
+  if (!confirm(`Aplicar alterações em ${alvos.length} item(ns)?`)) return;
+
+  const parseMoeda = (str) => typeof parseNum === 'function' ? Math.max(0, parseNum(str)) : Math.max(0, parseFloat(String(str).replace(',', '.')) || 0);
+  const agora = Date.now();
+  const atualizados = alvos.map(it => {
+    if (v15Str) it.precoVista = parseMoeda(v15Str);
+    if (v06Str) it.precoVista06 = parseMoeda(v06Str);
+    if (p15Str) it.precoPrazo = parseMoeda(p15Str);
+    if (p06Str) it.precoPrazo06 = parseMoeda(p06Str);
+    if (catStr) it.categoria = catStr;
+    if (obsStr) it.obs = obsStr;
+    it.editadoManualmente = true;
+    it.atualizadoEm = agora;
+    return it;
+  });
+
+  await _cpSalvarItensBatchDB(atualizados);
+  await renderCatalogoPrecoView(true);
+  cpFecharModalConfig();
+  if (typeof showToast === 'function') showToast(`✏️ ${atualizados.length} item(ns) atualizado(s)!`);
+}
+
+async function cpExcluirSelecionados() {
+  if (!_cpSelecionadosIds.size) {
+    alert('Selecione pelo menos 1 item para excluir.');
+    return;
+  }
+  if (!confirm(`Deseja excluir os ${_cpSelecionadosIds.size} item(ns) selecionado(s)?`)) return;
+  const apagarSet = new Set(_cpSelecionadosIds);
+  await _cpExcluirItensIdsBatchDB(apagarSet);
+  _cpSelecionadosIds.clear();
+  _cpAtualizarBarraSelecao();
+  await renderCatalogoPrecoView(true);
+  if (typeof showToast === 'function') showToast(`🗑️ ${apagarSet.size} item(ns) excluído(s)!`);
+}
+
+async function cpExcluirEmLoteConfig() {
+  const escopo = (document.getElementById('cp-cfg-escopo-lote') || {}).value || 'todos';
+  const alvos = _cpObterItensPorEscopo(escopo);
+  if (!alvos.length) {
+    alert('Nenhum item neste escopo para excluir.');
+    return;
+  }
+  if (!confirm(`⚠️ Deseja realmente excluir ${alvos.length} item(ns) do mostruário?`)) return;
+  const apagarSet = new Set(alvos.map(it => it.id));
+  await _cpExcluirItensIdsBatchDB(apagarSet);
+  apagarSet.forEach(id => _cpSelecionadosIds.delete(id));
+  _cpAtualizarBarraSelecao();
+  await renderCatalogoPrecoView(true);
+  cpFecharModalConfig();
+  if (typeof showToast === 'function') showToast(`🗑️ ${apagarSet.size} item(ns) excluído(s)!`);
+}
+
+window.cpAtivarSelecaoMultipla = cpAtivarSelecaoMultipla;
+window.cpAlternarSelecaoItem = cpAlternarSelecaoItem;
+window.cpSelecionarTodosVisiveis = cpSelecionarTodosVisiveis;
+window.cpAbrirModalConfig = cpAbrirModalConfig;
+window.cpFecharModalConfig = cpFecharModalConfig;
+window.cpAplicarReajustePorcentagem = cpAplicarReajustePorcentagem;
+window.cpAplicarEdicaoEmLote = cpAplicarEdicaoEmLote;
+window.cpExcluirSelecionados = cpExcluirSelecionados;
+window.cpExcluirEmLoteConfig = cpExcluirEmLoteConfig;
 
 window.renderCatalogoPrecoView = renderCatalogoPrecoView;
 window.cpSelecionarCategoria = cpSelecionarCategoria;
