@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.113').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.114').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -1962,19 +1962,23 @@
       try {
         const idAtivo = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
         const lista = JSON.parse(localStorage.getItem('sdv_licencas') || '[]');
-        let lic = lista.find(l => l.id === idAtivo);
-        if (!lic) {
-          lic = {
+        let lic = lista.find(l => l.id === idAtivo) || {};
+        try {
+          const custom = JSON.parse(localStorage.getItem('sdv_empresa_config') || 'null');
+          if (custom && typeof custom === 'object') lic = Object.assign({}, lic, custom);
+        } catch(_) {}
+        if (!lic || !lic.nome) {
+          lic = Object.assign({
             id: 'sdmoveis',
             nome: 'SD Móveis Projetados',
-            segmento: 'Móveis Planejados · Ambientes Sob Medida',
+            segmento: 'AMBIENTES SOB MEDIDA',
             telefone: '(85) 98574-9686',
             cidade: 'Itaitinga - CE',
             pix: '85985749686',
             logo: 'logo_moveis.jpg',
-            banner: 'logo_moveis.jpg',
+            banner: 'banner_moveis.jpg',
             tipoContrato: 'moveis'
-          };
+          }, lic || {});
         }
         
         const bImg = document.getElementById('banner-img-main');
@@ -1985,12 +1989,13 @@
         const pNome = document.getElementById('empresa-nome-top');
         const uLogado = document.getElementById('usuario-logado');
 
-        if (bImg) bImg.src = 'logo_moveis.jpg';       // logo circular
+        const logoAtiva = (lic.logo && lic.logo !== 'logo.jpg') ? lic.logo : 'logo_moveis.jpg';
+        if (bImg) bImg.src = logoAtiva;       // logo circular
         if (cBrand) cBrand.style.display = 'flex';
-        if (nOverlay) nOverlay.textContent = 'SD MÓVEIS PROJETADOS';
-        if (sOverlay) { sOverlay.textContent = 'AMBIENTES SOB MEDIDA'; sOverlay.style.display = 'block'; }
-        if (lTop) lTop.src = 'logo_moveis.jpg';
-        if (pNome) pNome.textContent = 'SD Móveis Projetados';
+        if (nOverlay) nOverlay.textContent = (lic.nome || 'SD MÓVEIS PROJETADOS').toUpperCase();
+        if (sOverlay) { sOverlay.textContent = (lic.segmento || 'AMBIENTES SOB MEDIDA').toUpperCase(); sOverlay.style.display = 'block'; }
+        if (lTop) lTop.src = logoAtiva;
+        if (pNome) pNome.textContent = lic.nome || 'SD Móveis Projetados';
         if (uLogado) uLogado.innerHTML = '<span style="color:#3b82f6;">👤</span> Samuel';
       } catch(_) {}
     })();
@@ -2045,6 +2050,7 @@
     <button type="button" id="tab-veiculos" class="tab" data-tab="veiculos" onclick="goTab('veiculos')" title="SD Veículos - Controle de Veículos, Licenciamento e Abastecimento"><span>🚗</span><span>SD Veículos</span></button>
     <button type="button" id="tab-projetos" class="tab" data-tab="projetos" onclick="goTab('projetos')" title="Projetos - Pastas e Arquivos PDF"><span>📐</span><span>Projetos</span></button>
     <button type="button" id="tab-catalogo" class="tab" data-tab="catalogo" onclick="goTab('catalogo')" title="Catálogo - Arquivos PDF de Catálogo"><span>📖</span><span>Catálogo</span></button>
+    <button type="button" id="tab-catalogo-preco" class="tab" data-tab="catalogo-preco" onclick="goTab('catalogo-preco')" title="Catálogo de Preço e Mostruário por Fabricante"><span>🏷️</span><span>Catálogo de Preço</span></button>
     <button type="button" id="btn-central-mensagens" class="tab" onclick="abrirModalCentralMensagens()" title="Central de Mensagens com Clientes"><span>💬</span><span>Mensagens <span id="badge-msg-clientes" style="display:none;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;">0</span></span></button>
     <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários <span id="badge-msgs-funcs" style="display:none;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;">0</span></span></button>
     <button type="button" id="tab-minha-casa" class="tab" data-tab="minha-casa" onclick="goTab('minha-casa')" title="Minha Casa - Gestão Financeira da Casa"><span>🏠</span><span>Minha Casa</span></button>
@@ -3298,6 +3304,7 @@
           <button type="button" class="btn btn-sec btn-sm" onclick="bloquearDadosEmpresa()" style="font-weight:700;padding:8px 10px;border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;background:rgba(255,255,255,0.06);border-radius:10px;display:inline-flex;align-items:center;gap:4px;" title="Bloquear tela com senha novamente">
             🔐 Bloquear
           </button>
+          <span id="cfg-emp-msg-top" style="font-size:12px;font-weight:800;display:none;"></span>
         </div>
       </div>
 
@@ -5644,9 +5651,12 @@
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr;gap:10px;width:100%;box-sizing:border-box;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;width:100%;box-sizing:border-box;">
         <button type="button" class="btn" onclick="catAbrirModalBuscarPdf()" style="padding:12px 16px;font-size:13.5px;font-weight:800;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border:none;border-radius:12px;box-shadow:0 4px 15px rgba(59,130,246,0.35);display:flex;align-items:center;justify-content:center;gap:8px;">
           <span>📄</span> <span>Buscar PDF do Catálogo</span>
+        </button>
+        <button type="button" class="btn" onclick="goTab('catalogo-preco')" style="padding:12px 16px;font-size:13.5px;font-weight:800;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;border:none;border-radius:12px;box-shadow:0 4px 15px rgba(201,168,76,0.35);display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span>🏷️</span> <span>Catálogo de Preço</span>
         </button>
       </div>
     </div>
@@ -5696,6 +5706,173 @@
       <div style="display:flex;justify-content:flex-end;">
         <button type="button" onclick="catFecharModalBuscarPdf()" class="btn btn-sec" style="padding:9px 14px;font-size:12.5px;border-radius:10px;">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!-- PAINEL: CATÁLOGO DE PREÇO (MOSTRUÁRIO POR FABRICANTE C/ FOTOS)      -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <div id="panel-catalogo-preco" class="panel">
+    <div style="background:linear-gradient(135deg,rgba(201,168,76,0.16),rgba(16,18,27,0.96));border:1.5px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:11.5px;font-weight:900;color:var(--gold);letter-spacing:0.1em;text-transform:uppercase;">Mostruário por Fabricante • À Vista &amp; A Prazo</div>
+          <h2 style="font-size:22px;font-weight:900;color:#fff;margin:2px 0 4px 0;display:flex;align-items:center;gap:8px;">
+            <span>🏷️</span> <span>Catálogo de Preço</span>
+          </h2>
+          <div style="font-size:12.5px;color:var(--muted);">Cadastre cada fabricante, anexe fotos dos mostruários/cores e defina valores à vista e a prazo.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sec" onclick="goTab('catalogo')" style="padding:8px 12px;font-size:12px;font-weight:800;border-radius:10px;display:flex;align-items:center;gap:6px;">
+            📖 Catálogo PDF
+          </button>
+          <button type="button" class="btn btn-sec" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="padding:8px 12px;font-size:12px;font-weight:800;border-radius:10px;display:flex;align-items:center;gap:6px;">
+            ⬆ Abas
+          </button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;width:100%;box-sizing:border-box;">
+        <button type="button" class="btn" onclick="cpAbrirModalFabricante()" style="padding:11px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#c9a84c,#e5c76a);color:#08080f;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(201,168,76,0.35);display:flex;align-items:center;justify-content:center;gap:7px;">
+          <span>🏭</span> <span>+ Novo Fabricante</span>
+        </button>
+        <button type="button" class="btn" onclick="cpAbrirModalItem()" style="padding:11px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;border-radius:12px;box-shadow:0 4px 14px rgba(16,185,129,0.35);display:flex;align-items:center;justify-content:center;gap:7px;">
+          <span>➕</span> <span>+ Item no Mostruário</span>
+        </button>
+      </div>
+    </div>
+
+    <div style="background:rgba(16,18,27,0.95);border:1.5px solid rgba(201,168,76,0.28);border-radius:16px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <!-- Filtro rápido de fabricantes -->
+      <div id="cp-fabricantes-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+      <!-- Barra de busca -->
+      <div style="margin-bottom:14px;position:relative;">
+        <input type="text" id="cp-busca-input" placeholder="🔍 Buscar fabricante, cor, padrão ou categoria..." oninput="cpFiltrarMostruario(this.value)" style="width:100%;box-sizing:border-box;background:#0d1117;border:1.5px solid rgba(201,168,76,0.38);border-radius:10px;padding:10px 38px 10px 12px;font-size:13px;color:#fff;outline:none;" />
+        <button type="button" id="cp-btn-limpar-busca" onclick="cpLimparBusca()" title="Limpar busca" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Lista de Fabricantes e Mostruários -->
+      <div id="cp-lista-mostruario"></div>
+    </div>
+  </div>
+
+  <!-- Inputs ocultos para troca rápida de foto direto no card -->
+  <input type="file" id="cp-quick-file-input" accept="image/*" style="display:none;" onchange="cpAoSelecionarFotoRapida(this)" />
+  <input type="file" id="cp-quick-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="cpAoSelecionarFotoRapida(this)" />
+
+  <!-- MODAL: CADASTRAR / EDITAR FABRICANTE -->
+  <div id="modal-cp-fabricante" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:10000;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)cpFecharModalFabricante()">
+    <div style="background:#121622;border:1.5px solid var(--gold);border-radius:16px;max-width:440px;width:100%;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.7);max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="cp-modal-fab-titulo" style="margin:0;color:var(--gold-light);font-size:16px;font-weight:900;">🏭 Novo Fabricante</h3>
+        <button type="button" onclick="cpFecharModalFabricante()" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <input type="hidden" id="cp-fab-id" />
+      <input type="hidden" id="cp-fab-foto-data" />
+
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:6px;">Nome do Fabricante *</label>
+        <input type="text" id="cp-fab-nome" placeholder="Ex: Duratex, Arauco, Guararapes, Eucatex..." style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:10px;padding:10px 12px;color:#fff;font-size:13.5px;outline:none;" />
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:6px;">Foto / Capa do Fabricante (opcional)</label>
+        <div id="cp-fab-foto-preview-wrap" style="background:#0b0f17;border:1.5px dashed rgba(201,168,76,0.4);border-radius:12px;padding:12px;text-align:center;margin-bottom:8px;">
+          <img id="cp-fab-foto-preview" src="" alt="Foto Fabricante" style="display:none;max-width:100%;max-height:160px;border-radius:8px;margin:0 auto;object-fit:cover;" />
+          <div id="cp-fab-foto-placeholder" style="font-size:12px;color:#94a3b8;">Nenhuma foto selecionada</div>
+        </div>
+        <input type="file" id="cp-fab-file-camera" accept="image/*" capture="environment" style="display:none;" onchange="cpAoSelecionarFotoModal('fab', this)" />
+        <input type="file" id="cp-fab-file-galeria" accept="image/*" style="display:none;" onchange="cpAoSelecionarFotoModal('fab', this)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('cp-fab-file-camera').click()" class="btn btn-sec" style="flex:1;padding:9px;font-size:12px;font-weight:800;border-radius:10px;">📸 Tirar Foto</button>
+          <button type="button" onclick="document.getElementById('cp-fab-file-galeria').click()" class="btn btn-sec" style="flex:1;padding:9px;font-size:12px;font-weight:800;border-radius:10px;">🖼️ Buscar Foto</button>
+          <button type="button" id="cp-fab-btn-remover-foto" onclick="cpRemoverFotoModal('fab')" style="display:none;padding:9px 12px;font-size:12px;font-weight:800;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#fca5a5;cursor:pointer;">🗑️</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="cpFecharModalFabricante()" class="btn btn-sec" style="padding:10px 14px;font-size:12.5px;border-radius:10px;">Cancelar</button>
+        <button type="button" onclick="cpSalvarFabricante()" class="btn btn-gold" style="padding:10px 18px;font-size:13px;font-weight:900;border-radius:10px;">💾 Salvar Fabricante</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRAR / EDITAR ITEM DO MOSTRUÁRIO -->
+  <div id="modal-cp-item" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:10000;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)cpFecharModalItem()">
+    <div style="background:#121622;border:1.5px solid #10b981;border-radius:16px;max-width:480px;width:100%;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.75);max-height:92vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="cp-modal-item-titulo" style="margin:0;color:#fff;font-size:16px;font-weight:900;">🏷️ Novo Item no Mostruário</h3>
+        <button type="button" onclick="cpFecharModalItem()" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <input type="hidden" id="cp-item-id" />
+      <input type="hidden" id="cp-item-foto-data" />
+
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:6px;">Fabricante *</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="cp-item-fab-select" style="flex:1;background:#0b0f17;border:1.5px solid #2b3548;border-radius:10px;padding:10px 12px;color:#fff;font-size:13px;outline:none;"></select>
+          <button type="button" onclick="cpCriarFabricanteRapidoDoItem()" title="Criar novo fabricante" style="padding:10px 12px;border-radius:10px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.15);color:var(--gold-light);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">+ Fabricante</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:6px;">Nome do Padrão / Material / Produto *</label>
+        <input type="text" id="cp-item-nome" placeholder="Ex: Freijó Puro 15mm, Branco TX, Puxador Perfil..." style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:10px;padding:10px 12px;color:#fff;font-size:13.5px;outline:none;" />
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:12px;color:#34d399;font-weight:800;margin-bottom:6px;">💵 Valor À Vista (R$)</label>
+          <input type="text" id="cp-item-preco-vista" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(16,185,129,0.5);border-radius:10px;padding:10px 12px;color:#6ee7b7;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:#fcd34d;font-weight:800;margin-bottom:6px;">💳 Valor A Prazo (R$)</label>
+          <input type="text" id="cp-item-preco-prazo" inputmode="decimal" placeholder="0,00" onfocus="this.select()" onblur="formatarCampoMoeda(this)" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid rgba(245,158,11,0.5);border-radius:10px;padding:10px 12px;color:#fde68a;font-size:14px;font-weight:900;text-align:right;outline:none;" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:11.5px;color:#cbd5e1;font-weight:700;margin-bottom:5px;">Categoria / Espessura</label>
+          <input type="text" id="cp-item-categoria" placeholder="Ex: MDF 15mm, Chapa..." style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:10px;padding:9px 10px;color:#fff;font-size:12.5px;outline:none;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:#cbd5e1;font-weight:700;margin-bottom:5px;">Obs / Condição a Prazo</label>
+          <input type="text" id="cp-item-obs" placeholder="Ex: Até 10x, 2,75x1,85m" style="width:100%;box-sizing:border-box;background:#0b0f17;border:1.5px solid #2b3548;border-radius:10px;padding:9px 10px;color:#fff;font-size:12.5px;outline:none;" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:12px;color:#cbd5e1;font-weight:700;margin-bottom:6px;">📷 Foto do Mostruário</label>
+        <div style="background:#0b0f17;border:1.5px dashed rgba(16,185,129,0.45);border-radius:12px;padding:12px;text-align:center;margin-bottom:8px;">
+          <img id="cp-item-foto-preview" src="" alt="Foto Item" style="display:none;max-width:100%;max-height:190px;border-radius:8px;margin:0 auto;object-fit:cover;" />
+          <div id="cp-item-foto-placeholder" style="font-size:12px;color:#94a3b8;">Nenhuma foto selecionada</div>
+        </div>
+        <input type="file" id="cp-item-file-camera" accept="image/*" capture="environment" style="display:none;" onchange="cpAoSelecionarFotoModal('item', this)" />
+        <input type="file" id="cp-item-file-galeria" accept="image/*" style="display:none;" onchange="cpAoSelecionarFotoModal('item', this)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('cp-item-file-camera').click()" class="btn btn-sec" style="flex:1;padding:9px;font-size:12px;font-weight:800;border-radius:10px;">📸 Tirar Foto</button>
+          <button type="button" onclick="document.getElementById('cp-item-file-galeria').click()" class="btn btn-sec" style="flex:1;padding:9px;font-size:12px;font-weight:800;border-radius:10px;">🖼️ Buscar Foto</button>
+          <button type="button" id="cp-item-btn-remover-foto" onclick="cpRemoverFotoModal('item')" style="display:none;padding:9px 12px;font-size:12px;font-weight:800;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#fca5a5;cursor:pointer;">🗑️</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="cpFecharModalItem()" class="btn btn-sec" style="padding:10px 14px;font-size:12.5px;border-radius:10px;">Cancelar</button>
+        <button type="button" onclick="cpSalvarItem()" class="btn" style="padding:10px 18px;font-size:13px;font-weight:900;border-radius:10px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;">💾 Salvar Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX: AMPLIAR FOTO DO MOSTRUÁRIO -->
+  <div id="modal-cp-foto-zoom" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:10050;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="max-width:720px;width:100%;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div id="cp-zoom-titulo" style="font-size:14px;font-weight:900;color:#fff;"></div>
+        <button type="button" onclick="document.getElementById('modal-cp-foto-zoom').style.display='none'" style="background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;">✕ Fechar</button>
+      </div>
+      <img id="cp-zoom-img" src="" alt="Foto Ampliada" style="max-width:100%;max-height:80vh;border-radius:12px;border:1.5px solid rgba(201,168,76,0.45);object-fit:contain;background:#08080f;" />
     </div>
   </div>
 
@@ -10248,8 +10425,8 @@ function obterLicencas() {
             l.logo = 'logo_moveis.jpg';
             mudou = true;
           }
-          // Se estava com segmento de vidraçaria/esquadrias, migra para móveis projetados
-          if (!l.segmento || /vidra|vidro|esquadria/i.test(l.segmento)) {
+          // Se estava com segmento antigo de vidraçaria/esquadrias, limpa uma única vez
+          if (l.segmento && /vidra|vidro|esquadria/i.test(l.segmento)) {
             l.segmento = '';
             mudou = true;
           }
@@ -10271,7 +10448,13 @@ function obterLicencas() {
 }
 
 function salvarLicencas(lista) {
-  localStorage.setItem('sdv_licencas', JSON.stringify(lista));
+  try {
+    localStorage.setItem('sdv_licencas', JSON.stringify(lista));
+    return true;
+  } catch(e) {
+    console.warn('Erro ao salvar sdv_licencas:', e);
+    return false;
+  }
 }
 
 function obterLicencaAtiva() {
@@ -10377,9 +10560,9 @@ function carregarDadosConfiguracaoEmpresa() {
   };
 
   setVal('cfg-emp-nome', lic.nome || 'SD Móveis Projetados');
-  setVal('cfg-emp-razao', lic.razaoSocial || lic.nome || 'SD Móveis Projetados LTDA');
-  setVal('cfg-emp-segmento', (lic.segmento && !/m[oó]veis\s+planejados|marcenaria\s+de\s+luxo/i.test(lic.segmento)) ? lic.segmento : '');
-  setVal('cfg-emp-slogan', (lic.slogan && !/cozinha|closet|sob\s*medida/i.test(lic.slogan)) ? lic.slogan : '');
+  setVal('cfg-emp-razao', lic.razaoSocial !== undefined ? lic.razaoSocial : (lic.nome || 'SD Móveis Projetados LTDA'));
+  setVal('cfg-emp-segmento', lic.segmento || '');
+  setVal('cfg-emp-slogan', lic.slogan || '');
   setVal('cfg-emp-logo', lic.logo || 'logo_moveis.jpg');
   setVal('cfg-emp-banner', lic.banner || 'banner_moveis.jpg');
   
@@ -10453,19 +10636,44 @@ function atualizarPreviewEmpresaAoDigitar() {
   if (prevPix) prevPix.textContent = '💰 PIX: ' + pix;
 }
 
+function _comprimirImagemEmpresaDataUrl(dataUrl, maxDim, cb) {
+  const img = new Image();
+  img.onload = function() {
+    try {
+      let w = img.width || maxDim;
+      let h = img.height || maxDim;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL('image/jpeg', 0.82));
+    } catch(_) {
+      cb(dataUrl);
+    }
+  };
+  img.onerror = function() { cb(dataUrl); };
+  img.src = dataUrl;
+}
+
 function handleUploadLogoEmpresa(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
-  if (file.size > 2.5 * 1024 * 1024) {
-    alert('A imagem selecionada é muito grande (máximo 2.5MB). Escolha uma imagem menor.');
+  if (file.size > 6 * 1024 * 1024) {
+    alert('A imagem selecionada é muito grande (máximo 6MB). Escolha uma imagem menor.');
     return;
   }
   const reader = new FileReader();
   reader.onload = function(e) {
-    const dataUrl = e.target.result;
-    const inp = document.getElementById('cfg-emp-logo');
-    if (inp) inp.value = dataUrl;
-    atualizarPreviewEmpresaAoDigitar();
+    _comprimirImagemEmpresaDataUrl(e.target.result, 512, function(finalUrl) {
+      const inp = document.getElementById('cfg-emp-logo');
+      if (inp) inp.value = finalUrl;
+      atualizarPreviewEmpresaAoDigitar();
+    });
   };
   reader.readAsDataURL(file);
 }
@@ -10473,15 +10681,16 @@ function handleUploadLogoEmpresa(event) {
 function handleUploadBannerEmpresa(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
-  if (file.size > 3.5 * 1024 * 1024) {
-    alert('A imagem do banner é muito grande (máximo 3.5MB).');
+  if (file.size > 8 * 1024 * 1024) {
+    alert('A imagem do banner é muito grande (máximo 8MB).');
     return;
   }
   const reader = new FileReader();
   reader.onload = function(e) {
-    const dataUrl = e.target.result;
-    const inp = document.getElementById('cfg-emp-banner');
-    if (inp) inp.value = dataUrl;
+    _comprimirImagemEmpresaDataUrl(e.target.result, 1200, function(finalUrl) {
+      const inp = document.getElementById('cfg-emp-banner');
+      if (inp) inp.value = finalUrl;
+    });
   };
   reader.readAsDataURL(file);
 }
@@ -10637,20 +10846,42 @@ function salvarDadosEmpresaConfig() {
     tipoContrato: 'moveis'
   });
 
-  // Salvar no localStorage
-  if (typeof salvarLicencas === 'function') salvarLicencas(licencas);
-  localStorage.setItem('sdv_licenca_ativa', idAtivo);
-  localStorage.setItem('sdv_empresa_config', JSON.stringify(lic));
-  localStorage.setItem('sdv_whatsapp_agenda', whatsappAgenda.replace(/\D/g, ''));
+  // Salvar no localStorage com tratamento de cota
+  let salvouOk = true;
+  try {
+    if (typeof salvarLicencas === 'function') {
+      if (!salvarLicencas(licencas)) salvouOk = false;
+    }
+    localStorage.setItem('sdv_licenca_ativa', idAtivo);
+    localStorage.setItem('sdv_empresa_config', JSON.stringify(lic));
+    localStorage.setItem('sdv_whatsapp_agenda', whatsappAgenda.replace(/\D/g, ''));
+  } catch (e) {
+    salvouOk = false;
+    console.warn('Falha ao salvar dados da empresa no localStorage:', e);
+    alert('⚠️ Espaço de armazenamento cheio ao salvar imagem grande. Use uma foto/logo menor ou URL de imagem.');
+  }
 
   // Aplicar visual imediato
   if (typeof aplicarLicencaVisual === 'function') aplicarLicencaVisual(lic);
 
-  // Notificar
+  // Notificar (rodapé, topo e toast flutuante)
+  const htmlOk = salvouOk
+    ? '<span style="color:#10b981;display:inline-flex;align-items:center;gap:6px;">✅ Dados da empresa salvos e aplicados com sucesso!</span>'
+    : '<span style="color:#f87171;">⚠️ Erro de armazenamento ao salvar alguns dados!</span>';
   const msg = document.getElementById('cfg-emp-msg');
   if (msg) {
-    msg.innerHTML = '<span style="color:#10b981;display:inline-flex;align-items:center;gap:6px;">✅ Dados da empresa salvos e aplicados com sucesso!</span>';
-    setTimeout(() => { msg.innerHTML = ''; }, 4500);
+    msg.innerHTML = htmlOk;
+    setTimeout(() => { msg.innerHTML = ''; }, 5000);
+  }
+  const msgTop = document.getElementById('cfg-emp-msg-top');
+  if (msgTop) {
+    msgTop.innerHTML = salvouOk ? '✅ Salvo!' : '⚠️ Erro ao salvar';
+    msgTop.style.color = salvouOk ? '#34d399' : '#f87171';
+    msgTop.style.display = 'inline-block';
+    setTimeout(() => { msgTop.style.display = 'none'; }, 4500);
+  }
+  if (salvouOk && typeof showToast === 'function') {
+    showToast('✅ Dados da empresa salvos com sucesso!');
   }
 
   // Atualiza preview
@@ -11196,7 +11427,7 @@ function goTab(t, bypassAuth = false) {
   if (abaAtiva && t !== 'orcamento' && typeof salvarRascunhoOrcamento === 'function') {
     salvarRascunhoOrcamento();
   }
-  ['orcamento','historico','financeiro','estoque','detector','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','minha-casa'].forEach(p => {
+  ['orcamento','historico','financeiro','estoque','detector','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa'].forEach(p => {
     const pan = document.getElementById('panel-'+p);
     if (pan) pan.classList.toggle('active', p===t);
     const tab = document.getElementById('tab-'+p);
@@ -11232,6 +11463,7 @@ function goTab(t, bypassAuth = false) {
   if (t==='veiculos')   { renderVeiculosView(); }
   if (t==='projetos')   { if (typeof renderProjetosView === 'function') renderProjetosView(); }
   if (t==='catalogo')   { if (typeof renderCatalogoView === 'function') renderCatalogoView(); }
+  if (t==='catalogo-preco') { if (typeof renderCatalogoPrecoView === 'function') renderCatalogoPrecoView(); }
   if (t==='minha-casa') { if (typeof renderMinhaCasa === 'function') renderMinhaCasa(); }
 
   // Rola para o topo do painel correspondente
@@ -26874,23 +27106,17 @@ window.addEventListener('DOMContentLoaded', function() {
     if (typeof atualizarBadgeGaleriaOrcamento === 'function') atualizarBadgeGaleriaOrcamento();
   } catch(_) {}
 
-  // 🛡️ Autocura: remove 'Móveis Planejados & Marcenaria de Luxo' do localStorage
+  // 🛡️ Limpa apenas resíduos antigos de vidraçaria se existirem, preservando dados configurados pelo usuário
   try {
     const lk = JSON.parse(localStorage.getItem('sdv_licencas') || '[]');
     let mudouLk = false;
     lk.forEach(l => {
-      if (l.segmento && /m[oó]veis\s+planejados|marcenaria\s+de\s+luxo/i.test(l.segmento)) {
+      if (l.id === 'sdmoveis' && l.segmento && /vidra|vidro|esquadria/i.test(l.segmento)) {
         l.segmento = '';
         mudouLk = true;
       }
     });
     if (mudouLk) localStorage.setItem('sdv_licencas', JSON.stringify(lk));
-
-    const cfgEmp = JSON.parse(localStorage.getItem('sdv_empresa_config') || '{}');
-    if (cfgEmp.segmento && /m[oó]veis\s+planejados|marcenaria\s+de\s+luxo/i.test(cfgEmp.segmento)) {
-      cfgEmp.segmento = '';
-      localStorage.setItem('sdv_empresa_config', JSON.stringify(cfgEmp));
-    }
   } catch(_) {}
 
   // 🛡️ Autocura definitiva: remove assinaturas falsas/retroativas (ex: assinatura de 30/09/2026 em ordem criada depois)
@@ -33585,8 +33811,8 @@ function imprimirRelatorio() {
   var origGoTab = typeof goTab === 'function' ? goTab : null;
   if (origGoTab) {
     var _orig = origGoTab;
-    window.goTab = function(t) {
-      _orig(t);
+    window.goTab = function(t, bypassAuth) {
+      _orig(t, bypassAuth);
       if (t === 'relatorio') {
         setTimeout(renderRelatorio, 50);
       }
@@ -35030,7 +35256,8 @@ function restaurarOrdemAbasPadrao() {
     'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
     'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
-    'btn-central-mensagens', 'tab-msg-funcionarios'
+    'tab-projetos', 'tab-catalogo', 'tab-catalogo-preco',
+    'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
@@ -53188,6 +53415,626 @@ window.catCopiarParaProjetos = catCopiarParaProjetos;
 window.catRenomearPdf = catRenomearPdf;
 window.catBaixarPdf = catBaixarPdf;
 window.catExcluirPdf = catExcluirPdf;
+
+// ══════════════════════════════════════════════════════════════════════════
+//  CATÁLOGO DE PREÇO & MOSTRUÁRIO POR FABRICANTE (À VISTA / A PRAZO / FOTO)
+// ══════════════════════════════════════════════════════════════════════════
+const CP_DB_NAME = 'sdv_catalogo_preco_db';
+const CP_FAB_LS_KEY = 'sdv_cp_fabricantes_ls';
+const CP_ITEM_LS_KEY = 'sdv_cp_itens_ls';
+
+let _cpFabricantesCache = [];
+let _cpItensCache = [];
+let _cpFabSelecionado = 'todos';
+let _cpBuscaTexto = '';
+let _cpQuickTarget = null; // { tipo: 'fab' | 'item', id: string }
+
+function _cpEscHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function _cpFmtMoeda(val) {
+  const n = typeof parseNum === 'function' ? parseNum(val) : (parseFloat(val) || 0);
+  return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function _cpAbrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+    const req = indexedDB.open(CP_DB_NAME, 1);
+    req.onupgradeneeded = function(e) {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('fabricantes')) db.createObjectStore('fabricantes', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('itens')) db.createObjectStore('itens', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _cpListarStoreDB(storeName, lsKey) {
+  try {
+    const db = await _cpAbrirDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (_) {
+    try { return JSON.parse(localStorage.getItem(lsKey) || '[]'); } catch (__) { return []; }
+  }
+}
+
+async function _cpSalvarStoreDB(storeName, lsKey, item) {
+  try {
+    const db = await _cpAbrirDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(item);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {
+    const arr = await _cpListarStoreDB(storeName, lsKey);
+    const idx = arr.findIndex(x => x.id === item.id);
+    if (idx >= 0) arr[idx] = item; else arr.push(item);
+    try { localStorage.setItem(lsKey, JSON.stringify(arr)); } catch (__) {}
+    return true;
+  }
+}
+
+async function _cpExcluirStoreDB(storeName, lsKey, id) {
+  try {
+    const db = await _cpAbrirDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {
+    const arr = (await _cpListarStoreDB(storeName, lsKey)).filter(x => x.id !== id);
+    try { localStorage.setItem(lsKey, JSON.stringify(arr)); } catch (__) {}
+    return true;
+  }
+}
+
+function _cpComprimirFoto(file, maxDim = 900) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        try {
+          let w = img.width || maxDim;
+          let h = img.height || maxDim;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch (_) {
+          resolve(ev.target.result);
+        }
+      };
+      img.onerror = () => resolve(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => reject(new Error('Falha ao ler foto'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function renderCatalogoPrecoView() {
+  _cpFabricantesCache = await _cpListarStoreDB('fabricantes', CP_FAB_LS_KEY);
+  _cpItensCache = await _cpListarStoreDB('itens', CP_ITEM_LS_KEY);
+  _cpFabricantesCache.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+  _cpItensCache.sort((a, b) => (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0));
+
+  if (_cpFabSelecionado !== 'todos' && !_cpFabricantesCache.some(f => f.id === _cpFabSelecionado)) {
+    _cpFabSelecionado = 'todos';
+  }
+  _cpRenderTabsFabricantes();
+  _cpRenderMostruario();
+}
+
+function _cpRenderTabsFabricantes() {
+  const wrap = document.getElementById('cp-fabricantes-tabs');
+  if (!wrap) return;
+  const totalItens = _cpItensCache.length;
+  const btnTodosAtivo = _cpFabSelecionado === 'todos';
+
+  let html = `
+    <button type="button" onclick="cpSelecionarFabricante('todos')" style="padding:7px 12px;border-radius:999px;border:1.5px solid ${btnTodosAtivo ? 'var(--gold)' : 'rgba(255,255,255,0.14)'};background:${btnTodosAtivo ? 'rgba(201,168,76,0.22)' : '#0d1117'};color:${btnTodosAtivo ? 'var(--gold-light)' : '#cbd5e1'};font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+      <span>🏭</span> <span>Todos</span>
+      <span style="background:rgba(255,255,255,0.12);padding:1px 7px;border-radius:999px;font-size:10.5px;">${totalItens}</span>
+    </button>`;
+
+  _cpFabricantesCache.forEach(fab => {
+    const ativo = _cpFabSelecionado === fab.id;
+    const qtd = _cpItensCache.filter(it => it.fabricanteId === fab.id).length;
+    const thumb = fab.foto
+      ? `<img src="${fab.foto}" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.3);" />`
+      : `<span>🏷️</span>`;
+    html += `
+      <button type="button" onclick="cpSelecionarFabricante('${fab.id}')" style="padding:7px 12px;border-radius:999px;border:1.5px solid ${ativo ? '#10b981' : 'rgba(255,255,255,0.14)'};background:${ativo ? 'rgba(16,185,129,0.2)' : '#0d1117'};color:${ativo ? '#6ee7b7' : '#e2e8f0'};font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+        ${thumb}
+        <span>${_cpEscHtml(fab.nome)}</span>
+        <span style="background:rgba(255,255,255,0.12);padding:1px 7px;border-radius:999px;font-size:10.5px;">${qtd}</span>
+      </button>`;
+  });
+
+  wrap.innerHTML = html;
+}
+
+function cpSelecionarFabricante(fabId) {
+  _cpFabSelecionado = fabId || 'todos';
+  _cpRenderTabsFabricantes();
+  _cpRenderMostruario();
+}
+
+function cpFiltrarMostruario(val) {
+  _cpBuscaTexto = val || '';
+  const btn = document.getElementById('cp-btn-limpar-busca');
+  if (btn) btn.style.display = _cpBuscaTexto.trim() ? 'block' : 'none';
+  _cpRenderMostruario();
+}
+
+function cpLimparBusca() {
+  const inp = document.getElementById('cp-busca-input');
+  if (inp) inp.value = '';
+  cpFiltrarMostruario('');
+}
+
+function _cpRenderMostruario() {
+  const wrap = document.getElementById('cp-lista-mostruario');
+  if (!wrap) return;
+  const termo = (_cpBuscaTexto || '').trim().toLowerCase();
+
+  if (_cpFabricantesCache.length === 0 && _cpItensCache.length === 0) {
+    wrap.innerHTML = `
+      <div style="border:1.5px dashed rgba(201,168,76,0.35);border-radius:14px;padding:30px 16px;text-align:center;">
+        <div style="font-size:38px;margin-bottom:8px;">🏷️</div>
+        <div style="font-size:15px;font-weight:900;color:#fff;margin-bottom:6px;">Nenhum fabricante no mostruário ainda</div>
+        <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px;">Adicione seus fabricantes (ex: Duratex, Arauco, Guararapes) e monte o catálogo de preço com fotos e valores à vista e a prazo.</div>
+        <button type="button" onclick="cpAbrirModalFabricante()" class="btn btn-gold" style="padding:10px 18px;font-size:13px;font-weight:900;border-radius:10px;">
+          🏭 + Cadastrar Primeiro Fabricante
+        </button>
+      </div>`;
+    return;
+  }
+
+  let fabsVisiveis = _cpFabricantesCache.filter(f => _cpFabSelecionado === 'todos' || f.id === _cpFabSelecionado);
+  if (termo) {
+    fabsVisiveis = fabsVisiveis.filter(f => {
+      const fabMatch = String(f.nome || '').toLowerCase().includes(termo);
+      const itensFab = _cpItensCache.filter(it => it.fabricanteId === f.id);
+      const itemMatch = itensFab.some(it => ((it.nome || '') + ' ' + (it.categoria || '') + ' ' + (it.obs || '')).toLowerCase().includes(termo));
+      return fabMatch || itemMatch;
+    });
+  }
+
+  if (fabsVisiveis.length === 0) {
+    wrap.innerHTML = `
+      <div style="border:1.5px dashed rgba(255,255,255,0.15);border-radius:14px;padding:26px 16px;text-align:center;">
+        <div style="font-size:30px;margin-bottom:6px;">🔍</div>
+        <div style="font-size:14px;font-weight:800;color:#fff;">Nenhum resultado encontrado</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Tente outro termo na busca ou cadastre um novo fabricante/item.</div>
+      </div>`;
+    return;
+  }
+
+  wrap.innerHTML = fabsVisiveis.map(fab => {
+    const fabMatch = termo && String(fab.nome || '').toLowerCase().includes(termo);
+    let itensFab = _cpItensCache.filter(it => it.fabricanteId === fab.id);
+    if (termo && !fabMatch) {
+      itensFab = itensFab.filter(it => ((it.nome || '') + ' ' + (it.categoria || '') + ' ' + (it.obs || '')).toLowerCase().includes(termo));
+    }
+
+    const fotoFabHtml = fab.foto
+      ? `<img src="${fab.foto}" alt="${_cpEscHtml(fab.nome)}" onclick="cpAmpliarFoto('fab', '${fab.id}')" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:1.5px solid var(--gold);cursor:pointer;flex-shrink:0;" title="Toque para ampliar" />`
+      : `<div onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="width:54px;height:54px;border-radius:12px;background:rgba(201,168,76,0.12);border:1.5px dashed rgba(201,168,76,0.45);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;" title="Adicionar foto do fabricante"><span>📷</span><span style="font-size:9px;">Foto</span></div>`;
+
+    const itensHtml = itensFab.length === 0
+      ? `<div style="border:1px dashed rgba(255,255,255,0.15);border-radius:12px;padding:18px;text-align:center;color:#94a3b8;font-size:12px;">
+           Nenhum item neste mostruário ainda.
+           <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="margin-left:6px;padding:5px 10px;border-radius:8px;border:none;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Adicionar Item</button>
+         </div>`
+      : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">` + itensFab.map(item => {
+          const fotoItemHtml = item.foto
+            ? `<div style="position:relative;width:100%;height:155px;background:#070a10;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
+                 <img src="${item.foto}" alt="${_cpEscHtml(item.nome)}" onclick="cpAmpliarFoto('item', '${item.id}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+               </div>`
+            : `<div style="width:100%;height:110px;background:#090d16;border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+                 <span style="font-size:12px;color:#94a3b8;font-weight:700;">📷 Sem foto do mostruário</span>
+                 <div style="display:flex;gap:6px;">
+                   <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">📸 Câmera</button>
+                   <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:5px 9px;border-radius:7px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.14);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;">🖼️ Foto</button>
+                 </div>
+               </div>`;
+
+          return `
+            <div style="background:#0d111a;border:1.5px solid rgba(255,255,255,0.1);border-radius:14px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              ${fotoItemHtml}
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <div style="font-size:14px;font-weight:900;color:#fff;word-break:break-word;">${_cpEscHtml(item.nome)}</div>
+                  ${item.categoria ? `<span style="background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.4);color:#c4b5fd;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;">${_cpEscHtml(item.categoria)}</span>` : ''}
+                </div>
+                ${item.obs ? `<div style="font-size:11px;color:#94a3b8;margin-top:3px;">${_cpEscHtml(item.obs)}</div>` : ''}
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;">
+                  <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);border-radius:9px;padding:7px 8px;">
+                    <div style="font-size:10px;font-weight:800;color:#34d399;">💵 À VISTA</div>
+                    <div style="font-size:14px;font-weight:900;color:#6ee7b7;margin-top:2px;">${_cpFmtMoeda(item.precoVista)}</div>
+                  </div>
+                  <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:9px;padding:7px 8px;">
+                    <div style="font-size:10px;font-weight:800;color:#fbbf24;">💳 A PRAZO</div>
+                    <div style="font-size:14px;font-weight:900;color:#fde68a;margin-top:2px;">${_cpFmtMoeda(item.precoPrazo)}</div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'camera')" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;" title="Tirar foto">📸</button>
+                <button type="button" onclick="cpTrocarFotoRapida('item', '${item.id}', 'galeria')" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;" title="Escolher foto">🖼️</button>
+                <button type="button" onclick="cpAbrirModalItem('${item.id}')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11.5px;font-weight:800;cursor:pointer;">✏️ Editar</button>
+                <button type="button" onclick="cpCompartilharItemWhatsApp('${item.id}')" style="padding:7px 9px;border-radius:8px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;" title="Enviar no WhatsApp">📲</button>
+                <button type="button" onclick="cpExcluirItem('${item.id}')" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;" title="Excluir item">🗑️</button>
+              </div>
+            </div>`;
+        }).join('') + `</div>`;
+
+    return `
+      <div style="background:rgba(9,12,20,0.85);border:1.5px solid rgba(201,168,76,0.3);border-radius:16px;padding:14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${fotoFabHtml}
+            <div>
+              <div style="font-size:16px;font-weight:900;color:var(--gold-light);">🏭 ${_cpEscHtml(fab.nome)}</div>
+              <div style="font-size:11.5px;color:#94a3b8;">${itensFab.length} ${itensFab.length === 1 ? 'item no mostruário' : 'itens no mostruário'}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="cpAbrirModalItem(null, '${fab.id}')" style="padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">➕ Item</button>
+            <button type="button" onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'camera')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(56,189,248,0.35);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;" title="Tirar foto do fabricante">📸</button>
+            <button type="button" onclick="cpTrocarFotoRapida('fab', '${fab.id}', 'galeria')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(201,168,76,0.35);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:11.5px;font-weight:800;cursor:pointer;" title="Buscar foto do fabricante">🖼️ Foto</button>
+            <button type="button" onclick="cpAbrirModalFabricante('${fab.id}')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:#161b26;color:#e2e8f0;font-size:11.5px;font-weight:800;cursor:pointer;" title="Editar fabricante">✏️</button>
+            <button type="button" onclick="cpExcluirFabricante('${fab.id}')" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;" title="Excluir fabricante">🗑️</button>
+          </div>
+        </div>
+        ${itensHtml}
+      </div>`;
+  }).join('');
+}
+
+function _cpAtualizarPreviewModal(tipo, dataUrl) {
+  const prev = document.getElementById(tipo === 'fab' ? 'cp-fab-foto-preview' : 'cp-item-foto-preview');
+  const ph = document.getElementById(tipo === 'fab' ? 'cp-fab-foto-placeholder' : 'cp-item-foto-placeholder');
+  const btnRem = document.getElementById(tipo === 'fab' ? 'cp-fab-btn-remover-foto' : 'cp-item-btn-remover-foto');
+  const hid = document.getElementById(tipo === 'fab' ? 'cp-fab-foto-data' : 'cp-item-foto-data');
+  if (hid) hid.value = dataUrl || '';
+  if (dataUrl) {
+    if (prev) { prev.src = dataUrl; prev.style.display = 'block'; }
+    if (ph) ph.style.display = 'none';
+    if (btnRem) btnRem.style.display = 'inline-block';
+  } else {
+    if (prev) { prev.src = ''; prev.style.display = 'none'; }
+    if (ph) ph.style.display = 'block';
+    if (btnRem) btnRem.style.display = 'none';
+  }
+}
+
+async function cpAoSelecionarFotoModal(tipo, input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  try {
+    const dataUrl = await _cpComprimirFoto(file, 900);
+    _cpAtualizarPreviewModal(tipo, dataUrl);
+  } catch (e) {
+    alert('Não foi possível carregar a foto.');
+  }
+  input.value = '';
+}
+
+function cpRemoverFotoModal(tipo) {
+  _cpAtualizarPreviewModal(tipo, '');
+}
+
+function cpTrocarFotoRapida(tipo, id, modo) {
+  _cpQuickTarget = { tipo, id };
+  const inp = document.getElementById(modo === 'camera' ? 'cp-quick-camera-input' : 'cp-quick-file-input');
+  if (inp) { inp.value = ''; inp.click(); }
+}
+
+async function cpAoSelecionarFotoRapida(input) {
+  const file = input && input.files && input.files[0];
+  if (!file || !_cpQuickTarget) return;
+  const { tipo, id } = _cpQuickTarget;
+  _cpQuickTarget = null;
+  try {
+    const dataUrl = await _cpComprimirFoto(file, 900);
+    if (tipo === 'fab') {
+      const fab = _cpFabricantesCache.find(f => f.id === id);
+      if (fab) {
+        fab.foto = dataUrl;
+        fab.atualizadoEm = Date.now();
+        await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+      }
+    } else {
+      const item = _cpItensCache.find(it => it.id === id);
+      if (item) {
+        item.foto = dataUrl;
+        item.atualizadoEm = Date.now();
+        await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, item);
+      }
+    }
+    await renderCatalogoPrecoView();
+    if (typeof showToast === 'function') showToast('📷 Foto salva no mostruário!');
+  } catch (_) {
+    alert('Falha ao salvar a foto.');
+  }
+  input.value = '';
+}
+
+function cpAmpliarFoto(tipo, id) {
+  let src = '';
+  let titulo = 'Mostruário';
+  if (tipo === 'fab') {
+    const fab = _cpFabricantesCache.find(f => f.id === id);
+    if (!fab || !fab.foto) return;
+    src = fab.foto;
+    titulo = fab.nome || 'Fabricante';
+  } else {
+    const item = _cpItensCache.find(it => it.id === id);
+    if (!item || !item.foto) return;
+    const fab = _cpFabricantesCache.find(f => f.id === item.fabricanteId);
+    src = item.foto;
+    titulo = (fab ? fab.nome + ' • ' : '') + (item.nome || 'Mostruário');
+  }
+  const modal = document.getElementById('modal-cp-foto-zoom');
+  const img = document.getElementById('cp-zoom-img');
+  const tit = document.getElementById('cp-zoom-titulo');
+  if (img) img.src = src;
+  if (tit) tit.textContent = titulo;
+  if (modal) modal.style.display = 'flex';
+}
+
+function cpAbrirModalFabricante(id = null) {
+  const fab = id ? _cpFabricantesCache.find(f => f.id === id) : null;
+  const tit = document.getElementById('cp-modal-fab-titulo');
+  const inpId = document.getElementById('cp-fab-id');
+  const inpNome = document.getElementById('cp-fab-nome');
+  if (tit) tit.textContent = fab ? '✏️ Editar Fabricante' : '🏭 Novo Fabricante';
+  if (inpId) inpId.value = fab ? fab.id : '';
+  if (inpNome) inpNome.value = fab ? (fab.nome || '') : '';
+  _cpAtualizarPreviewModal('fab', fab ? (fab.foto || '') : '');
+  const m = document.getElementById('modal-cp-fabricante');
+  if (m) m.style.display = 'flex';
+  setTimeout(() => { if (inpNome) inpNome.focus(); }, 100);
+}
+
+function cpFecharModalFabricante() {
+  const m = document.getElementById('modal-cp-fabricante');
+  if (m) m.style.display = 'none';
+}
+
+async function cpSalvarFabricante() {
+  const id = (document.getElementById('cp-fab-id') || {}).value || '';
+  const nome = ((document.getElementById('cp-fab-nome') || {}).value || '').trim();
+  const foto = ((document.getElementById('cp-fab-foto-data') || {}).value || '');
+  if (!nome) {
+    alert('Informe o nome do fabricante.');
+    return;
+  }
+  const existente = id ? _cpFabricantesCache.find(f => f.id === id) : null;
+  const fab = {
+    id: existente ? existente.id : ('fab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    nome,
+    foto,
+    criadoEm: existente ? (existente.criadoEm || Date.now()) : Date.now(),
+    atualizadoEm: Date.now()
+  };
+  await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+  _cpFabSelecionado = fab.id;
+  await renderCatalogoPrecoView();
+  cpFecharModalFabricante();
+  if (typeof showToast === 'function') showToast('✅ Fabricante salvo no Catálogo de Preço!');
+}
+
+async function cpExcluirFabricante(id) {
+  const fab = _cpFabricantesCache.find(f => f.id === id);
+  if (!fab) return;
+  const qtd = _cpItensCache.filter(it => it.fabricanteId === id).length;
+  const msg = qtd > 0
+    ? `Deseja excluir o fabricante "${fab.nome}" e os ${qtd} item(ns) do mostruário dele?`
+    : `Deseja excluir o fabricante "${fab.nome}"?`;
+  if (!confirm(msg)) return;
+  const itensFab = _cpItensCache.filter(it => it.fabricanteId === id);
+  for (const it of itensFab) {
+    await _cpExcluirStoreDB('itens', CP_ITEM_LS_KEY, it.id);
+  }
+  await _cpExcluirStoreDB('fabricantes', CP_FAB_LS_KEY, id);
+  if (_cpFabSelecionado === id) _cpFabSelecionado = 'todos';
+  await renderCatalogoPrecoView();
+}
+
+function _cpPopularSelectFabricantesModal(selecionarId = '') {
+  const sel = document.getElementById('cp-item-fab-select');
+  if (!sel) return;
+  if (_cpFabricantesCache.length === 0) {
+    sel.innerHTML = '<option value="">-- Crie um fabricante primeiro --</option>';
+    return;
+  }
+  sel.innerHTML = _cpFabricantesCache.map(f =>
+    `<option value="${f.id}">${_cpEscHtml(f.nome)}</option>`
+  ).join('');
+  if (selecionarId && _cpFabricantesCache.some(f => f.id === selecionarId)) {
+    sel.value = selecionarId;
+  } else if (_cpFabSelecionado !== 'todos' && _cpFabricantesCache.some(f => f.id === _cpFabSelecionado)) {
+    sel.value = _cpFabSelecionado;
+  }
+}
+
+async function cpCriarFabricanteRapidoDoItem() {
+  const nome = prompt('Nome do novo fabricante:', '');
+  if (!nome || !nome.trim()) return;
+  const fab = {
+    id: 'fab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    nome: nome.trim(),
+    foto: '',
+    criadoEm: Date.now(),
+    atualizadoEm: Date.now()
+  };
+  await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fab);
+  _cpFabricantesCache.push(fab);
+  _cpPopularSelectFabricantesModal(fab.id);
+  _cpRenderTabsFabricantes();
+}
+
+function cpAbrirModalItem(itemId = null, fabIdDefault = '') {
+  const item = itemId ? _cpItensCache.find(it => it.id === itemId) : null;
+  _cpPopularSelectFabricantesModal(item ? item.fabricanteId : fabIdDefault);
+
+  const tit = document.getElementById('cp-modal-item-titulo');
+  const inpId = document.getElementById('cp-item-id');
+  const inpNome = document.getElementById('cp-item-nome');
+  const inpVista = document.getElementById('cp-item-preco-vista');
+  const inpPrazo = document.getElementById('cp-item-preco-prazo');
+  const inpCat = document.getElementById('cp-item-categoria');
+  const inpObs = document.getElementById('cp-item-obs');
+
+  if (tit) tit.textContent = item ? '✏️ Editar Item do Mostruário' : '🏷️ Novo Item no Mostruário';
+  if (inpId) inpId.value = item ? item.id : '';
+  if (inpNome) inpNome.value = item ? (item.nome || '') : '';
+  if (inpVista) inpVista.value = item ? formatarValorPtBr(item.precoVista || 0) : '0,00';
+  if (inpPrazo) inpPrazo.value = item ? formatarValorPtBr(item.precoPrazo || 0) : '0,00';
+  if (inpCat) inpCat.value = item ? (item.categoria || '') : '';
+  if (inpObs) inpObs.value = item ? (item.obs || '') : '';
+  _cpAtualizarPreviewModal('item', item ? (item.foto || '') : '');
+
+  const m = document.getElementById('modal-cp-item');
+  if (m) m.style.display = 'flex';
+  setTimeout(() => { if (inpNome) inpNome.focus(); }, 100);
+}
+
+function cpFecharModalItem() {
+  const m = document.getElementById('modal-cp-item');
+  if (m) m.style.display = 'none';
+}
+
+async function cpSalvarItem() {
+  let fabId = (document.getElementById('cp-item-fab-select') || {}).value || '';
+  if (!fabId) {
+    const novoFabNome = prompt('Nenhum fabricante selecionado. Digite o nome do fabricante para criar agora:', '');
+    if (!novoFabNome || !novoFabNome.trim()) return;
+    const fabNovo = {
+      id: 'fab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      nome: novoFabNome.trim(),
+      foto: '',
+      criadoEm: Date.now(),
+      atualizadoEm: Date.now()
+    };
+    await _cpSalvarStoreDB('fabricantes', CP_FAB_LS_KEY, fabNovo);
+    fabId = fabNovo.id;
+  }
+
+  const id = (document.getElementById('cp-item-id') || {}).value || '';
+  const nome = ((document.getElementById('cp-item-nome') || {}).value || '').trim();
+  const precoVista = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-vista') || {}).value || 0) : 0;
+  const precoPrazo = typeof parseNum === 'function' ? parseNum((document.getElementById('cp-item-preco-prazo') || {}).value || 0) : 0;
+  const categoria = ((document.getElementById('cp-item-categoria') || {}).value || '').trim();
+  const obs = ((document.getElementById('cp-item-obs') || {}).value || '').trim();
+  const foto = ((document.getElementById('cp-item-foto-data') || {}).value || '');
+
+  if (!nome) {
+    alert('Informe o nome do padrão / material / produto.');
+    return;
+  }
+
+  const existente = id ? _cpItensCache.find(it => it.id === id) : null;
+  const item = {
+    id: existente ? existente.id : ('cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    fabricanteId: fabId,
+    nome,
+    precoVista,
+    precoPrazo,
+    categoria,
+    obs,
+    foto,
+    criadoEm: existente ? (existente.criadoEm || Date.now()) : Date.now(),
+    atualizadoEm: Date.now()
+  };
+
+  await _cpSalvarStoreDB('itens', CP_ITEM_LS_KEY, item);
+  await renderCatalogoPrecoView();
+  cpFecharModalItem();
+  if (typeof showToast === 'function') showToast('✅ Item salvo no mostruário!');
+}
+
+async function cpExcluirItem(id) {
+  const item = _cpItensCache.find(it => it.id === id);
+  if (!item) return;
+  if (!confirm(`Deseja excluir "${item.nome}" do mostruário?`)) return;
+  await _cpExcluirStoreDB('itens', CP_ITEM_LS_KEY, id);
+  await renderCatalogoPrecoView();
+}
+
+async function cpCompartilharItemWhatsApp(id) {
+  const item = _cpItensCache.find(it => it.id === id);
+  if (!item) return;
+  const fab = _cpFabricantesCache.find(f => f.id === item.fabricanteId);
+  const texto = [
+    `🏷️ *Catálogo de Preço — SD Móveis Projetados*`,
+    fab ? `🏭 *Fabricante:* ${fab.nome}` : '',
+    `📦 *Item:* ${item.nome}${item.categoria ? ' (' + item.categoria + ')' : ''}`,
+    `💵 *À Vista:* ${_cpFmtMoeda(item.precoVista)}`,
+    `💳 *A Prazo:* ${_cpFmtMoeda(item.precoPrazo)}`,
+    item.obs ? `📝 ${item.obs}` : ''
+  ].filter(Boolean).join('\n');
+
+  if (item.foto && navigator.share && navigator.canShare) {
+    try {
+      const resp = await fetch(item.foto);
+      const blob = await resp.blob();
+      const file = new File([blob], 'mostruario.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: item.nome, text: texto, files: [file] });
+        return;
+      }
+    } catch (_) {}
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+
+window.renderCatalogoPrecoView = renderCatalogoPrecoView;
+window.cpSelecionarFabricante = cpSelecionarFabricante;
+window.cpFiltrarMostruario = cpFiltrarMostruario;
+window.cpLimparBusca = cpLimparBusca;
+window.cpAbrirModalFabricante = cpAbrirModalFabricante;
+window.cpFecharModalFabricante = cpFecharModalFabricante;
+window.cpSalvarFabricante = cpSalvarFabricante;
+window.cpExcluirFabricante = cpExcluirFabricante;
+window.cpCriarFabricanteRapidoDoItem = cpCriarFabricanteRapidoDoItem;
+window.cpAbrirModalItem = cpAbrirModalItem;
+window.cpFecharModalItem = cpFecharModalItem;
+window.cpSalvarItem = cpSalvarItem;
+window.cpExcluirItem = cpExcluirItem;
+window.cpAoSelecionarFotoModal = cpAoSelecionarFotoModal;
+window.cpRemoverFotoModal = cpRemoverFotoModal;
+window.cpTrocarFotoRapida = cpTrocarFotoRapida;
+window.cpAoSelecionarFotoRapida = cpAoSelecionarFotoRapida;
+window.cpAmpliarFoto = cpAmpliarFoto;
+window.cpCompartilharItemWhatsApp = cpCompartilharItemWhatsApp;
 
 </script>
 
