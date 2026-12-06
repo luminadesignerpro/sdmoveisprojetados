@@ -4266,6 +4266,16 @@
     }
 
     function checarParametrosUrl() {
+      // Preserva identificação se esta aba foi aberta pelo Portal do Cliente (Empresa) antes de qualquer replaceState
+      try {
+        const pInit = new URLSearchParams(window.location.search);
+        if (pInit.get('admin') === '1' || pInit.get('modo') === 'empresa' || pInit.get('portal') === 'empresa') {
+          sessionStorage.setItem('sdv_portal_modo_empresa', '1');
+        } else if (pInit.get('tel') || pInit.get('s') || pInit.get('senha') || pInit.get('instalar') === '1' || pInit.get('cliente') === '1') {
+          sessionStorage.removeItem('sdv_portal_modo_empresa');
+        }
+      } catch(_) {}
+
       // Se o usuário acabou de clicar em "Sair", limpa parâmetros e NÃO auto-loga de jeito nenhum
       try {
         if (sessionStorage.getItem('sdv_usuario_deslogou') === 'true' || localStorage.getItem('sdv_usuario_deslogou') === 'true') {
@@ -10312,8 +10322,27 @@ function _portalEhModoEmpresa() {
   }
   try {
     const p = new URLSearchParams(window.location.search);
-    if (p.get('admin') === '1' || p.get('modo') === 'empresa') {
+    if (p.get('admin') === '1' || p.get('modo') === 'empresa' || p.get('portal') === 'empresa') {
+      try { sessionStorage.setItem('sdv_portal_modo_empresa', '1'); } catch(_) {}
       return true;
+    }
+    const ehLinkExclusivoCliente = Boolean(p.get('tel') || p.get('s') || p.get('senha') || p.get('instalar') === '1' || p.get('cliente') === '1');
+    if (ehLinkExclusivoCliente) {
+      try { sessionStorage.removeItem('sdv_portal_modo_empresa'); } catch(_) {}
+      return false;
+    }
+    if (sessionStorage.getItem('sdv_portal_modo_empresa') === '1') {
+      return true;
+    }
+    // Se veio diretamente do painel administrativo da Empresa (index.html / raiz) sem ser link de cliente
+    if (document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.origin === window.location.origin && /\/(index\.html)?$/i.test(refUrl.pathname)) {
+          try { sessionStorage.setItem('sdv_portal_modo_empresa', '1'); } catch(_) {}
+          return true;
+        }
+      } catch(_) {}
     }
   } catch(_) {}
   return false;
@@ -10328,16 +10357,16 @@ function _portalAtualizarBadgeModoEtapas() {
 
   if (badgeTop) {
     badgeTop.textContent = ehEmpresa
-      ? '🏢 Modo Empresa (Edição Liberada)'
-      : '🔒 Área do Cliente · Bloqueado para Alterações';
-    badgeTop.style.borderColor = ehEmpresa ? 'rgba(16,185,129,0.55)' : 'rgba(201,168,76,0.45)';
-    badgeTop.style.color = ehEmpresa ? '#4ade80' : 'var(--gold-light)';
+      ? '🌐 Portal do Cliente · Edição Liberada'
+      : '🔒 Área Exclusiva do Cliente · Bloqueado';
+    badgeTop.style.borderColor = ehEmpresa ? 'rgba(16,185,129,0.55)' : 'rgba(239,68,68,0.45)';
+    badgeTop.style.color = ehEmpresa ? '#4ade80' : '#fca5a5';
   }
   if (btnTop) {
-    btnTop.textContent = ehEmpresa ? '🔒 Bloquear (Modo Cliente)' : '🔐 Modo Empresa';
+    btnTop.textContent = ehEmpresa ? '🔒 Simular Área Cliente' : '🔐 Modo Empresa';
   }
   if (btnModal) {
-    btnModal.textContent = ehEmpresa ? '🔒 Bloquear Cliente' : '🔐 Modo Empresa';
+    btnModal.textContent = ehEmpresa ? '🔒 Simular Área Cliente' : '🔐 Modo Empresa';
     btnModal.style.borderColor = ehEmpresa ? 'rgba(16,185,129,0.55)' : 'rgba(201,168,76,0.45)';
     btnModal.style.color = ehEmpresa ? '#4ade80' : 'var(--gold-light)';
   }
@@ -10349,6 +10378,7 @@ function _portalAtualizarBadgeModoEtapas() {
 function alternarModoEmpresaEtapas() {
   if (_portalEhModoEmpresa()) {
     window._portalEmpresaDesbloqueada = false;
+    try { sessionStorage.removeItem('sdv_portal_modo_empresa'); } catch(_) {}
     _portalAtualizarBadgeModoEtapas();
     const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
       ? Number(clienteSessao.ordem.etapa_servico) : 1;
@@ -10370,6 +10400,7 @@ function alternarModoEmpresaEtapas() {
   }
 
   window._portalEmpresaDesbloqueada = true;
+  try { sessionStorage.setItem('sdv_portal_modo_empresa', '1'); } catch(_) {}
   _portalAtualizarBadgeModoEtapas();
   const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
     ? Number(clienteSessao.ordem.etapa_servico) : 1;
@@ -10377,7 +10408,7 @@ function alternarModoEmpresaEtapas() {
   const modal = document.getElementById('modal-portal-etapa-acao');
   if (modal && modal.style.display !== 'none') _etapaAplicarBloqueioNoModal();
   if (typeof mostrarToastNotificacao === 'function') {
-    mostrarToastNotificacao('🏢 Modo Empresa Liberado', 'Você agora pode alterar etapas, agendar e reagendar.', '🔓');
+    mostrarToastNotificacao('🏢 Portal do Cliente Liberado', 'Você agora pode alterar etapas, agendar e reagendar.', '🔓');
   }
 }
 
