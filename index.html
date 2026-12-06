@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.120').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.121').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -27413,7 +27413,9 @@ function salvarStatusOsModal() {
       status: statusTexto,
       etapa: etapa,
       obs: obs,
-      previsao: previsao
+      previsao: previsao,
+      autor: 'empresa',
+      tipo_agendamento: previsao ? 'agendado' : ''
     })
   }).catch(() => {});
 
