@@ -2615,9 +2615,12 @@
 
         <!-- Linha do Tempo / Stepper (Botões Interativos) -->
         <div class="portal-card">
-          <div class="card-title">
+          <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <span>📍 Etapas do Seu Projeto</span>
-            <span class="badge-gold">Tempo Real · Toque na Etapa</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="portal-etapas-modo-badge" class="badge-gold" style="font-size:10.5px;">🔒 Somente Visualização · Cliente</span>
+              <button type="button" id="btn-portal-alternar-empresa" onclick="alternarModoEmpresaEtapas()" style="padding:4px 9px;border-radius:999px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.12);color:var(--gold-light);font-size:10.5px;font-weight:800;cursor:pointer;font-family:var(--font);">🔐 Modo Empresa</button>
+            </div>
           </div>
 
           <div class="timeline" id="timeline-container">
@@ -2688,9 +2691,20 @@
                 <div class="timeline-item-title" id="step-title-6">6. Concluído com Sucesso</div>
                 <div class="timeline-item-desc" id="step-desc-6">Serviço entregue, limpo e termo de garantia ativado.</div>
                 <div class="timeline-step-meta" id="step-meta-6">
-                  <span class="timeline-step-pill">✏️ Gerenciar Etapa</span>
+                  <span class="timeline-step-pill">👁️ Ver Histórico &amp; Msg</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Histórico Salvo de Agendamentos & Mensagens da Empresa -->
+          <div id="portal-historico-agendamentos-geral" style="margin-top:16px;padding:12px 14px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <div style="font-size:12px;font-weight:900;color:#7dd3fc;text-transform:uppercase;letter-spacing:0.04em;">📜 Histórico de Agendamentos &amp; Avisos da Empresa</div>
+              <span id="portal-hist-ag-contador" style="font-size:10.5px;font-weight:800;color:#cbd5e1;background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:999px;">0 registros</span>
+            </div>
+            <div id="portal-hist-ag-lista" style="display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto;">
+              <div style="font-size:11.5px;color:var(--muted);">Nenhum agendamento ou reagendamento registrado até o momento.</div>
             </div>
           </div>
         </div>
@@ -7372,6 +7386,12 @@ function mudarAba(tab) {
 
     function atualizarStepperVisual(etapaAtiva) {
       const customMap = (typeof _etapaCarregarEstadoOs === 'function') ? _etapaCarregarEstadoOs() : {};
+      const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
+
+      if (typeof _portalAtualizarBadgeModoEtapas === 'function') {
+        _portalAtualizarBadgeModoEtapas();
+      }
+
       for (let i = 1; i <= 6; i++) {
         const el = document.getElementById('step-' + i);
         if (!el) continue;
@@ -7396,24 +7416,61 @@ function mudarAba(tab) {
           if (iconWrap) iconWrap.textContent = String(i);
         }
 
+        if (iconWrap) {
+          iconWrap.style.cursor = ehEmpresa ? 'pointer' : 'default';
+          iconWrap.title = ehEmpresa
+            ? 'Toque para alternar cor: Cinza / Amarelo / Verde'
+            : 'Bloqueado para alteração do cliente (toque no card para ver histórico e mensagens)';
+        }
+
         if (metaEl) {
           const pills = [];
           if (st === 'done') pills.push('<span class="timeline-step-pill" style="border-color:rgba(16,185,129,0.45);color:#4ade80;background:rgba(16,185,129,0.12);">✓ Concluído</span>');
           else if (st === 'active') pills.push('<span class="timeline-step-pill" style="border-color:rgba(201,168,76,0.5);color:var(--gold-light);background:rgba(201,168,76,0.14);">⚙️ Em Andamento</span>');
+
           if (cfg.agendamento && cfg.agendamento.data) {
             const dFmt = cfg.agendamento.data.split('-').reverse().join('/');
             const hrFmt = cfg.agendamento.hora ? (' às ' + cfg.agendamento.hora) : '';
-            const lblAg = cfg.agendamento.tipo === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado';
-            pills.push(`<span class="timeline-step-pill" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;background:rgba(56,189,248,0.12);">${lblAg}: ${dFmt}${hrFmt}</span>`);
+            const lblAg = cfg.agendamento.tipo === 'reagendado'
+              ? '🏢 Empresa Reagendou'
+              : '🏢 Empresa Agendou';
+            const corBg = cfg.agendamento.tipo === 'reagendado' ? 'rgba(245,158,11,0.14)' : 'rgba(56,189,248,0.14)';
+            const corBd = cfg.agendamento.tipo === 'reagendado' ? 'rgba(245,158,11,0.5)' : 'rgba(56,189,248,0.5)';
+            const corTx = cfg.agendamento.tipo === 'reagendado' ? '#fde68a' : '#7dd3fc';
+            pills.push(`<span class="timeline-step-pill" style="border-color:${corBd};color:${corTx};background:${corBg};">${lblAg}: ${dFmt}${hrFmt}</span>`);
           }
+
+          const histCount = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos.length : (cfg.agendamento && cfg.agendamento.data ? 1 : 0);
+          if (histCount > 0) {
+            pills.push(`<span class="timeline-step-pill" style="border-color:rgba(148,163,184,0.4);color:#cbd5e1;background:rgba(148,163,184,0.1);">📜 Histórico (${histCount})</span>`);
+          }
+
+          const msgsEtapa = (typeof _etapaObterMensagensDaEtapa === 'function') ? _etapaObterMensagensDaEtapa(i, cfg) : [];
+          const qtdEmpMsg = msgsEtapa.filter(m => m.remetente === 'empresa').length;
+          if (qtdEmpMsg > 0) {
+            pills.push(`<span class="timeline-step-pill" style="border-color:rgba(201,168,76,0.55);color:var(--gold-light);background:rgba(201,168,76,0.16);">🏢 Empresa enviou msg (${qtdEmpMsg})</span>`);
+          } else if (msgsEtapa.length > 0) {
+            pills.push(`<span class="timeline-step-pill" style="border-color:rgba(148,163,184,0.35);color:#cbd5e1;background:rgba(148,163,184,0.08);">💬 Mensagens (${msgsEtapa.length})</span>`);
+          }
+
           if (cfg.ultimaFoto) {
             pills.push('<span class="timeline-step-pill" style="border-color:rgba(245,158,11,0.45);color:#fde68a;background:rgba(245,158,11,0.1);">📸 Foto anexada</span>');
           }
-          pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'active')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'active' ? '#facc15' : 'rgba(250,204,21,0.45)'};background:${st === 'active' ? 'rgba(250,204,21,0.28)' : 'rgba(250,204,21,0.1)'};color:#fde047;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Amarelo (Em Andamento)">🟡 Amarelo</button>`);
-          pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'done')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'done' ? '#22c55e' : 'rgba(34,197,94,0.45)'};background:${st === 'done' ? 'rgba(34,197,94,0.28)' : 'rgba(34,197,94,0.1)'};color:#4ade80;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Verde (Concluído)">🟢 Verde</button>`);
-          pills.push('<span class="timeline-step-pill">✏️ Editar / Ações</span>');
+
+          if (ehEmpresa) {
+            pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'active')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'active' ? '#facc15' : 'rgba(250,204,21,0.45)'};background:${st === 'active' ? 'rgba(250,204,21,0.28)' : 'rgba(250,204,21,0.1)'};color:#fde047;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Amarelo (Em Andamento)">🟡 Amarelo</button>`);
+            pills.push(`<button type="button" onclick="event.stopPropagation();etapaMarcarCorRapida(${i}, 'done')" style="padding:3px 9px;border-radius:999px;border:1.5px solid ${st === 'done' ? '#22c55e' : 'rgba(34,197,94,0.45)'};background:${st === 'done' ? 'rgba(34,197,94,0.28)' : 'rgba(34,197,94,0.1)'};color:#4ade80;font-size:10.5px;font-weight:900;cursor:pointer;font-family:var(--font);" title="Marcar em Verde (Concluído)">🟢 Verde</button>`);
+            pills.push('<span class="timeline-step-pill">✏️ Gerenciar (Empresa)</span>');
+          } else {
+            pills.push('<span class="timeline-step-pill" style="border-color:rgba(148,163,184,0.35);color:#cbd5e1;background:rgba(148,163,184,0.08);">👁️ Ver Histórico &amp; Msg</span>');
+          }
+
           metaEl.innerHTML = pills.join('');
         }
+      }
+
+      if (typeof _portalRenderizarHistoricoAgendamentosGeral === 'function') {
+        _portalRenderizarHistoricoAgendamentosGeral();
       }
     }
 
@@ -7549,13 +7606,19 @@ function mudarAba(tab) {
 
     function renderizarMensagens(msgs) {
       const area = document.getElementById('chat-mensagens-area');
+      if (!area) return;
+      const nomeCli = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? esc(clienteSessao.nome) : 'Cliente';
       area.innerHTML = msgs.map(m => {
         const ehEmpresa = m.remetente === 'empresa';
+        const remetenteLabel = ehEmpresa
+          ? '🏢 Empresa · SD Móveis Projetados'
+          : `👤 Cliente · ${nomeCli}`;
+        const horaTxt = esc(m.dataHoraFmt || m.hora || '');
         return `
           <div class="msg-bubble ${ehEmpresa ? 'msg-empresa' : 'msg-cliente'}">
-            <div class="msg-sender">${ehEmpresa ? '💎 SD Móveis Projetados' : '👤 Você'}</div>
-            <div>${m.texto}</div>
-            <div class="msg-time">${m.hora || ''}</div>
+            <div class="msg-sender">${remetenteLabel}</div>
+            <div>${esc(m.texto || '')}</div>
+            <div class="msg-time">${horaTxt}</div>
           </div>
         `;
       }).join('');
@@ -8200,18 +8263,34 @@ function mudarAba(tab) {
         let msgs = [];
         try { msgs = JSON.parse(localStorage.getItem(key) || '[]'); } catch(_) {}
 
+        const agora = new Date();
+        const horaAgora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const dataHoraFmt = agora.toLocaleDateString('pt-BR') + ' às ' + horaAgora;
+
         // Evita duplicata
         if (!msgs.some(m => m.texto === ev.texto && m.remetente === 'empresa')) {
           msgs.push({
             id: Date.now(),
             remetente: 'empresa',
             texto: ev.texto,
-            hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            etapa: Number(ev.etapa || 0) || undefined,
+            hora: horaAgora,
+            dataHoraFmt
           });
           localStorage.setItem(key, JSON.stringify(msgs));
           renderizarMensagens(msgs);
 
-          mostrarToastNotificacao('💬 Nova Mensagem da SD Móveis Projetados', ev.texto, '💬');
+          // Se vier vinculada a uma etapa específica, registra também na etapa para exibição no modal/histórico
+          let etapaNum = Number(ev.etapa || 0);
+          if (!etapaNum && typeof ev.texto === 'string') {
+            const mPref = ev.texto.match(/^\[(\d)\./);
+            if (mPref) etapaNum = Number(mPref[1]);
+          }
+          if (etapaNum >= 1 && etapaNum <= 6 && typeof _etapaRegistrarMensagemRealtime === 'function') {
+            _etapaRegistrarMensagemRealtime(etapaNum, 'empresa', ev.texto, horaAgora, dataHoraFmt);
+          }
+
+          mostrarToastNotificacao('🏢 Empresa enviou mensagem', ev.texto, '💬');
           const badge = document.getElementById('badge-msg-count');
           if (badge) {
             badge.textContent = '1';
@@ -8220,14 +8299,27 @@ function mudarAba(tab) {
         }
       }
 
-      // 2. Atualização de Status do Serviço
+      // 2. Atualização de Status / Agendamento / Reagendamento pela Empresa
       if (ev.tipo === 'status_servico' && mesmaOs) {
-        document.getElementById('hero-status-nome').textContent = ev.status;
-        if (ev.observacao) document.getElementById('hero-status-desc').textContent = ev.observacao;
-        if (ev.previsao) document.getElementById('hero-previsao-data').textContent = ev.previsao;
-        if (ev.etapa) atualizarStepperVisual(Number(ev.etapa));
+        const elNome = document.getElementById('hero-status-nome');
+        const elDesc = document.getElementById('hero-status-desc');
+        const elPrev = document.getElementById('hero-previsao-data');
+        if (elNome && ev.status) elNome.textContent = ev.status;
+        if (elDesc && ev.observacao) elDesc.textContent = ev.observacao;
+        if (elPrev && ev.previsao) elPrev.textContent = ev.previsao;
 
-        mostrarToastNotificacao('🔄 Status do Serviço Atualizado', `${ev.status}: ${ev.observacao || ''}`, '🛠️');
+        if (typeof _etapaRegistrarEventoEmpresaRealtime === 'function') {
+          _etapaRegistrarEventoEmpresaRealtime(ev);
+        } else if (ev.etapa) {
+          atualizarStepperVisual(Number(ev.etapa));
+        }
+
+        const ehReag = /reagendad/i.test(String(ev.tipo_agendamento || ev.status || ''));
+        const ehAg = ehReag || /agendad/i.test(String(ev.tipo_agendamento || ev.status || '')) || Boolean(ev.previsao);
+        const toastTit = ehReag
+          ? '🏢 Empresa Reagendou Etapa'
+          : (ehAg ? '🏢 Empresa Agendou Etapa' : '🔄 Status Atualizado pela Empresa');
+        mostrarToastNotificacao(toastTit, `${ev.status || ''}${ev.previsao ? ' · ' + ev.previsao : ''}${ev.observacao ? ' — ' + ev.observacao : ''}`, ehAg ? '📅' : '🛠️');
       }
 
       // 3. Foto adicionada pela Vidraçaria na Galeria
@@ -10200,7 +10292,7 @@ window.copiarChavePix = copiarChavePix;
 window.pixEnviarComprovanteWhatsApp = pixEnviarComprovanteWhatsApp;
 
 // ══════════════════════════════════════════════════════════════════════════
-//  BOTÕES DAS ETAPAS DO PROJETO (EDITAR NOME, MENSAGEM, FOTO, AGENDAR, STATUS)
+//  BOTÕES DAS ETAPAS DO PROJETO (BLOQUEIO CLIENTE + HISTÓRICO + EMPRESA)
 // ══════════════════════════════════════════════════════════════════════════
 const _ETAPA_DEFAULTS = {
   1: { titulo: '1. Orçamento Aprovado & Confirmado', desc: 'Projeto aceito e registrado no sistema da SD Móveis Projetados.' },
@@ -10214,12 +10306,91 @@ const _ETAPA_DEFAULTS = {
 let _etapaEmEdicaoIdx = 1;
 let _etapaStatusSelecionado = 'pending';
 
+function _portalEhModoEmpresa() {
+  if (typeof window._portalEmpresaDesbloqueada === 'boolean') {
+    return window._portalEmpresaDesbloqueada;
+  }
+  try {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('admin') === '1' || p.get('modo') === 'empresa') {
+      return true;
+    }
+  } catch(_) {}
+  return false;
+}
+
+function _portalAtualizarBadgeModoEtapas() {
+  const ehEmpresa = _portalEhModoEmpresa();
+  const badgeTop = document.getElementById('portal-etapas-modo-badge');
+  const btnTop = document.getElementById('btn-portal-alternar-empresa');
+  const btnModal = document.getElementById('etapa-modal-btn-modo');
+  const lockBanner = document.getElementById('etapa-modal-lock-banner');
+
+  if (badgeTop) {
+    badgeTop.textContent = ehEmpresa
+      ? '🏢 Modo Empresa (Edição Liberada)'
+      : '🔒 Área do Cliente · Bloqueado para Alterações';
+    badgeTop.style.borderColor = ehEmpresa ? 'rgba(16,185,129,0.55)' : 'rgba(201,168,76,0.45)';
+    badgeTop.style.color = ehEmpresa ? '#4ade80' : 'var(--gold-light)';
+  }
+  if (btnTop) {
+    btnTop.textContent = ehEmpresa ? '🔒 Bloquear (Modo Cliente)' : '🔐 Modo Empresa';
+  }
+  if (btnModal) {
+    btnModal.textContent = ehEmpresa ? '🔒 Bloquear Cliente' : '🔐 Modo Empresa';
+    btnModal.style.borderColor = ehEmpresa ? 'rgba(16,185,129,0.55)' : 'rgba(201,168,76,0.45)';
+    btnModal.style.color = ehEmpresa ? '#4ade80' : 'var(--gold-light)';
+  }
+  if (lockBanner) {
+    lockBanner.style.display = ehEmpresa ? 'none' : 'flex';
+  }
+}
+
+function alternarModoEmpresaEtapas() {
+  if (_portalEhModoEmpresa()) {
+    window._portalEmpresaDesbloqueada = false;
+    _portalAtualizarBadgeModoEtapas();
+    const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+      ? Number(clienteSessao.ordem.etapa_servico) : 1;
+    atualizarStepperVisual(etapaAtiva);
+    const modal = document.getElementById('modal-portal-etapa-acao');
+    if (modal && modal.style.display !== 'none') _etapaAplicarBloqueioNoModal();
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('🔒 Bloqueado para Cliente', 'Área exclusiva do cliente em modo somente visualização.', '🔒');
+    }
+    return;
+  }
+
+  const senhaCorreta = String(localStorage.getItem('sdv_empresa_senha') || '1234').trim();
+  const digitada = prompt('🔐 Acesso restrito da Empresa.\nDigite a senha da Empresa para editar, agendar ou reagendar etapas:', '');
+  if (digitada === null) return;
+  if (String(digitada).trim() !== senhaCorreta) {
+    alert('Senha da Empresa incorreta. O cliente não tem permissão para alterar etapas.');
+    return;
+  }
+
+  window._portalEmpresaDesbloqueada = true;
+  _portalAtualizarBadgeModoEtapas();
+  const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+    ? Number(clienteSessao.ordem.etapa_servico) : 1;
+  atualizarStepperVisual(etapaAtiva);
+  const modal = document.getElementById('modal-portal-etapa-acao');
+  if (modal && modal.style.display !== 'none') _etapaAplicarBloqueioNoModal();
+  if (typeof mostrarToastNotificacao === 'function') {
+    mostrarToastNotificacao('🏢 Modo Empresa Liberado', 'Você agora pode alterar etapas, agendar e reagendar.', '🔓');
+  }
+}
+
 function _etapaOsDigitosAtual() {
   return String((typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || '0000').replace(/\D/g, '') || '0000';
 }
 
 function _etapaStorageKey() {
   return 'sdv_cli_etapas_' + _etapaOsDigitosAtual();
+}
+
+function _etapaHistAgStorageKey() {
+  return 'sdv_cli_hist_agendamentos_' + _etapaOsDigitosAtual();
 }
 
 function _etapaCarregarEstadoOs() {
@@ -10236,6 +10407,381 @@ function _etapaSalvarEstadoOs(map) {
   } catch(e) {
     console.warn('Erro ao salvar estado das etapas:', e);
   }
+}
+
+function _etapaCarregarHistOs() {
+  let lista = [];
+  try {
+    lista = JSON.parse(localStorage.getItem(_etapaHistAgStorageKey()) || '[]');
+    if (!Array.isArray(lista)) lista = [];
+  } catch(_) {
+    lista = [];
+  }
+
+  // Backfill garantido a partir do mapa de etapas caso exista agendamento legado
+  const map = _etapaCarregarEstadoOs();
+  const vistos = new Set(lista.map(x => x && x.id).filter(Boolean));
+  for (let i = 1; i <= 6; i++) {
+    const cfg = map[i];
+    if (!cfg) continue;
+    const histEtapa = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos : [];
+    histEtapa.forEach(item => {
+      if (item && item.id && !vistos.has(item.id)) {
+        vistos.add(item.id);
+        lista.push(item);
+      }
+    });
+    if (cfg.agendamento && cfg.agendamento.data && histEtapa.length === 0) {
+      const idLeg = `leg_${i}_${cfg.agendamento.data}_${cfg.agendamento.hora || ''}_${cfg.agendamento.tipo || 'agendado'}`;
+      if (!vistos.has(idLeg)) {
+        vistos.add(idLeg);
+        const dtReg = cfg.agendamento.salvoEm ? new Date(cfg.agendamento.salvoEm) : new Date();
+        lista.push({
+          id: idLeg,
+          etapa: i,
+          etapaTitulo: cfg.titulo || (_ETAPA_DEFAULTS[i] ? _ETAPA_DEFAULTS[i].titulo : 'Etapa ' + i),
+          tipo: cfg.agendamento.tipo || 'agendado',
+          autor: cfg.agendamento.autor || 'empresa',
+          autorLabel: '🏢 Empresa',
+          data: cfg.agendamento.data,
+          hora: cfg.agendamento.hora || '',
+          obs: cfg.agendamento.obs || '',
+          anterior: cfg.agendamento.anterior || '',
+          registradoEmIso: dtReg.toISOString(),
+          registradoEmFmt: dtReg.toLocaleDateString('pt-BR') + ' às ' + dtReg.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        });
+      }
+    }
+  }
+
+  lista.sort((a, b) => new Date(b.registradoEmIso || 0).getTime() - new Date(a.registradoEmIso || 0).getTime());
+  return lista;
+}
+
+function _etapaSalvarHistOs(lista) {
+  try {
+    localStorage.setItem(_etapaHistAgStorageKey(), JSON.stringify(Array.isArray(lista) ? lista.slice(0, 120) : []));
+  } catch(e) {
+    console.warn('Erro ao salvar histórico de agendamentos:', e);
+  }
+}
+
+function _etapaObterMensagensDaEtapa(idx, cfg) {
+  const arr = [];
+  const vistos = new Set();
+  const listaCfg = (cfg && Array.isArray(cfg.mensagensEtapa)) ? cfg.mensagensEtapa : [];
+  listaCfg.forEach(m => {
+    if (!m) return;
+    const k = `${m.remetente || 'cliente'}|${m.texto || ''}|${m.hora || ''}`;
+    if (!vistos.has(k)) {
+      vistos.add(k);
+      arr.push(m);
+    }
+  });
+
+  // Inclui também mensagens do chat principal desta O.S. marcadas com [Etapa X]
+  const osNum = _etapaOsDigitosAtual();
+  const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + osNum);
+  try {
+    const msgsChat = JSON.parse(localStorage.getItem(chatKey) || '[]');
+    if (Array.isArray(msgsChat)) {
+      const defTit = _ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : ('Etapa ' + idx);
+      const titCfg = (cfg && cfg.titulo) ? cfg.titulo : defTit;
+      const prefNum = `[${idx}.`;
+      const prefTit = `[${titCfg}]`;
+      msgsChat.forEach(mc => {
+        if (!mc || !mc.texto) return;
+        const t = String(mc.texto);
+        if (Number(mc.etapa) === idx || t.startsWith(prefNum) || t.startsWith(prefTit)) {
+          const limpo = t.replace(/^\[[^\]]+\]\s*/, '').trim() || t;
+          const k = `${mc.remetente || 'cliente'}|${limpo}|${mc.hora || ''}`;
+          if (!vistos.has(k)) {
+            vistos.add(k);
+            arr.push({
+              id: mc.id || Date.now(),
+              remetente: mc.remetente || 'cliente',
+              texto: limpo,
+              hora: mc.hora || '',
+              dataHoraFmt: mc.dataHoraFmt || mc.hora || ''
+            });
+          }
+        }
+      });
+    }
+  } catch(_) {}
+
+  return arr;
+}
+
+function _etapaRenderizarHistoricoAgendamentosModal(idx, cfg) {
+  const el = document.getElementById('etapa-modal-ag-historico');
+  if (!el) return;
+  const histGeral = _etapaCarregarHistOs().filter(h => Number(h.etapa) === Number(idx));
+  const listaCfg = (cfg && Array.isArray(cfg.historicoAgendamentos)) ? cfg.historicoAgendamentos : [];
+  const mapaIds = new Map();
+  [...listaCfg, ...histGeral].forEach(item => {
+    if (item) mapaIds.set(item.id || `${item.data}_${item.hora}_${item.tipo}`, item);
+  });
+  const lista = Array.from(mapaIds.values()).sort((a, b) => new Date(b.registradoEmIso || 0).getTime() - new Date(a.registradoEmIso || 0).getTime());
+
+  if (!lista.length) {
+    el.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:6px 8px;background:rgba(0,0,0,0.22);border-radius:8px;">Nenhum agendamento ou reagendamento salvo para esta etapa.</div>';
+    return;
+  }
+
+  el.innerHTML = lista.map(item => {
+    const ehReag = item.tipo === 'reagendado';
+    const dFmt = item.data ? String(item.data).split('-').reverse().join('/') : '-';
+    const hFmt = item.hora ? (' às ' + item.hora) : '';
+    const corBorda = ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)';
+    const corTit = ehReag ? '#fde68a' : '#7dd3fc';
+    const badgeAcao = ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou';
+    const antHtml = item.anterior
+      ? `<div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Anterior: ${esc(String(item.anterior).split(' ')[0].split('-').reverse().join('/'))}${String(item.anterior).split(' ')[1] ? ' às ' + esc(String(item.anterior).split(' ')[1]) : ''}</div>`
+      : '';
+    const obsHtml = item.obs
+      ? `<div style="font-size:11px;color:#e2e8f0;margin-top:3px;">Obs.: ${esc(item.obs)}</div>`
+      : '';
+    return `
+      <div style="padding:8px 10px;border-radius:9px;background:rgba(9,12,20,0.8);border:1px solid ${corBorda};">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:11px;font-weight:900;color:${corTit};">${badgeAcao}</span>
+          <span style="font-size:10px;color:#94a3b8;">Salvo em ${esc(item.registradoEmFmt || '-')}</span>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#fff;margin-top:3px;">Data marcada: ${esc(dFmt)}${esc(hFmt)}</div>
+        ${antHtml}
+        ${obsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function _etapaRenderizarMensagensModal(idx, cfg) {
+  const el = document.getElementById('etapa-modal-msgs-lista');
+  if (!el) return;
+  const msgs = _etapaObterMensagensDaEtapa(idx, cfg);
+  if (!msgs.length) {
+    el.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:6px 8px;background:rgba(0,0,0,0.22);border-radius:8px;">Nenhuma mensagem registrada nesta etapa.</div>';
+    return;
+  }
+
+  const nomeCli = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) ? esc(clienteSessao.nome) : 'Cliente';
+  el.innerHTML = msgs.map(m => {
+    const ehEmpresa = m.remetente === 'empresa';
+    const remetenteBadge = ehEmpresa
+      ? '🏢 Empresa enviou mensagem'
+      : `👤 Cliente (${nomeCli}) enviou mensagem`;
+    const corBd = ehEmpresa ? 'rgba(201,168,76,0.5)' : 'rgba(34,197,94,0.4)';
+    const corBg = ehEmpresa ? 'rgba(201,168,76,0.1)' : 'rgba(16,185,129,0.08)';
+    const corNm = ehEmpresa ? 'var(--gold-light)' : '#4ade80';
+    return `
+      <div style="padding:8px 10px;border-radius:9px;background:${corBg};border:1px solid ${corBd};">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:10.5px;font-weight:900;color:${corNm};">${remetenteBadge}</span>
+          <span style="font-size:10px;color:#94a3b8;">${esc(m.dataHoraFmt || m.hora || '')}</span>
+        </div>
+        <div style="font-size:12px;color:#fff;margin-top:3px;line-height:1.4;">${esc(m.texto || '')}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function _portalRenderizarHistoricoAgendamentosGeral() {
+  const listEl = document.getElementById('portal-hist-ag-lista');
+  const cntEl = document.getElementById('portal-hist-ag-contador');
+  if (!listEl) return;
+
+  const histAg = _etapaCarregarHistOs();
+  const map = _etapaCarregarEstadoOs();
+  const eventos = [];
+
+  histAg.forEach(item => {
+    const ehReag = item.tipo === 'reagendado';
+    const dFmt = item.data ? String(item.data).split('-').reverse().join('/') : '-';
+    const hFmt = item.hora ? (' às ' + item.hora) : '';
+    eventos.push({
+      ts: new Date(item.registradoEmIso || 0).getTime(),
+      badge: ehReag ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou',
+      corBd: ehReag ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.45)',
+      corTit: ehReag ? '#fde68a' : '#7dd3fc',
+      titulo: item.etapaTitulo || ('Etapa ' + item.etapa),
+      detalhe: `Para ${dFmt}${hFmt}${item.obs ? ' · ' + item.obs : ''}`,
+      quando: item.registradoEmFmt || ''
+    });
+  });
+
+  // Inclui também mensagens da Empresa vinculadas às etapas ou chat da O.S.
+  for (let i = 1; i <= 6; i++) {
+    const cfg = map[i] || {};
+    const msgs = _etapaObterMensagensDaEtapa(i, cfg);
+    msgs.filter(m => m.remetente === 'empresa').forEach(m => {
+      eventos.push({
+        ts: Number(m.id || 0),
+        badge: '💬 🏢 Empresa enviou mensagem',
+        corBd: 'rgba(201,168,76,0.45)',
+        corTit: 'var(--gold-light)',
+        titulo: cfg.titulo || (_ETAPA_DEFAULTS[i] ? _ETAPA_DEFAULTS[i].titulo : 'Etapa ' + i),
+        detalhe: m.texto || '',
+        quando: m.dataHoraFmt || m.hora || ''
+      });
+    });
+  }
+
+  eventos.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  if (cntEl) cntEl.textContent = `${eventos.length} ${eventos.length === 1 ? 'registro' : 'registros'}`;
+
+  if (!eventos.length) {
+    listEl.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">Nenhum agendamento, reagendamento ou mensagem de etapa registrado ainda.</div>';
+    return;
+  }
+
+  listEl.innerHTML = eventos.slice(0, 30).map(ev => `
+    <div style="padding:8px 10px;border-radius:9px;background:rgba(9,12,20,0.72);border:1px solid ${ev.corBd};">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:10.5px;font-weight:900;color:${ev.corTit};">${ev.badge}</span>
+        <span style="font-size:10px;color:#94a3b8;">${esc(ev.quando)}</span>
+      </div>
+      <div style="font-size:11.5px;font-weight:800;color:#fff;margin-top:2px;">${esc(ev.titulo)}</div>
+      <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">${esc(ev.detalhe)}</div>
+    </div>
+  `).join('');
+}
+
+function _etapaRegistrarMensagemRealtime(etapaNum, remetente, texto, hora, dataHoraFmt) {
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[etapaNum] || { titulo: 'Etapa ' + etapaNum, desc: '' };
+  const cfg = map[etapaNum] || {};
+  const arr = Array.isArray(cfg.mensagensEtapa) ? cfg.mensagensEtapa.slice() : [];
+  const limpo = String(texto || '').replace(/^\[[^\]]+\]\s*/, '').trim() || String(texto || '');
+  if (!arr.some(m => m.texto === limpo && m.remetente === remetente)) {
+    arr.push({
+      id: Date.now(),
+      remetente: remetente || 'empresa',
+      texto: limpo,
+      hora: hora || '',
+      dataHoraFmt: dataHoraFmt || hora || ''
+    });
+    map[etapaNum] = Object.assign({}, cfg, {
+      titulo: cfg.titulo || def.titulo,
+      desc: cfg.desc || def.desc,
+      mensagensEtapa: arr
+    });
+    _etapaSalvarEstadoOs(map);
+    const etapaAtiva = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.ordem && clienteSessao.ordem.etapa_servico)
+      ? Number(clienteSessao.ordem.etapa_servico) : etapaNum;
+    atualizarStepperVisual(etapaAtiva);
+    const modal = document.getElementById('modal-portal-etapa-acao');
+    if (modal && modal.style.display !== 'none' && _etapaEmEdicaoIdx === etapaNum) {
+      _etapaRenderizarMensagensModal(etapaNum, map[etapaNum]);
+    }
+  }
+}
+
+function _etapaRegistrarEventoEmpresaRealtime(ev) {
+  if (!ev) return;
+  const idx = Number(ev.etapa || 1);
+  const ehReag = /reagendad/i.test(String(ev.tipo_agendamento || ev.status || ''));
+  const ehAg = ehReag || /agendad/i.test(String(ev.tipo_agendamento || ev.status || '')) || Boolean(ev.agendamento_data || ev.previsao);
+
+  const map = _etapaCarregarEstadoOs();
+  const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
+  const cfg = map[idx] || {};
+  const tituloAtual = cfg.titulo || def.titulo;
+
+  if (ehAg) {
+    const tipoAcao = ehReag ? 'reagendado' : 'agendado';
+    const dataRaw = String(ev.agendamento_data || ev.previsao || '').trim();
+    const horaRaw = String(ev.agendamento_hora || '').trim();
+    const obsRaw = String(ev.observacao || ev.status || '').trim();
+    const agora = new Date();
+    const regFmt = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const novoItem = {
+      id: 'ag_emp_' + Date.now(),
+      etapa: idx,
+      etapaTitulo: tituloAtual,
+      tipo: tipoAcao,
+      autor: 'empresa',
+      autorLabel: '🏢 Empresa',
+      data: dataRaw,
+      hora: horaRaw,
+      obs: obsRaw,
+      anterior: (cfg.agendamento && cfg.agendamento.data) ? `${cfg.agendamento.data} ${cfg.agendamento.hora || ''}`.trim() : '',
+      registradoEmIso: agora.toISOString(),
+      registradoEmFmt: regFmt
+    };
+
+    const histEtapa = Array.isArray(cfg.historicoAgendamentos) ? cfg.historicoAgendamentos.slice() : [];
+    histEtapa.unshift(novoItem);
+    map[idx] = Object.assign({}, cfg, {
+      titulo: tituloAtual,
+      agendamento: {
+        tipo: tipoAcao,
+        autor: 'empresa',
+        data: dataRaw,
+        hora: horaRaw,
+        obs: obsRaw,
+        anterior: novoItem.anterior,
+        salvoEm: Date.now(),
+        registradoEmFmt: regFmt
+      },
+      historicoAgendamentos: histEtapa
+    });
+    _etapaSalvarEstadoOs(map);
+
+    const histGeral = _etapaCarregarHistOs();
+    histGeral.unshift(novoItem);
+    _etapaSalvarHistOs(histGeral);
+  }
+
+  atualizarStepperVisual(idx);
+  const modal = document.getElementById('modal-portal-etapa-acao');
+  if (modal && modal.style.display !== 'none' && _etapaEmEdicaoIdx === idx) {
+    _etapaRenderizarHistoricoAgendamentosModal(idx, map[idx] || cfg);
+  }
+}
+
+function _etapaAplicarBloqueioNoModal() {
+  const ehEmpresa = _portalEhModoEmpresa();
+  _portalAtualizarBadgeModoEtapas();
+
+  const idsBotoes = [
+    'etapa-btn-status-done',
+    'etapa-btn-status-active',
+    'etapa-btn-status-pending',
+    'etapa-btn-salvar-geral',
+    'etapa-btn-agendar',
+    'etapa-btn-reagendar'
+  ];
+  idsBotoes.forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.disabled = !ehEmpresa;
+    b.style.cursor = ehEmpresa ? 'pointer' : 'not-allowed';
+    if (!id.startsWith('etapa-btn-status-')) {
+      b.style.opacity = ehEmpresa ? '1' : '0.42';
+    }
+  });
+
+  const idsInputs = [
+    'etapa-modal-nome',
+    'etapa-modal-desc',
+    'etapa-modal-data',
+    'etapa-modal-hora',
+    'etapa-modal-ag-obs'
+  ];
+  idsInputs.forEach(id => {
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.readOnly = !ehEmpresa;
+    inp.disabled = !ehEmpresa;
+    inp.style.opacity = ehEmpresa ? '1' : '0.68';
+    inp.style.cursor = ehEmpresa ? 'text' : 'not-allowed';
+  });
+
+  const secStatus = document.getElementById('etapa-sec-status');
+  const secEditar = document.getElementById('etapa-sec-editar');
+  if (secStatus) secStatus.style.opacity = ehEmpresa ? '1' : '0.78';
+  if (secEditar) secEditar.style.opacity = ehEmpresa ? '1' : '0.78';
 }
 
 function abrirModalEtapaProjeto(idx) {
@@ -10271,8 +10817,11 @@ function abrirModalEtapaProjeto(idx) {
     if (cfg.agendamento && cfg.agendamento.data) {
       const dFmt = cfg.agendamento.data.split('-').reverse().join('/');
       const hFmt = cfg.agendamento.hora ? (' às ' + cfg.agendamento.hora) : '';
-      const tipoTxt = cfg.agendamento.tipo === 'reagendado' ? '🔄 Último reagendamento' : '📅 Agendado atualmente';
-      agInfo.textContent = `${tipoTxt}: ${dFmt}${hFmt}`;
+      const tipoTxt = cfg.agendamento.tipo === 'reagendado'
+        ? '🔄 🏢 Empresa Reagendou'
+        : '📅 🏢 Empresa Agendou';
+      const qdTxt = cfg.agendamento.registradoEmFmt ? ` · salvo em ${cfg.agendamento.registradoEmFmt}` : '';
+      agInfo.textContent = `${tipoTxt}: ${dFmt}${hFmt}${qdTxt}`;
       agInfo.style.display = 'block';
     } else {
       agInfo.style.display = 'none';
@@ -10290,6 +10839,10 @@ function abrirModalEtapaProjeto(idx) {
   }
 
   _etapaAtualizarBotoesStatusModal();
+  _etapaAplicarBloqueioNoModal();
+  _etapaRenderizarHistoricoAgendamentosModal(_etapaEmEdicaoIdx, cfg);
+  _etapaRenderizarMensagensModal(_etapaEmEdicaoIdx, cfg);
+
   const modal = document.getElementById('modal-portal-etapa-acao');
   if (modal) modal.style.display = 'flex';
 }
@@ -10301,6 +10854,7 @@ function fecharModalEtapaProjeto(e) {
 }
 
 function _etapaAtualizarBotoesStatusModal() {
+  const ehEmpresa = _portalEhModoEmpresa();
   const btns = {
     done: document.getElementById('etapa-btn-status-done'),
     active: document.getElementById('etapa-btn-status-active'),
@@ -10310,19 +10864,31 @@ function _etapaAtualizarBotoesStatusModal() {
     const b = btns[k];
     if (!b) return;
     const sel = _etapaStatusSelecionado === k;
-    b.style.opacity = sel ? '1' : '0.55';
+    b.style.opacity = ehEmpresa ? (sel ? '1' : '0.55') : (sel ? '0.85' : '0.35');
     b.style.transform = sel ? 'scale(1.02)' : 'scale(1)';
     b.style.boxShadow = sel ? '0 0 0 2px #fff inset' : 'none';
   });
 }
 
 function etapaMarcarStatus(novoStatus) {
+  if (!_portalEhModoEmpresa()) {
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('🔒 Bloqueado para Cliente', 'Apenas a Empresa pode alterar o status das etapas.', '🔒');
+    }
+    return;
+  }
   _etapaStatusSelecionado = novoStatus;
   _etapaAtualizarBotoesStatusModal();
   etapaSalvarGeral(true);
 }
 
 function etapaSalvarGeral(manterAberto = false) {
+  if (!_portalEhModoEmpresa()) {
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('🔒 Bloqueado para Cliente', 'Apenas a Empresa pode editar nomes ou status das etapas.', '🔒');
+    }
+    return;
+  }
   const idx = _etapaEmEdicaoIdx;
   const map = _etapaCarregarEstadoOs();
   const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
@@ -10364,7 +10930,6 @@ function etapaSalvarGeral(manterAberto = false) {
     : idx;
   atualizarStepperVisual(etapaAtiva);
 
-  // Sincroniza atualização de status via API/ntfy
   try {
     const statusLabel = _etapaStatusSelecionado === 'done'
       ? `Concluído: ${titulo}`
@@ -10378,18 +10943,25 @@ function etapaSalvarGeral(manterAberto = false) {
         cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
         status: statusLabel,
         etapa: idx,
-        obs: desc
+        obs: desc,
+        autor: 'empresa'
       })
     }).catch(() => {});
   } catch(_) {}
 
   if (typeof mostrarToastNotificacao === 'function') {
-    mostrarToastNotificacao('✅ Etapa Atualizada', `${titulo}`, '📍');
+    mostrarToastNotificacao('✅ Etapa Atualizada (Empresa)', `${titulo}`, '📍');
   }
   if (!manterAberto) fecharModalEtapaProjeto();
 }
 
 function etapaAgendarOuReagendar(tipoAcao) {
+  if (!_portalEhModoEmpresa()) {
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('🔒 Bloqueado para Cliente', 'Apenas a Empresa pode agendar ou reagendar etapas.', '🔒');
+    }
+    return;
+  }
   const idx = _etapaEmEdicaoIdx;
   const data = ((document.getElementById('etapa-modal-data') || {}).value || '').trim();
   const hora = ((document.getElementById('etapa-modal-hora') || {}).value || '').trim();
@@ -10401,25 +10973,55 @@ function etapaAgendarOuReagendar(tipoAcao) {
   }
 
   const map = _etapaCarregarEstadoOs();
+  const cfgAtual = map[idx] || {};
   const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
-  const agAnterior = map[idx] && map[idx].agendamento ? map[idx].agendamento : null;
+  const agAnterior = cfgAtual.agendamento ? cfgAtual.agendamento : null;
+  const anteriorStr = agAnterior ? (agAnterior.data + (agAnterior.hora ? ' ' + agAnterior.hora : '')) : '';
 
-  map[idx] = Object.assign({}, map[idx] || {}, {
+  const agora = new Date();
+  const regFmt = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const novoRegistroHist = {
+    id: 'ag_' + Date.now() + '_' + idx,
+    etapa: idx,
+    etapaTitulo: tituloAtual,
+    tipo: tipoAcao,
+    autor: 'empresa',
+    autorLabel: '🏢 Empresa',
+    data,
+    hora,
+    obs,
+    anterior: anteriorStr,
+    registradoEmIso: agora.toISOString(),
+    registradoEmFmt: regFmt
+  };
+
+  const histEtapa = Array.isArray(cfgAtual.historicoAgendamentos) ? cfgAtual.historicoAgendamentos.slice() : [];
+  histEtapa.unshift(novoRegistroHist);
+
+  map[idx] = Object.assign({}, cfgAtual, {
     titulo: tituloAtual,
     agendamento: {
       tipo: tipoAcao,
+      autor: 'empresa',
       data,
       hora,
       obs,
-      anterior: agAnterior ? (agAnterior.data + (agAnterior.hora ? ' ' + agAnterior.hora : '')) : '',
-      salvoEm: Date.now()
-    }
+      anterior: anteriorStr,
+      salvoEm: Date.now(),
+      registradoEmFmt: regFmt
+    },
+    historicoAgendamentos: histEtapa
   });
   _etapaSalvarEstadoOs(map);
 
+  const histGeral = _etapaCarregarHistOs();
+  histGeral.unshift(novoRegistroHist);
+  _etapaSalvarHistOs(histGeral);
+
   const dFmt = data.split('-').reverse().join('/');
   const hFmt = hora ? (' às ' + hora) : '';
-  const previsaoTxt = `${dFmt}${hFmt} (${tipoAcao === 'reagendado' ? 'Reagendado' : 'Agendado'})`;
+  const acaoLbl = tipoAcao === 'reagendado' ? '🏢 Empresa Reagendou' : '🏢 Empresa Agendou';
+  const previsaoTxt = `${dFmt}${hFmt} (${acaoLbl})`;
 
   const heroPrev = document.getElementById('hero-previsao-data');
   if (heroPrev) heroPrev.textContent = previsaoTxt;
@@ -10428,7 +11030,6 @@ function etapaAgendarOuReagendar(tipoAcao) {
     try { localStorage.setItem('sdv_cliente_sessao', JSON.stringify(clienteSessao)); } catch(_) {}
   }
 
-  // Salva também nos eventos da agenda local para aparecer no histórico da O.S.
   try {
     const evs = JSON.parse(localStorage.getItem('sdv_agenda_eventos') || '[]');
     evs.unshift({
@@ -10438,17 +11039,18 @@ function etapaAgendarOuReagendar(tipoAcao) {
       tipo: tituloAtual,
       cliente: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
       tel: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || '',
-      obs: `${tipoAcao === 'reagendado' ? '[Reagendado] ' : '[Agendado] '}${obs || tituloAtual}`
+      obs: `[${acaoLbl}] ${obs || tituloAtual}`
     });
     localStorage.setItem('sdv_agenda_eventos', JSON.stringify(evs));
   } catch(_) {}
 
   const agInfo = document.getElementById('etapa-modal-ag-atual');
   if (agInfo) {
-    agInfo.textContent = `${tipoAcao === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado'}: ${dFmt}${hFmt}`;
+    agInfo.textContent = `${tipoAcao === 'reagendado' ? '🔄 ' : '📅 '}${acaoLbl}: ${dFmt}${hFmt} · salvo em ${regFmt}`;
     agInfo.style.display = 'block';
   }
 
+  _etapaRenderizarHistoricoAgendamentosModal(idx, map[idx]);
   atualizarStepperVisual(idx);
 
   try {
@@ -10459,16 +11061,20 @@ function etapaAgendarOuReagendar(tipoAcao) {
         action: 'atualizar_status',
         os: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual(),
         cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
-        status: `${tipoAcao === 'reagendado' ? '🔄 Reagendado' : '📅 Agendado'}: ${tituloAtual}`,
+        status: `${acaoLbl}: ${tituloAtual}`,
         etapa: idx,
         previsao: previsaoTxt,
-        obs: obs || tituloAtual
+        obs: obs || tituloAtual,
+        autor: 'empresa',
+        tipo_agendamento: tipoAcao,
+        agendamento_data: data,
+        agendamento_hora: hora
       })
     }).catch(() => {});
   } catch(_) {}
 
   if (typeof mostrarToastNotificacao === 'function') {
-    mostrarToastNotificacao(tipoAcao === 'reagendado' ? '🔄 Etapa Reagendada' : '📅 Etapa Agendada', `${tituloAtual}: ${dFmt}${hFmt}`, '📅');
+    mostrarToastNotificacao(tipoAcao === 'reagendado' ? '🔄 🏢 Empresa Reagendou' : '📅 🏢 Empresa Agendou', `${tituloAtual}: ${dFmt}${hFmt}`, '📅');
   }
 }
 
@@ -10482,21 +11088,51 @@ function etapaEnviarMensagem() {
     return;
   }
 
+  const ehEmpresa = _portalEhModoEmpresa();
+  const remetente = ehEmpresa ? 'empresa' : 'cliente';
   const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
   const textoFinal = `[${tituloAtual}] ${txtRaw}`;
   const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
   const chatKey = typeof getChatStorageKey === 'function' ? getChatStorageKey(osNum) : ('sdv_chat_' + String(osNum).replace(/\D/g, ''));
 
+  const agora = new Date();
+  const horaAgora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dataHoraFmt = agora.toLocaleDateString('pt-BR') + ' às ' + horaAgora;
+  const msgId = Date.now();
+
   let msgs = [];
   try { msgs = JSON.parse(localStorage.getItem(chatKey) || '[]'); } catch(_) {}
   msgs.push({
-    id: Date.now(),
-    remetente: 'cliente',
+    id: msgId,
+    remetente,
+    etapa: idx,
     texto: textoFinal,
-    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    hora: horaAgora,
+    dataHoraFmt
   });
   try { localStorage.setItem(chatKey, JSON.stringify(msgs)); } catch(_) {}
   if (typeof renderizarMensagens === 'function') renderizarMensagens(msgs);
+
+  // Salva também dentro do estado da etapa para identificar claramente Empresa vs Cliente no histórico da etapa
+  const map = _etapaCarregarEstadoOs();
+  const cfg = map[idx] || {};
+  const msgsEtapa = Array.isArray(cfg.mensagensEtapa) ? cfg.mensagensEtapa.slice() : [];
+  msgsEtapa.push({
+    id: msgId,
+    remetente,
+    autorLabel: ehEmpresa ? '🏢 Empresa' : '👤 Cliente',
+    texto: txtRaw,
+    hora: horaAgora,
+    dataHoraFmt
+  });
+  map[idx] = Object.assign({}, cfg, {
+    titulo: cfg.titulo || tituloAtual,
+    mensagensEtapa: msgsEtapa
+  });
+  _etapaSalvarEstadoOs(map);
+
+  _etapaRenderizarMensagensModal(idx, map[idx]);
+  atualizarStepperVisual(idx);
 
   if (inpMsg) inpMsg.value = '';
   try {
@@ -10505,9 +11141,11 @@ function etapaEnviarMensagem() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'mensagem',
-        remetente: 'cliente',
+        remetente,
         cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
         os: osNum,
+        etapa: idx,
+        etapa_titulo: tituloAtual,
         texto: textoFinal,
         telefone: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.telefone) || ''
       })
@@ -10515,7 +11153,8 @@ function etapaEnviarMensagem() {
   } catch(_) {}
 
   if (typeof mostrarToastNotificacao === 'function') {
-    mostrarToastNotificacao('💬 Mensagem Enviada', `Registrada sobre "${tituloAtual}".`, '💬');
+    const tit = ehEmpresa ? '💬 🏢 Empresa enviou mensagem' : '💬 Mensagem do Cliente Enviada';
+    mostrarToastNotificacao(tit, `Registrada em "${tituloAtual}".`, '💬');
   }
 }
 
@@ -10524,6 +11163,7 @@ async function etapaAoSelecionarFoto(input) {
   if (!file) return;
   const idx = _etapaEmEdicaoIdx;
   const tituloAtual = ((document.getElementById('etapa-modal-nome') || {}).value || '').trim() || (_ETAPA_DEFAULTS[idx] ? _ETAPA_DEFAULTS[idx].titulo : 'Etapa ' + idx);
+  const remetente = _portalEhModoEmpresa() ? 'empresa' : 'cliente';
 
   try {
     const base64 = typeof _pixComprimirImagemDataUrl === 'function'
@@ -10546,7 +11186,6 @@ async function etapaAoSelecionarFoto(input) {
       wrap.style.display = 'block';
     }
 
-    // Adiciona na Galeria da Obra desta O.S.
     const osNum = (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.os) || _etapaOsDigitosAtual();
     const gKey = typeof getGaleriaStorageKey === 'function' ? getGaleriaStorageKey(osNum) : ('sdv_galeria_' + String(osNum).replace(/\D/g, ''));
     let fotos = [];
@@ -10554,7 +11193,7 @@ async function etapaAoSelecionarFoto(input) {
     fotos.unshift({
       id: Date.now(),
       foto: base64,
-      legenda: tituloAtual,
+      legenda: `${remetente === 'empresa' ? '🏢 Empresa: ' : '👤 Cliente: '}${tituloAtual}`,
       tag: 'Etapa ' + idx,
       data: new Date().toLocaleDateString('pt-BR')
     });
@@ -10574,7 +11213,7 @@ async function etapaAoSelecionarFoto(input) {
           cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
           foto_url: '',
           legenda: `Foto enviada na etapa: ${tituloAtual}`,
-          remetente: 'cliente'
+          remetente
         })
       }).catch(() => {});
     } catch(_) {}
@@ -10589,6 +11228,12 @@ async function etapaAoSelecionarFoto(input) {
 }
 
 function etapaMarcarCorRapida(idx, targetStatus) {
+  if (!_portalEhModoEmpresa()) {
+    if (typeof mostrarToastNotificacao === 'function') {
+      mostrarToastNotificacao('🔒 Bloqueado para Cliente', 'Apenas a Empresa pode marcar Amarelo ou Verde nas etapas.', '🔒');
+    }
+    return;
+  }
   const map = _etapaCarregarEstadoOs();
   const def = _ETAPA_DEFAULTS[idx] || { titulo: 'Etapa ' + idx, desc: '' };
   const stepEl = document.getElementById('step-' + idx);
@@ -10638,7 +11283,8 @@ function etapaMarcarCorRapida(idx, targetStatus) {
         cliente_nome: (typeof clienteSessao !== 'undefined' && clienteSessao && clienteSessao.nome) || 'Cliente',
         status: statusLabel,
         etapa: idx,
-        obs: desc
+        obs: desc,
+        autor: 'empresa'
       })
     }).catch(() => {});
   } catch(_) {}
@@ -10651,6 +11297,10 @@ function etapaMarcarCorRapida(idx, targetStatus) {
 }
 
 function etapaAlternarCorRapida(idx) {
+  if (!_portalEhModoEmpresa()) {
+    abrirModalEtapaProjeto(idx);
+    return;
+  }
   const stepEl = document.getElementById('step-' + idx);
   const cfg = (_etapaCarregarEstadoOs()[idx]) || {};
   const atual = cfg.status || (stepEl && stepEl.classList.contains('done') ? 'done' : (stepEl && stepEl.classList.contains('active') ? 'active' : 'pending'));
@@ -10658,6 +11308,13 @@ function etapaAlternarCorRapida(idx) {
   etapaMarcarCorRapida(idx, proximo === 'pending' ? atual : proximo);
 }
 
+window._portalEhModoEmpresa = _portalEhModoEmpresa;
+window._portalAtualizarBadgeModoEtapas = _portalAtualizarBadgeModoEtapas;
+window.alternarModoEmpresaEtapas = alternarModoEmpresaEtapas;
+window._etapaObterMensagensDaEtapa = _etapaObterMensagensDaEtapa;
+window._portalRenderizarHistoricoAgendamentosGeral = _portalRenderizarHistoricoAgendamentosGeral;
+window._etapaRegistrarMensagemRealtime = _etapaRegistrarMensagemRealtime;
+window._etapaRegistrarEventoEmpresaRealtime = _etapaRegistrarEventoEmpresaRealtime;
 window.abrirModalEtapaProjeto = abrirModalEtapaProjeto;
 window.etapaMarcarCorRapida = etapaMarcarCorRapida;
 window.etapaAlternarCorRapida = etapaAlternarCorRapida;
@@ -10677,21 +11334,30 @@ window.pixExcluirComprovante = pixExcluirComprovante;
 
 </script>
 
-<!-- MODAL: GERENCIAR ETAPA DO PROJETO (EDITAR NOME, STATUS, MENSAGEM, FOTO, AGENDAR/REAGENDAR) -->
+<!-- MODAL: GERENCIAR ETAPA DO PROJETO (BLOQUEIO CLIENTE + HISTÓRICO + EMPRESA) -->
 <div id="modal-portal-etapa-acao" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000130;align-items:center;justify-content:center;padding:14px;" onclick="fecharModalEtapaProjeto(event)">
-  <div style="background:#101420;border:1.5px solid var(--gold);border-radius:18px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,0.9);">
+  <div style="background:#101420;border:1.5px solid var(--gold);border-radius:18px;max-width:540px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 55px rgba(0,0,0,0.9);">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(201,168,76,0.08);">
-      <div>
+      <div style="min-width:0;">
         <div id="etapa-modal-badge" style="font-size:10.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.08em;">Etapa 1 de 6</div>
-        <h3 style="margin:2px 0 0 0;font-size:16px;font-weight:900;color:#fff;">📍 Gerenciar Etapa do Projeto</h3>
+        <h3 style="margin:2px 0 0 0;font-size:16px;font-weight:900;color:#fff;">📍 Detalhes &amp; Ações da Etapa</h3>
       </div>
-      <button type="button" onclick="fecharModalEtapaProjeto()" style="background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" id="etapa-modal-btn-modo" onclick="alternarModoEmpresaEtapas()" style="background:rgba(201,168,76,0.14);border:1px solid rgba(201,168,76,0.45);color:var(--gold-light);border-radius:8px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;font-family:var(--font);">🔐 Modo Empresa</button>
+        <button type="button" onclick="fecharModalEtapaProjeto()" style="background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
     </div>
 
     <div style="padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+      <!-- BANNER DE BLOQUEIO PARA CLIENTE -->
+      <div id="etapa-modal-lock-banner" style="display:flex;align-items:flex-start;gap:9px;background:rgba(239,68,68,0.11);border:1px solid rgba(239,68,68,0.38);border-radius:11px;padding:10px 12px;color:#fca5a5;font-size:11.5px;line-height:1.45;font-weight:700;">
+        <span style="font-size:16px;line-height:1.1;">🔒</span>
+        <span><strong>Área Exclusiva do Cliente (Somente Visualização):</strong> alteração de status, nome da etapa e agendamento/reagendamento são bloqueados para o cliente. Somente a <strong>Empresa</strong> pode editar. Você pode acompanhar o histórico, enviar mensagens e anexar fotos.</span>
+      </div>
+
       <!-- 1. MARCAR ATUALIZAÇÃO DO STATUS -->
-      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;margin-bottom:8px;">✅ Marcar Atualização do Status</div>
+      <div id="etapa-sec-status" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;margin-bottom:8px;">✅ Atualização do Status (Empresa)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
           <button type="button" id="etapa-btn-status-done" onclick="etapaMarcarStatus('done')" style="padding:9px 6px;border-radius:9px;border:1px solid #10b981;background:rgba(16,185,129,0.2);color:#4ade80;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">🟢 Verde (Concluído)</button>
           <button type="button" id="etapa-btn-status-active" onclick="etapaMarcarStatus('active')" style="padding:9px 6px;border-radius:9px;border:1px solid #eab308;background:rgba(234,179,8,0.2);color:#fde047;font-size:11.5px;font-weight:900;cursor:pointer;font-family:var(--font);">🟡 Amarelo (Ativo)</button>
@@ -10700,8 +11366,8 @@ window.pixExcluirComprovante = pixExcluirComprovante;
       </div>
 
       <!-- 2. EDITAR NOME PRINCIPAL E DESCRIÇÃO -->
-      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">✏️ Editar Nome Principal da Etapa</div>
+      <div id="etapa-sec-editar" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">✏️ Nome Principal da Etapa (Empresa)</div>
         <div style="margin-bottom:8px;">
           <label for="etapa-modal-nome" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Nome Principal</label>
           <input type="text" id="etapa-modal-nome" placeholder="Nome principal da etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1.5px solid rgba(201,168,76,0.4);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;font-weight:700;outline:none;font-family:var(--font);" />
@@ -10710,12 +11376,12 @@ window.pixExcluirComprovante = pixExcluirComprovante;
           <label for="etapa-modal-desc" style="display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:4px;">Descrição / Detalhes</label>
           <input type="text" id="etapa-modal-desc" placeholder="Descrição da etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.15);border-radius:9px;padding:8px 11px;color:#cbd5e1;font-size:12px;outline:none;font-family:var(--font);" />
         </div>
-        <button type="button" onclick="etapaSalvarGeral(false)" style="width:100%;padding:9px;border-radius:9px;border:none;background:linear-gradient(135deg,#c9a84c,#e6c66a);color:#090c14;font-size:12.5px;font-weight:900;cursor:pointer;font-family:var(--font);">💾 Salvar Nome &amp; Status</button>
+        <button type="button" id="etapa-btn-salvar-geral" onclick="etapaSalvarGeral(false)" style="width:100%;padding:9px;border-radius:9px;border:none;background:linear-gradient(135deg,#c9a84c,#e6c66a);color:#090c14;font-size:12.5px;font-weight:900;cursor:pointer;font-family:var(--font);">💾 Salvar Nome &amp; Status</button>
       </div>
 
-      <!-- 3. AGENDAR E REAGENDAR -->
+      <!-- 3. AGENDAR E REAGENDAR + HISTÓRICO SALVO -->
       <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:900;color:#7dd3fc;text-transform:uppercase;margin-bottom:6px;">📅 Agendar &amp; Reagendar Etapa</div>
+        <div style="font-size:11.5px;font-weight:900;color:#7dd3fc;text-transform:uppercase;margin-bottom:6px;">📅 Agendamento &amp; Histórico (Empresa)</div>
         <div id="etapa-modal-ag-atual" style="display:none;font-size:11.5px;font-weight:800;color:#38bdf8;margin-bottom:8px;background:rgba(56,189,248,0.12);padding:6px 10px;border-radius:8px;"></div>
         <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px;">
           <div>
@@ -10728,15 +11394,21 @@ window.pixExcluirComprovante = pixExcluirComprovante;
           </div>
         </div>
         <input type="text" id="etapa-modal-ag-obs" placeholder="Observação do agendamento (opcional)..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.14);border-radius:9px;padding:8px 10px;color:#fff;font-size:12px;margin-bottom:8px;outline:none;font-family:var(--font);" />
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" onclick="etapaAgendarOuReagendar('agendado')" style="padding:9px;border-radius:9px;border:1px solid #0ea5e9;background:rgba(14,165,233,0.22);color:#7dd3fc;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">📅 Agendar</button>
-          <button type="button" onclick="etapaAgendarOuReagendar('reagendado')" style="padding:9px;border-radius:9px;border:1px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">🔄 Reagendar</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <button type="button" id="etapa-btn-agendar" onclick="etapaAgendarOuReagendar('agendado')" style="padding:9px;border-radius:9px;border:1px solid #0ea5e9;background:rgba(14,165,233,0.22);color:#7dd3fc;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">📅 Agendar</button>
+          <button type="button" id="etapa-btn-reagendar" onclick="etapaAgendarOuReagendar('reagendado')" style="padding:9px;border-radius:9px;border:1px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">🔄 Reagendar</button>
+        </div>
+
+        <div style="border-top:1px dashed rgba(56,189,248,0.28);padding-top:9px;">
+          <div style="font-size:11px;font-weight:900;color:#cbd5e1;text-transform:uppercase;margin-bottom:6px;">📜 Histórico de Agendamentos Salvo</div>
+          <div id="etapa-modal-ag-historico" style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;"></div>
         </div>
       </div>
 
-      <!-- 4. ESCREVER MENSAGEM -->
+      <!-- 4. MENSAGENS DESTA ETAPA (IDENTIFICA EMPRESA X CLIENTE) -->
       <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">💬 Escrever Mensagem desta Etapa</div>
+        <div style="font-size:11.5px;font-weight:900;color:#fff;text-transform:uppercase;margin-bottom:8px;">💬 Mensagens desta Etapa (Empresa &amp; Cliente)</div>
+        <div id="etapa-modal-msgs-lista" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;margin-bottom:8px;"></div>
         <textarea id="etapa-modal-msg" rows="2" placeholder="Escreva sua mensagem sobre esta etapa..." style="width:100%;box-sizing:border-box;background:#090c14;border:1px solid rgba(255,255,255,0.16);border-radius:9px;padding:9px 11px;color:#fff;font-size:12.5px;resize:vertical;margin-bottom:8px;outline:none;font-family:var(--font);"></textarea>
         <button type="button" onclick="etapaEnviarMensagem()" style="width:100%;padding:9px;border-radius:9px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.16);color:var(--gold-light);font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);">💬 Enviar Mensagem</button>
       </div>

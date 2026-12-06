@@ -25,6 +25,8 @@ module.exports = async (req, res) => {
     const os = String(body.os || body.numero_os || '');
     const texto = String(body.texto || body.mensagem || '').trim();
     const clienteTel = String(body.telefone || body.tel || '');
+    const etapa = Number(body.etapa || 0) || 0;
+    const etapaTitulo = String(body.etapa_titulo || '');
 
     if (!texto) {
       return res.status(400).json({ error: 'Texto da mensagem não informado.' });
@@ -36,6 +38,8 @@ module.exports = async (req, res) => {
       cliente_nome: clienteNome,
       telefone: clienteTel,
       os: os,
+      etapa: etapa || undefined,
+      etapa_titulo: etapaTitulo || undefined,
       texto: texto,
       data_hora: new Date().toISOString()
     };
@@ -73,6 +77,10 @@ module.exports = async (req, res) => {
     const etapaIndex = Number(body.etapa || 1); // 1 a 6
     const observacao = String(body.obs || body.observacao || '');
     const previsao = String(body.previsao || '');
+    const autor = String(body.autor || 'empresa');
+    const tipoAgendamento = String(body.tipo_agendamento || '');
+    const agData = String(body.agendamento_data || '');
+    const agHora = String(body.agendamento_hora || '');
 
     const payloadStatus = {
       tipo: 'status_servico',
@@ -83,6 +91,10 @@ module.exports = async (req, res) => {
       etapa: etapaIndex,
       observacao: observacao,
       previsao: previsao,
+      autor: autor,
+      tipo_agendamento: tipoAgendamento || undefined,
+      agendamento_data: agData || undefined,
+      agendamento_hora: agHora || undefined,
       atualizado_em: new Date().toISOString()
     };
 
