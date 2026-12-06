@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.115').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.116').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -1902,7 +1902,7 @@
 
   <!-- BANNER GRAFICO OFICIAL SD MOVEIS PROJETADOS -->
   <div id="banner-container-main" style="position:relative;overflow:hidden;border-radius:18px;border:2px solid rgba(201,168,76,0.5);box-shadow:0 8px 35px rgba(0,0,0,0.7),0 0 0 1px rgba(201,168,76,0.15);background:#07070c;margin-bottom:14px;">
-    <img id="banner-bg-img" src="banner.jpg" alt="SD Móveis Projetados" style="display:block;width:100%;height:auto;min-height:180px;object-fit:cover;object-position:center top;opacity:0.95;">
+    <img id="banner-bg-img" src="banner_moveis.jpg" alt="SD Móveis Projetados" style="display:block;width:100%;height:auto;min-height:180px;max-height:300px;object-fit:cover;object-position:center center;opacity:0.98;">
   </div>
 
 
@@ -1981,6 +1981,7 @@
           }, lic || {});
         }
         
+        const bBg = document.getElementById('banner-bg-img');
         const bImg = document.getElementById('banner-img-main');
         const cBrand = document.getElementById('banner-custom-brand');
         const nOverlay = document.getElementById('empresa-nome-overlay');
@@ -1990,6 +1991,8 @@
         const uLogado = document.getElementById('usuario-logado');
 
         const logoAtiva = (lic.logo && lic.logo !== 'logo.jpg') ? lic.logo : 'logo_moveis.jpg';
+        const bannerAtivo = (lic.banner && lic.banner !== 'banner.jpg' && lic.banner !== 'banner_ia_vidros.jpg') ? lic.banner : 'banner_moveis.jpg';
+        if (bBg) bBg.src = bannerAtivo;
         if (bImg) bImg.src = logoAtiva;       // logo circular
         if (cBrand) cBrand.style.display = 'flex';
         if (nOverlay) nOverlay.textContent = (lic.nome || 'SD MÓVEIS PROJETADOS').toUpperCase();
@@ -10494,9 +10497,9 @@ function aplicarLicencaVisual(lic) {
 
   // 2. Imagem de FUNDO do banner (banner-bg-img)
   if (bannerBgImg) {
-    const bgSrc = lic.banner && lic.banner !== 'banner.jpg' && lic.banner !== 'banner_moveis.jpg' && lic.banner !== 'banner_ia_vidros.jpg' && lic.banner !== 'banner_ia_moveis.jpg'
-      ? lic.banner
-      : (ehMoveis ? 'banner.jpg' : 'banner.jpg');
+    const bgSrc = (ehMoveis && (!lic.banner || lic.banner === 'banner.jpg' || lic.banner === 'banner_ia_vidros.jpg'))
+      ? 'banner_moveis.jpg'
+      : (lic.banner || (ehMoveis ? 'banner_moveis.jpg' : 'banner.jpg'));
     bannerBgImg.src = bgSrc;
   }
 
