@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.121').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.122').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -14085,7 +14085,7 @@ function abrirPortalCliente() {
   const empId = (lic && lic.id) ? lic.id : (localStorage.getItem('sdv_licenca_ativa') || 'sdvidros');
   const empNome = (lic && lic.nome) ? lic.nome : 'SD Vidros';
   localStorage.setItem('sdv_licenca_ativa', empId);
-  window.open('cliente.html?empresa=' + encodeURIComponent(empId) + '&nome=' + encodeURIComponent(empNome), '_blank');
+  window.open('cliente.html?empresa=' + encodeURIComponent(empId) + '&nome=' + encodeURIComponent(empNome) + '&admin=1&portal=empresa', '_blank');
 }
 
 function abrirPortalEmpresa() {
@@ -24427,7 +24427,7 @@ function processarComandoVozHandsFree(fraseOriginal) {
   if (frase.includes('portal cliente') || frase.includes('portal do cliente') || frase.includes('área do cliente')) {
     dispararBotao(null, 'Abrindo Portal do Cliente', () => {
       if (typeof abrirPortalCliente === 'function') abrirPortalCliente();
-      else window.open('cliente.html', '_blank');
+      else window.open('cliente.html?admin=1&portal=empresa', '_blank');
     });
     return;
   }
