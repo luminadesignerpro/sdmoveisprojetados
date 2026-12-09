@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.134').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.135').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -28438,16 +28438,8 @@ function _finCalcDescontoDirecionamentoOs(o) {
     }, 0);
     return { totalDesconto: soma, qtdConfirmadas: confirmadas.length, qtdTotal: cats.length, usandoConfirmados: true };
   }
-  // Sem confirmação manual ainda: desconta automaticamente as categorias direcionadas (exceto Lucro da Empresa)
-  const somaAuto = cats.reduce((acc, c) => {
-    if (!c) return acc;
-    const nm = String(c.nome || '').toLowerCase();
-    if (nm.includes('lucro')) return acc;
-    const gasto = _finCalcGastoCategoriaDir(c);
-    const valCat = gasto > 0 ? gasto : Math.max(0, Number(c.valor || 0));
-    return acc + valCat;
-  }, 0);
-  return { totalDesconto: somaAuto, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false };
+  // Desconto automático no Caixa acontece somente após confirmar os valores na tela de Rateio/Direcionamento
+  return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false };
 }
 
 function _finRenderDirecionamentoOsLista() {
@@ -49898,8 +49890,8 @@ function _atualizarResumoCaixaDirOs() {
   elTot.textContent = 'R$ ' + fmt;
   if (elInf) {
     elInf.textContent = res.usandoConfirmados
-      ? `${res.qtdConfirmadas} de ${res.qtdTotal} categoria(s) confirmada(s) para desconto no Caixa`
-      : 'Sem confirmação manual: descontará categorias direcionadas (exceto Lucro) ao salvar';
+      ? `${res.qtdConfirmadas} de ${res.qtdTotal} categoria(s) confirmada(s) — será descontado do Caixa`
+      : 'Nenhuma categoria confirmada ainda — marque "☑️ Confirmar Valor" para descontar do Caixa';
   }
 }
 
