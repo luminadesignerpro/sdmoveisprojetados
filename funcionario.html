@@ -4983,61 +4983,79 @@
           <div id="sff-lista-funcs-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
 
-        <!-- Grade de Indicadores Financeiros do Funcionário Selecionado -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:16px;">
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#38bdf8;text-transform:uppercase;">
-              <span>💵</span> <span>Total Diárias</span>
+        <!-- Grade de Indicadores Financeiros do Funcionário Selecionado (Clicáveis -> Abrem Relatório + Pagamento) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:14px;">
+          <div id="sff-card-total_diarias" onclick="sffAbrirRelatorio('total_diarias')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(56,189,248,0.28);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#38bdf8;text-transform:uppercase;">
+              <span>💵 Total Diárias</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-total-diarias" style="font-size:19px;font-weight:900;color:#fff;margin:5px 0 2px;">R$ 0,00</div>
             <div id="sff-sub-total-diarias" style="font-size:10.5px;color:#94a3b8;">0 dia(s) · 0 meio dia</div>
+            <div style="font-size:9.5px;color:#38bdf8;font-weight:800;margin-top:5px;">Toque p/ ver relatório ▾</div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#a78bfa;text-transform:uppercase;">
-              <span>⏱️</span> <span>Diária / Meio Dia</span>
+          <div id="sff-card-diaria_meio" onclick="sffAbrirRelatorio('diaria_meio')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(167,139,250,0.28);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#a78bfa;text-transform:uppercase;">
+              <span>⏱️ Diária / Meio Dia</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-diaria-meio" style="font-size:18px;font-weight:900;color:#fff;margin:5px 0 2px;">R$ 160,00</div>
             <div id="sff-sub-diaria-meio" style="font-size:10.5px;color:#94a3b8;">Integral | Meio</div>
+            <div style="font-size:9.5px;color:#a78bfa;font-weight:800;margin-top:5px;">Toque p/ ver relatório ▾</div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#34d399;text-transform:uppercase;">
-              <span>⌛</span> <span>Pontos Batidos</span>
+          <div id="sff-card-pontos_batidos" onclick="sffAbrirRelatorio('pontos_batidos')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(52,211,153,0.28);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#34d399;text-transform:uppercase;">
+              <span>⌛ Pontos Batidos</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-pontos" style="font-size:19px;font-weight:900;color:#34d399;margin:5px 0 2px;">0 jornada(s)</div>
             <div id="sff-sub-pontos" style="font-size:10.5px;color:#4ade80;font-weight:700;">Total Ganho: R$ 0,00</div>
+            <div style="font-size:9.5px;color:#34d399;font-weight:800;margin-top:5px;">Toque p/ ver relatório ▾</div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(250,204,21,0.3);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#facc15;text-transform:uppercase;">
-              <span>💰</span> <span>Diárias a Receber</span>
+          <div id="sff-card-diarias_receber" onclick="sffAbrirRelatorio('diarias_receber')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(250,204,21,0.35);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#facc15;text-transform:uppercase;">
+              <span>💰 Diárias a Receber</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-diarias-receber" style="font-size:19px;font-weight:900;color:#facc15;margin:5px 0 2px;">R$ 0,00</div>
             <div id="sff-sub-diarias-receber" style="font-size:10.5px;color:#fde68a;font-weight:700;">Pagas: R$ 0,00 | Pendente: R$ 0,00</div>
+            <div style="font-size:9.5px;color:#facc15;font-weight:800;margin-top:5px;">Toque p/ relatório ou pagar ▾</div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(239,68,68,0.25);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#f87171;text-transform:uppercase;">
-              <span>🍛</span> <span>Almoço / Refeições</span>
+          <div id="sff-card-almoco" onclick="sffAbrirRelatorio('almoco')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(239,68,68,0.3);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#f87171;text-transform:uppercase;">
+              <span>🍛 Almoço / Refeições</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-almoco" style="font-size:19px;font-weight:900;color:#f87171;margin:5px 0 2px;">R$ 0,00</div>
             <div id="sff-sub-almoco" style="font-size:10.5px;color:#fca5a5;font-weight:700;">Pagos: R$ 0,00 | Pendente: R$ 0,00</div>
+            <div style="font-size:9.5px;color:#f87171;font-weight:800;margin-top:5px;">Toque p/ relatório ou pagar ▾</div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(56,189,248,0.3);border-radius:14px;padding:13px 15px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#38bdf8;text-transform:uppercase;">
-              <span>⛽</span> <span>Combustível a Receber</span>
+          <div id="sff-card-combustivel" onclick="sffAbrirRelatorio('combustivel')" role="button" tabindex="0"
+            style="background:rgba(255,255,255,0.035);border:1.5px solid rgba(56,189,248,0.35);border-radius:14px;padding:13px 15px;cursor:pointer;transition:transform 0.12s,border-color 0.15s;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:#38bdf8;text-transform:uppercase;">
+              <span>⛽ Combustível a Receber</span>
+              <span style="font-size:10px;opacity:0.85;">📋</span>
             </div>
             <div id="sff-val-combustivel" style="font-size:19px;font-weight:900;color:#38bdf8;margin:5px 0 2px;">R$ 0,00</div>
             <div id="sff-sub-combustivel" style="font-size:10.5px;color:#bae6fd;font-weight:700;">Pagos: R$ 0,00 | Total: R$ 0,00</div>
+            <div style="font-size:9.5px;color:#38bdf8;font-weight:800;margin-top:5px;">Toque p/ relatório ou pagar ▾</div>
           </div>
 
-          <!-- Destaque: Valor Líquido a Receber & Saldo após Comprovantes PIX -->
-          <div
-            style="background:linear-gradient(135deg,rgba(250,204,21,0.14),rgba(20,20,35,0.95));border:1.5px solid var(--gold);border-radius:14px;padding:14px 16px;grid-column:1 / -1;">
+          <!-- Destaque: Valor Líquido a Receber & Ação Direta de Fazer Pagamento -->
+          <div id="sff-card-liquido" onclick="sffAbrirRelatorio('liquido')" role="button" tabindex="0"
+            style="background:linear-gradient(135deg,rgba(250,204,21,0.14),rgba(20,20,35,0.95));border:1.5px solid var(--gold);border-radius:14px;padding:14px 16px;grid-column:1 / -1;cursor:pointer;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <div>
+              <div style="flex:1;min-width:190px;">
                 <div style="font-size:11.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.6px;display:flex;align-items:center;gap:6px;">
                   <span>💳</span> <span>Valor Líquido a Receber</span>
                 </div>
@@ -5045,12 +5063,37 @@
                 <div id="sff-sub-liquido" style="font-size:11px;color:#cbd5e1;margin-top:2px;">Atualizando...</div>
                 <div id="sff-resumo-pix-pago" style="font-size:11.5px;color:#4ade80;font-weight:800;margin-top:4px;"></div>
               </div>
-              <button type="button" onclick="renderizarSetorFinanceiroFuncionarios()"
-                style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#fff;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-                🔄 Atualizar Cálculos
-              </button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
+                <button type="button" onclick="event.stopPropagation(); abrirModalFazerPagamentoSff('todos')"
+                  style="flex:1.4;min-width:150px;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(34,197,94,0.35);">
+                  <span>💸</span> <span>Fazer Pagamento</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); sffAbrirRelatorio('liquido')"
+                  style="flex:1;min-width:120px;background:rgba(212,175,55,0.18);border:1px solid rgba(212,175,55,0.45);color:#fef08a;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+                  <span>📋</span> <span>Ver Relatório</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); renderizarSetorFinanceiroFuncionarios()"
+                  style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#fff;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;">
+                  🔄
+                </button>
+              </div>
             </div>
           </div>
+        </div>
+
+        <!-- ══ RELATÓRIO DETALHADO DO CARD SELECIONADO + AÇÕES DE PAGAMENTO ══ -->
+        <div id="sff-relatorio-detalhado-box"
+          style="display:none;margin-bottom:16px;background:linear-gradient(145deg,#0d121f,#151c2e);border:1.5px solid rgba(250,204,21,0.45);border-radius:16px;padding:14px;box-shadow:0 10px 28px rgba(0,0,0,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div>
+              <div id="sff-rel-titulo" style="font-size:14.5px;font-weight:900;color:#fef08a;">📋 Relatório Detalhado</div>
+              <div id="sff-rel-sub" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div>
+            </div>
+            <button type="button" onclick="sffFecharRelatorio()"
+              style="background:rgba(255,255,255,0.1);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕ Fechar</button>
+          </div>
+          <div id="sff-rel-acoes-barra" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
+          <div id="sff-rel-conteudo" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;"></div>
         </div>
 
         <!-- ══ BLOCO DA 3ª IMAGEM: ENVIAR & LER COMPROVANTE PIX DO FUNCIONÁRIO ══ -->
@@ -20609,8 +20652,37 @@
           }
         }
 
+        window._sffResumoAtual = {
+          colab,
+          funcKey,
+          batidasColab,
+          cfgFunc,
+          diariaExibir,
+          meiodiaExibir,
+          totalGanhosPontos,
+          totalPontosPagos,
+          totalPontosPendentes,
+          totalAlmoco,
+          totalAlmocoPago,
+          totalAlmocoPendente,
+          totalCombustivel,
+          totalCombustivelPago,
+          totalCombustivelPendente,
+          todosVales,
+          totalValesAbatidos,
+          valorLiquidoBruto,
+          totalPixComprovantes,
+          saldoRestante,
+          countIntegrais,
+          countMeioDia,
+          countFaltas
+        };
+
         await fpixRenderizarComprovantesSalvos(funcKey);
         fpixAtualizarPreviaCalculo();
+        if (window._sffRelatorioAtivoTipo && typeof sffRenderizarRelatorioAtivo === 'function') {
+          sffRenderizarRelatorioAtivo(false);
+        }
       }
 
       async function fpixAoSelecionarComprovante(input, tipo) {
@@ -20943,6 +21015,445 @@
       window.fpixExcluirComprovante = fpixExcluirComprovante;
       window.fpixVisualizarComprovanteAtivo = fpixVisualizarComprovanteAtivo;
       window.fpixVisualizarComprovantePorId = fpixVisualizarComprovantePorId;
+      // ══════════════════════════════════════════════════════════════════════
+      // RELATÓRIOS CLICÁVEIS DOS CARDS + FAZER PAGAMENTO (SETOR FIN. FUNC.)
+      // ══════════════════════════════════════════════════════════════════════
+      window._sffRelatorioAtivoTipo = null;
+
+      function _sffBatidaPertenceAoColab(b, colab) {
+        if (!b || !colab) return false;
+        const cNome = String(colab.nome || '').toLowerCase().trim();
+        const func = String(b.funcionario || '').toLowerCase().trim();
+        return Boolean(func && cNome && (func === cNome || func.includes(cNome) || cNome.includes(func)));
+      }
+
+      function sffAbrirRelatorio(tipo) {
+        window._sffRelatorioAtivoTipo = tipo || 'total_diarias';
+        sffRenderizarRelatorioAtivo(true);
+      }
+
+      function sffFecharRelatorio() {
+        window._sffRelatorioAtivoTipo = null;
+        const box = document.getElementById('sff-relatorio-detalhado-box');
+        if (box) box.style.display = 'none';
+        ['total_diarias', 'diaria_meio', 'pontos_batidos', 'diarias_receber', 'almoco', 'combustivel', 'liquido'].forEach(k => {
+          const card = document.getElementById('sff-card-' + k);
+          if (card) card.style.boxShadow = '';
+        });
+      }
+
+      function sffRenderizarRelatorioAtivo(rolarAte = false) {
+        const tipo = window._sffRelatorioAtivoTipo;
+        const box = document.getElementById('sff-relatorio-detalhado-box');
+        const tit = document.getElementById('sff-rel-titulo');
+        const sub = document.getElementById('sff-rel-sub');
+        const barra = document.getElementById('sff-rel-acoes-barra');
+        const cont = document.getElementById('sff-rel-conteudo');
+        const r = window._sffResumoAtual;
+        if (!tipo || !box || !r || !cont) return;
+
+        ['total_diarias', 'diaria_meio', 'pontos_batidos', 'diarias_receber', 'almoco', 'combustivel', 'liquido'].forEach(k => {
+          const card = document.getElementById('sff-card-' + k);
+          if (card) {
+            card.style.boxShadow = (k === tipo) ? '0 0 0 2px #facc15, 0 8px 24px rgba(250,204,21,0.22)' : '';
+          }
+        });
+
+        const colab = r.colab;
+        const batidas = (r.batidasColab || []).slice().sort((a, b) => String(b.criadoEm || b.data || '').localeCompare(String(a.criadoEm || a.data || '')));
+
+        const metaTitulos = {
+          total_diarias: { t: '💵 Relatório de Total Diárias', s: `${colab.nome} · ${r.countIntegrais} dia(s) integral(is), ${r.countMeioDia} meio dia, ${r.countFaltas} falta(s) · Total: ${_fpixFmtBRL(r.totalGanhosPontos)}`, escopoPg: 'diarias' },
+          diaria_meio: { t: '⏱️ Relatório de Valores (Diária / Meio Dia)', s: `${colab.nome} · Integral: R$ ${r.diariaExibir} · Meio Dia: R$ ${r.meiodiaExibir}`, escopoPg: 'diarias' },
+          pontos_batidos: { t: '⌛ Relatório de Pontos Batidos', s: `${colab.nome} · ${r.countIntegrais + r.countMeioDia} jornada(s) registrada(s)`, escopoPg: 'todos' },
+          diarias_receber: { t: '💰 Relatório de Diárias a Receber', s: `${colab.nome} · Pendente: ${_fpixFmtBRL(r.totalPontosPendentes)} | Pagas: ${_fpixFmtBRL(r.totalPontosPagos)}`, escopoPg: 'diarias' },
+          almoco: { t: '🍛 Relatório de Almoço / Refeições', s: `${colab.nome} · Total: ${_fpixFmtBRL(r.totalAlmoco)} | Pendente: ${_fpixFmtBRL(r.totalAlmocoPendente)}`, escopoPg: 'almoco' },
+          combustivel: { t: '⛽ Relatório de Combustível a Receber', s: `${colab.nome} · Pendente: ${_fpixFmtBRL(r.totalCombustivelPendente)} | Pagos: ${_fpixFmtBRL(r.totalCombustivelPago)}`, escopoPg: 'combustivel' },
+          liquido: { t: '💳 Relatório Financeiro Completo & Pagamentos', s: `${colab.nome} · Líquido Diárias+Combustível: ${_fpixFmtBRL(r.valorLiquidoBruto)}`, escopoPg: 'todos' }
+        };
+        const info = metaTitulos[tipo] || metaTitulos.total_diarias;
+        if (tit) tit.textContent = info.t;
+        if (sub) sub.textContent = info.s;
+
+        if (barra) {
+          barra.innerHTML = `
+            <button type="button" onclick="abrirModalFazerPagamentoSff('${info.escopoPg}')" style="flex:1;min-width:140px;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:900;cursor:pointer;">💸 Fazer Pagamento</button>
+            <button type="button" onclick="sffEnviarRelatorioWhatsApp('${tipo}')" style="flex:1;min-width:140px;background:rgba(37,211,102,0.16);border:1px solid #25D366;color:#4ade80;padding:8px 12px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;">📲 Enviar Relatório Zap</button>`;
+        }
+
+        const renderLinhaStatus = (isFalta, isPago, bId, bCriado, campo) => {
+          if (isFalta) {
+            return '<span style="font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;">🚫 Falta</span>';
+          }
+          const badge = isPago
+            ? '<span style="font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid #10b981;color:#4ade80;">✅ Pago</span>'
+            : '<span style="font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(245,158,11,0.16);border:1px solid #f59e0b;color:#fbbf24;">⏳ Pendente</span>';
+          const btn = isPago
+            ? `<button type="button" onclick="sffAlternarStatusPagamentoItem('${_fpixEsc(bId || '')}','${_fpixEsc(bCriado || '')}','${campo}')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:700;cursor:pointer;">↩️ Reabrir</button>`
+            : `<button type="button" onclick="sffAlternarStatusPagamentoItem('${_fpixEsc(bId || '')}','${_fpixEsc(bCriado || '')}','${campo}')" style="background:rgba(34,197,94,0.2);border:1px solid #22c55e;color:#4ade80;padding:4px 9px;border-radius:7px;font-size:10.5px;font-weight:800;cursor:pointer;">💰 Pagar</button>`;
+          return `${badge} ${btn}`;
+        };
+
+        let html = '';
+
+        if (tipo === 'total_diarias' || tipo === 'diarias_receber') {
+          const filtradas = tipo === 'diarias_receber'
+            ? batidas.filter(b => !(b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta'))))
+            : batidas;
+          if (!filtradas.length) {
+            html = '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">Nenhum registro encontrado para este funcionário.</div>';
+          } else {
+            html = filtradas.map(b => {
+              const isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+              const isPago = !isFalta && (b.statusPagamento || '').toLowerCase().includes('pago');
+              const tipoJornada = isFalta ? '🚫 Falta Justificada' : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral'))) ? '☀️ Diária Integral' : '🌗 Meio Dia');
+              return `
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                    <div>
+                      <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || 'Sem data')} · ${tipoJornada}</div>
+                      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">👤 ${_fpixEsc(b.cliente || 'Cliente não informado')}${b.descricao ? ' · 📝 ' + _fpixEsc(b.descricao) : ''}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong style="font-size:14px;color:#facc15;">${_fpixFmtBRL(_fpixParseMoney(b.valor || '0'))}</strong>
+                      ${renderLinhaStatus(isFalta, isPago, b.id, b.criadoEm, 'diaria')}
+                    </div>
+                  </div>
+                </div>`;
+            }).join('');
+          }
+        } else if (tipo === 'diaria_meio') {
+          const cfg = r.cfgFunc || {};
+          html = `
+            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(167,139,250,0.3);border-radius:12px;padding:12px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Diária Integral</span><strong style="color:#fff;font-size:15px;">R$ ${_fpixEsc(r.diariaExibir)}</strong></div>
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Meio Dia</span><strong style="color:#fff;font-size:15px;">R$ ${_fpixEsc(r.meiodiaExibir)}</strong></div>
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Almoço Padrão</span><strong style="color:#fca5a5;">R$ ${_fpixEsc(cfg.almoco || '25,00')}</strong></div>
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Combustível Padrão</span><strong style="color:#38bdf8;">R$ ${_fpixEsc(cfg.combustivel || '0,00')}</strong></div>
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Telefone / WhatsApp</span><strong style="color:#fff;">${_fpixEsc(cfg.telefone || colab.whatsapp || '—')}</strong></div>
+                <div><span style="color:#94a3b8;display:block;font-size:10.5px;">Chave PIX</span><strong style="color:#fef08a;">${_fpixEsc(_obterPixSalvoFuncionario(colab))}</strong></div>
+              </div>
+              <button type="button" onclick="abrirModalConfigFuncionarioModoEmpresa()" style="margin-top:10px;width:100%;padding:9px;border-radius:9px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.16);color:#fef08a;font-size:12px;font-weight:800;cursor:pointer;">✏️ Editar Valores / Dados do Funcionário</button>
+            </div>`;
+        } else if (tipo === 'pontos_batidos') {
+          let pontosHorario = [];
+          try {
+            const rawP = JSON.parse(localStorage.getItem('sdv_pontos') || '[]');
+            const cNome = String(colab.nome || '').toLowerCase().trim();
+            if (Array.isArray(rawP)) {
+              pontosHorario = rawP.filter(p => p && (String(p.colaboradorId) === String(colab.id) || (p.colaboradorNome && String(p.colaboradorNome).toLowerCase().trim() === cNome)));
+            }
+          } catch (_) { }
+          const itensHtml = [];
+          batidas.forEach(b => {
+            const isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+            const isPago = !isFalta && (b.statusPagamento || '').toLowerCase().includes('pago');
+            itensHtml.push(`
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || '')} · ${_fpixEsc(b.jornadaTexto || (b.jornada === 'integral' ? 'Dia Integral' : (isFalta ? 'Falta Justificada' : 'Meio Dia')))}</div>
+                    <div style="font-size:11px;color:#94a3b8;">👤 ${_fpixEsc(b.cliente || 'Obra')} ${b.criadoEm ? '· 🕒 ' + _fpixEsc(String(b.criadoEm).slice(0, 19).replace('T', ' ')) : ''}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <strong style="color:#34d399;font-size:13.5px;">${_fpixFmtBRL(_fpixParseMoney(b.valor || '0'))}</strong>
+                    ${renderLinhaStatus(isFalta, isPago, b.id, b.criadoEm, 'diaria')}
+                  </div>
+                </div>
+              </div>`);
+          });
+          pontosHorario.forEach(p => {
+            itensHtml.push(`
+              <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:9px 11px;font-size:11.5px;color:#cbd5e1;">
+                <strong style="color:#38bdf8;">🕒 Ponto Eletrônico ${_fpixEsc(p.data || '')}</strong> (${_fpixEsc(p.status || '')})<br/>
+                Ent: ${_fpixEsc(p.entrada1 || '--:--')} · Almoço: ${_fpixEsc(p.saidaAlmoco || '--:--')}/${_fpixEsc(p.voltaAlmoco || '--:--')} · Saída: ${_fpixEsc(p.saidaFinal || '--:--')} · ${_fpixEsc(p.tempoTrabalhado || '00h 00m')}
+              </div>`);
+          });
+          html = itensHtml.length ? itensHtml.join('') : '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">Nenhum ponto batido encontrado.</div>';
+        } else if (tipo === 'almoco') {
+          const comAlmoco = batidas.filter(b => b.almoco && (b.almoco.valor || b.almoco.restaurante));
+          html = comAlmoco.length
+            ? comAlmoco.map(b => {
+                const isPago = (b.almoco.status || '').toLowerCase().includes('pago');
+                return `
+                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(239,68,68,0.25);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                    <div>
+                      <div style="font-size:12.5px;font-weight:800;color:#fff;">🍛 ${_fpixEsc(b.dataFormatada || b.data || '')} · ${_fpixEsc(b.almoco.restaurante || 'Restaurante')}</div>
+                      <div style="font-size:11px;color:#94a3b8;">Forma: ${_fpixEsc(b.almoco.forma || 'Pix')} · Cliente: ${_fpixEsc(b.cliente || '—')}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong style="color:#f87171;font-size:14px;">${_fpixFmtBRL(_fpixParseMoney(b.almoco.valor || '0'))}</strong>
+                      ${renderLinhaStatus(false, isPago, b.id, b.criadoEm, 'almoco')}
+                    </div>
+                  </div>`;
+              }).join('')
+            : '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">Nenhum registro de almoço/refeição encontrado.</div>';
+        } else if (tipo === 'combustivel') {
+          const comComb = batidas.filter(b => b.combustivel && b.combustivel.valor);
+          html = comComb.length
+            ? comComb.map(b => {
+                const isPago = (b.combustivel.status || '').toLowerCase().includes('pago');
+                return `
+                  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.25);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                    <div>
+                      <div style="font-size:12.5px;font-weight:800;color:#fff;">⛽ ${_fpixEsc(b.dataFormatada || b.data || '')} · ${_fpixEsc(b.combustivel.forma || 'Pix')}</div>
+                      <div style="font-size:11px;color:#94a3b8;">${_fpixEsc(b.combustivel.obs || b.cliente || 'Deslocamento')}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong style="color:#38bdf8;font-size:14px;">${_fpixFmtBRL(_fpixParseMoney(b.combustivel.valor || '0'))}</strong>
+                      ${renderLinhaStatus(false, isPago, b.id, b.criadoEm, 'combustivel')}
+                    </div>
+                  </div>`;
+              }).join('')
+            : '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px;">Nenhum registro de combustível encontrado.</div>';
+        } else if (tipo === 'liquido') {
+          let pags = [];
+          try {
+            const rawPg = JSON.parse(localStorage.getItem('sdv_pagamentos_funcionarios') || '[]');
+            const cNome = String(colab.nome || '').toLowerCase().trim();
+            if (Array.isArray(rawPg)) {
+              pags = rawPg.filter(p => p && (String(p.colabId) === String(colab.id) || String(p.funcionario || '').toLowerCase().trim() === cNome));
+            }
+          } catch (_) { }
+          html = `
+            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(250,204,21,0.3);border-radius:12px;padding:12px;font-size:12px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;"><span>Diárias Pendentes</span><strong style="color:#facc15;">${_fpixFmtBRL(r.totalPontosPendentes)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Combustível Pendente</span><strong style="color:#38bdf8;">${_fpixFmtBRL(r.totalCombustivelPendente)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Almoço Pendente (controle à parte)</span><strong style="color:#f87171;">${_fpixFmtBRL(r.totalAlmocoPendente)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Vales Abatidos</span><strong style="color:#fca5a5;">-${_fpixFmtBRL(r.totalValesAbatidos)}</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Comprovantes PIX Lidos/Salvos</span><strong style="color:#4ade80;">-${_fpixFmtBRL(r.totalPixComprovantes)}</strong></div>
+              <div style="border-top:1px dashed rgba(255,255,255,0.12);padding-top:6px;display:flex;justify-content:space-between;font-size:13.5px;">
+                <strong style="color:#fff;">Saldo Restante (Diárias+Comb.)</strong>
+                <strong style="color:#4ade80;">${_fpixFmtBRL(r.saldoRestante)}</strong>
+              </div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;margin-top:6px;">Pagamentos Confirmados (${pags.length})</div>
+            ${pags.length ? pags.slice(0, 15).map(p => `
+              <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.28);border-radius:10px;padding:8px 11px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <strong style="color:#4ade80;">✅ ${_fpixEsc(p.data || '')} · ${_fpixEsc(p.forma || 'PIX')}</strong>
+                  <div style="color:#cbd5e1;font-size:10.5px;">${p.obs ? _fpixEsc(p.obs) : 'Pagamento efetuado'}</div>
+                </div>
+                <strong style="color:#fff;font-size:13px;">${_fpixFmtBRL(p.totalPago)}</strong>
+              </div>`).join('') : '<div style="color:#94a3b8;font-size:11.5px;">Nenhum pagamento confirmado pelo botão Fazer Pagamento ainda.</div>'}`;
+        }
+
+        cont.innerHTML = html;
+        box.style.display = 'block';
+        if (rolarAte) {
+          setTimeout(() => { try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) { } }, 60);
+        }
+      }
+
+      async function sffAlternarStatusPagamentoItem(batidaId, criadoEmFallback, campo) {
+        const r = window._sffResumoAtual;
+        if (!r || !r.colab) return;
+        let registros = [];
+        try {
+          registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+          if (!Array.isArray(registros)) registros = [];
+        } catch (_) { registros = []; }
+
+        const alvo = registros.find(b => {
+          if (!b) return false;
+          if (batidaId && String(b.id || '') === String(batidaId)) return true;
+          if (criadoEmFallback && String(b.criadoEm || '') === String(criadoEmFallback) && _sffBatidaPertenceAoColab(b, r.colab)) return true;
+          return false;
+        });
+        if (!alvo) return;
+
+        if (campo === 'almoco' && alvo.almoco) {
+          const pago = (alvo.almoco.status || '').toLowerCase().includes('pago');
+          alvo.almoco.status = pago ? 'Pendente' : 'Pago';
+        } else if (campo === 'combustivel' && alvo.combustivel) {
+          const pago = (alvo.combustivel.status || '').toLowerCase().includes('pago');
+          alvo.combustivel.status = pago ? 'Pendente' : 'Pago';
+        } else {
+          const pago = (alvo.statusPagamento || '').toLowerCase().includes('pago');
+          alvo.statusPagamento = pago ? 'Pendente' : 'Pago';
+        }
+
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(registros));
+        try { window.dispatchEvent(new Event('storage')); } catch (_) { }
+        await renderizarSetorFinanceiroFuncionarios();
+        if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch (_) { } }
+        if (typeof mostrarToastNotificacao === 'function') {
+          mostrarToastNotificacao('Status Atualizado', 'Status de pagamento atualizado com sucesso!', '✅');
+        }
+      }
+
+      function abrirModalFazerPagamentoSff(escopoInicial = 'todos') {
+        const r = window._sffResumoAtual;
+        if (!r || !r.colab) {
+          alert('Selecione um funcionário primeiro.');
+          return;
+        }
+        const colab = r.colab;
+        document.getElementById('sff-pg-func-nome').textContent = `${colab.nome}${colab.cargo ? ' · ' + colab.cargo : ''}`;
+        document.getElementById('sff-pg-pix-chave').textContent = _obterPixSalvoFuncionario(colab);
+        document.getElementById('sff-pg-val-diarias').textContent = _fpixFmtBRL(r.totalPontosPendentes);
+        document.getElementById('sff-pg-val-almoco').textContent = _fpixFmtBRL(r.totalAlmocoPendente);
+        document.getElementById('sff-pg-val-combustivel').textContent = _fpixFmtBRL(r.totalCombustivelPendente);
+
+        const cDia = document.getElementById('sff-pg-chk-diarias');
+        const cAlm = document.getElementById('sff-pg-chk-almoco');
+        const cComb = document.getElementById('sff-pg-chk-combustivel');
+        if (cDia) cDia.checked = (escopoInicial === 'todos' || escopoInicial === 'diarias') && r.totalPontosPendentes > 0;
+        if (cAlm) cAlm.checked = (escopoInicial === 'todos' || escopoInicial === 'almoco') && r.totalAlmocoPendente > 0;
+        if (cComb) cComb.checked = (escopoInicial === 'todos' || escopoInicial === 'combustivel') && r.totalCombustivelPendente > 0;
+
+        const dtInp = document.getElementById('sff-pg-data');
+        if (dtInp) dtInp.value = new Date().toISOString().slice(0, 10);
+        const obsInp = document.getElementById('sff-pg-obs');
+        if (obsInp) obsInp.value = '';
+
+        sffAtualizarTotalModalPagamento();
+        const modal = document.getElementById('modal-sff-fazer-pagamento');
+        if (modal) modal.style.display = 'flex';
+      }
+
+      function fecharModalFazerPagamentoSff() {
+        const modal = document.getElementById('modal-sff-fazer-pagamento');
+        if (modal) modal.style.display = 'none';
+      }
+
+      function copiarPixFuncionarioSff() {
+        const el = document.getElementById('sff-pg-pix-chave');
+        const txt = el ? el.textContent.trim() : '';
+        if (!txt || txt === 'Não cadastrada' || txt === '—') {
+          alert('Este funcionário ainda não tem chave PIX cadastrada.');
+          return;
+        }
+        const ok = () => {
+          if (typeof mostrarToastNotificacao === 'function') mostrarToastNotificacao('PIX Copiado', `Chave ${txt} copiada!`, '📋');
+          else alert('Chave PIX copiada: ' + txt);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(ok).catch(() => ok());
+        } else ok();
+      }
+
+      function sffAtualizarTotalModalPagamento() {
+        const r = window._sffResumoAtual || {};
+        let total = 0;
+        if (document.getElementById('sff-pg-chk-diarias')?.checked) total += Number(r.totalPontosPendentes || 0);
+        if (document.getElementById('sff-pg-chk-almoco')?.checked) total += Number(r.totalAlmocoPendente || 0);
+        if (document.getElementById('sff-pg-chk-combustivel')?.checked) total += Number(r.totalCombustivelPendente || 0);
+        const el = document.getElementById('sff-pg-total-selecionado');
+        if (el) el.textContent = _fpixFmtBRL(total);
+      }
+
+      async function confirmarPagamentoSff() {
+        const r = window._sffResumoAtual;
+        if (!r || !r.colab) return;
+        const payDiarias = Boolean(document.getElementById('sff-pg-chk-diarias')?.checked);
+        const payAlmoco = Boolean(document.getElementById('sff-pg-chk-almoco')?.checked);
+        const payComb = Boolean(document.getElementById('sff-pg-chk-combustivel')?.checked);
+
+        const totalPago =
+          (payDiarias ? Number(r.totalPontosPendentes || 0) : 0) +
+          (payAlmoco ? Number(r.totalAlmocoPendente || 0) : 0) +
+          (payComb ? Number(r.totalCombustivelPendente || 0) : 0);
+
+        if (totalPago <= 0) {
+          alert('Marque pelo menos um item pendente com valor maior que R$ 0,00 para confirmar o pagamento.');
+          return;
+        }
+
+        const forma = (document.getElementById('sff-pg-forma') || {}).value || 'PIX';
+        const dataIso = (document.getElementById('sff-pg-data') || {}).value || new Date().toISOString().slice(0, 10);
+        const dataBr = dataIso.split('-').reverse().join('/');
+        const obs = ((document.getElementById('sff-pg-obs') || {}).value || '').trim();
+
+        let registros = [];
+        try {
+          registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+          if (!Array.isArray(registros)) registros = [];
+        } catch (_) { registros = []; }
+
+        registros.forEach(b => {
+          if (!_sffBatidaPertenceAoColab(b, r.colab)) return;
+          const isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+          if (payDiarias && !isFalta && !(b.statusPagamento || '').toLowerCase().includes('pago')) {
+            b.statusPagamento = 'Pago';
+            b.pagoEm = dataBr;
+            b.formaPagamentoPago = forma;
+          }
+          if (payAlmoco && b.almoco && b.almoco.valor && !(b.almoco.status || '').toLowerCase().includes('pago')) {
+            b.almoco.status = 'Pago';
+            b.almoco.forma = forma;
+            b.almoco.pagoEm = dataBr;
+          }
+          if (payComb && b.combustivel && b.combustivel.valor && !(b.combustivel.status || '').toLowerCase().includes('pago')) {
+            b.combustivel.status = 'Pago';
+            b.combustivel.forma = forma;
+            b.combustivel.pagoEm = dataBr;
+          }
+        });
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(registros));
+
+        try {
+          let logs = JSON.parse(localStorage.getItem('sdv_pagamentos_funcionarios') || '[]');
+          if (!Array.isArray(logs)) logs = [];
+          logs.unshift({
+            id: 'pg_' + Date.now(),
+            colabId: r.colab.id,
+            funcionario: r.colab.nome,
+            data: dataBr,
+            forma,
+            obs,
+            diariasPagas: payDiarias ? r.totalPontosPendentes : 0,
+            almocoPago: payAlmoco ? r.totalAlmocoPendente : 0,
+            combustivelPago: payComb ? r.totalCombustivelPendente : 0,
+            totalPago,
+            criadoEm: new Date().toISOString()
+          });
+          localStorage.setItem('sdv_pagamentos_funcionarios', JSON.stringify(logs));
+        } catch (_) { }
+
+        try { window.dispatchEvent(new Event('storage')); } catch (_) { }
+        fecharModalFazerPagamentoSff();
+        await renderizarSetorFinanceiroFuncionarios();
+        if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch (_) { } }
+        if (typeof renderizarResumoPontoCliente === 'function') { try { renderizarResumoPontoCliente(); } catch (_) { } }
+        if (typeof mostrarToastNotificacao === 'function') {
+          mostrarToastNotificacao('💸 Pagamento Confirmado!', `${_fpixFmtBRL(totalPago)} pago para ${r.colab.nome} via ${forma}.`, '✅');
+        }
+      }
+
+      function sffEnviarRelatorioWhatsApp(tipo) {
+        const r = window._sffResumoAtual;
+        if (!r || !r.colab) return;
+        const telRaw = String(r.colab.whatsapp || r.colab.telefone || '').replace(/\D/g, '');
+        const telWhats = telRaw ? (telRaw.startsWith('55') ? telRaw : ('55' + telRaw)) : '';
+        const linhas = [
+          '📋 *Relatório Financeiro — SD Móveis Projetados*',
+          '👷 *Funcionário:* ' + r.colab.nome,
+          '💵 *Total Diárias:* ' + _fpixFmtBRL(r.totalGanhosPontos) + ` (${r.countIntegrais} integral, ${r.countMeioDia} meio dia)`,
+          '💰 *Diárias a Receber:* ' + _fpixFmtBRL(r.totalPontosPendentes) + ' (Pagas: ' + _fpixFmtBRL(r.totalPontosPagos) + ')',
+          '🍛 *Almoço:* ' + _fpixFmtBRL(r.totalAlmoco) + ' (Pendente: ' + _fpixFmtBRL(r.totalAlmocoPendente) + ')',
+          '⛽ *Combustível Pendente:* ' + _fpixFmtBRL(r.totalCombustivelPendente),
+          '💳 *Valor Líquido a Receber:* ' + _fpixFmtBRL(r.valorLiquidoBruto)
+        ];
+        if (r.totalPixComprovantes > 0) {
+          linhas.push('🧾 *Comprovantes PIX:* -' + _fpixFmtBRL(r.totalPixComprovantes) + ' | *Restante:* ' + _fpixFmtBRL(r.saldoRestante));
+        }
+        const url = telWhats
+          ? `https://wa.me/${telWhats}?text=${encodeURIComponent(linhas.join('\n'))}`
+          : `https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`;
+        window.open(url, '_blank', 'noopener');
+      }
+
+      window.sffAbrirRelatorio = sffAbrirRelatorio;
+      window.sffFecharRelatorio = sffFecharRelatorio;
+      window.sffAlternarStatusPagamentoItem = sffAlternarStatusPagamentoItem;
+      window.abrirModalFazerPagamentoSff = abrirModalFazerPagamentoSff;
+      window.fecharModalFazerPagamentoSff = fecharModalFazerPagamentoSff;
+      window.copiarPixFuncionarioSff = copiarPixFuncionarioSff;
+      window.sffAtualizarTotalModalPagamento = sffAtualizarTotalModalPagamento;
+      window.confirmarPagamentoSff = confirmarPagamentoSff;
+      window.sffEnviarRelatorioWhatsApp = sffEnviarRelatorioWhatsApp;
       window.fpixEnviarComprovanteWhatsApp = fpixEnviarComprovanteWhatsApp;
       window.abrirModalRegistrarBatidaPonto = abrirModalRegistrarBatidaPonto;
       window.fecharModalRegistrarBatidaPonto = fecharModalRegistrarBatidaPonto;
@@ -21907,6 +22418,85 @@
             Salvar Dados</button>
         </div>
 
+      </div>
+    </div>
+
+    <!-- MODAL: FAZER PAGAMENTO AO FUNCIONÁRIO -->
+    <div id="modal-sff-fazer-pagamento" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);z-index:10000110;align-items:center;justify-content:center;padding:14px;" onclick="if(event.target===this)fecharModalFazerPagamentoSff()">
+      <div style="background:#0f1422;border:1.5px solid #22c55e;border-radius:18px;max-width:470px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.85);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#fff;">💸 Fazer Pagamento</div>
+            <div id="sff-pg-func-nome" style="font-size:12px;color:#86efac;font-weight:800;">Funcionário</div>
+          </div>
+          <button type="button" onclick="fecharModalFazerPagamentoSff()" style="background:rgba(255,255,255,0.1);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:10px;color:#94a3b8;font-weight:800;text-transform:uppercase;">Chave PIX para Pagamento</div>
+            <div id="sff-pg-pix-chave" style="font-size:13px;color:#fef08a;font-weight:900;word-break:break-all;">—</div>
+          </div>
+          <button type="button" onclick="copiarPixFuncionarioSff()" style="background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">📋 Copiar PIX</button>
+        </div>
+
+        <div style="font-size:11px;font-weight:800;color:#cbd5e1;text-transform:uppercase;margin-bottom:6px;">O que você está pagando agora?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.28);border-radius:10px;padding:9px 11px;cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;font-weight:800;">
+              <input type="checkbox" id="sff-pg-chk-diarias" onchange="sffAtualizarTotalModalPagamento()" style="accent-color:#22c55e;width:16px;height:16px;" />
+              <span>💰 Diárias Pendentes</span>
+            </span>
+            <strong id="sff-pg-val-diarias" style="color:#facc15;font-size:13px;">R$ 0,00</strong>
+          </label>
+
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.28);border-radius:10px;padding:9px 11px;cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;font-weight:800;">
+              <input type="checkbox" id="sff-pg-chk-almoco" onchange="sffAtualizarTotalModalPagamento()" style="accent-color:#22c55e;width:16px;height:16px;" />
+              <span>🍛 Almoço / Refeições Pendentes</span>
+            </span>
+            <strong id="sff-pg-val-almoco" style="color:#f87171;font-size:13px;">R$ 0,00</strong>
+          </label>
+
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:9px 11px;cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;font-weight:800;">
+              <input type="checkbox" id="sff-pg-chk-combustivel" onchange="sffAtualizarTotalModalPagamento()" style="accent-color:#22c55e;width:16px;height:16px;" />
+              <span>⛽ Combustível Pendente</span>
+            </span>
+            <strong id="sff-pg-val-combustivel" style="color:#38bdf8;font-size:13px;">R$ 0,00</strong>
+          </label>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <label style="display:block;font-size:10.5px;color:#94a3b8;font-weight:700;margin-bottom:3px;">Forma de Pagamento</label>
+            <select id="sff-pg-forma" style="width:100%;background:#090c15;border:1px solid rgba(255,255,255,0.16);border-radius:9px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:700;outline:none;">
+              <option value="PIX">PIX</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Transferência">Transferência</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:#94a3b8;font-weight:700;margin-bottom:3px;">Data do Pagamento</label>
+            <input type="date" id="sff-pg-data" style="width:100%;box-sizing:border-box;background:#090c15;border:1px solid rgba(255,255,255,0.16);border-radius:9px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:700;outline:none;" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="display:block;font-size:10.5px;color:#94a3b8;font-weight:700;margin-bottom:3px;">Observação (Opcional)</label>
+          <input type="text" id="sff-pg-obs" placeholder="Ex: Fechamento semanal..." style="width:100%;box-sizing:border-box;background:#090c15;border:1px solid rgba(255,255,255,0.16);border-radius:9px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
+        </div>
+
+        <div style="background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);border-radius:11px;padding:10px 12px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:12px;font-weight:800;color:#86efac;">TOTAL A PAGAR AGORA</span>
+          <strong id="sff-pg-total-selecionado" style="font-size:20px;font-weight:900;color:#4ade80;">R$ 0,00</strong>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="fecharModalFazerPagamentoSff()" style="flex:1;padding:11px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Cancelar</button>
+          <button type="button" onclick="confirmarPagamentoSff()" style="flex:1.7;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(34,197,94,0.4);">✅ Confirmar Pagamento</button>
+        </div>
       </div>
     </div>
 
