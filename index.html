@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.133').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.134').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2602,41 +2602,53 @@
         <div id="fin-kpi-despesas" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">Almoço Restaurantes · Funcionários · Adicionar</div>
       </div>
-      <!-- Saldo Líquido -->
+      <!-- Saldo Líquido / Caixa (Somente Valores Pago - Despesas - Direcionamentos Confirmados/Alocados) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('saldo')" style="margin-bottom:0;padding:14px;border-left:4px solid #6366f1;background:linear-gradient(135deg, rgba(99,102,241,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o Fluxo de Caixa completo">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:0.05em;">Saldo Líquido / Caixa</div>
           <span style="font-size:10.5px;color:#818cf8;font-weight:800;">↗️ Ver</span>
         </div>
         <div id="fin-kpi-saldo" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Receitas − Despesas</div>
+        <div id="fin-kpi-saldo-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pago − Desp − Direcionado</div>
       </div>
-      <!-- Comissões -->
+      <!-- Comissões (Paga e Pendente) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('comissoes')" style="margin-bottom:0;padding:14px;border-left:4px solid #f59e0b;background:linear-gradient(135deg, rgba(245,158,11,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ir até Comissões por Funcionário">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:0.05em;">💰 Comissões</div>
           <span style="font-size:10.5px;color:#fbbf24;font-weight:800;">↗️ Ver</span>
         </div>
         <div id="fin-kpi-comissoes" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div id="fin-kpi-comissoes-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">0 pendentes · 0 pagas</div>
+        <div id="fin-kpi-comissoes-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">0 pendentes · 0 pagas</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+          <button type="button" onclick="event.stopPropagation();abrirModalComissoesStatus('pago')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.14);color:#4ade80;font-size:10.5px;font-weight:800;cursor:pointer;">✅ Paga: <span id="fin-kpi-comissoes-pago">R$ 0,00</span></button>
+          <button type="button" onclick="event.stopPropagation();abrirModalComissoesStatus('pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-comissoes-pend">R$ 0,00</span></button>
+        </div>
       </div>
-      <!-- Total Almoço / Restaurante -->
-      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('almoco_restaurante')" style="margin-bottom:0;padding:14px;border-left:4px solid #fb7185;background:linear-gradient(135deg, rgba(251,113,133,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para abrir o Relatório de Almoço e Restaurantes">
+      <!-- Total Almoço / Restaurante (Pago e Pendente) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDetalheStatus('almoco', 'todos')" style="margin-bottom:0;padding:14px;border-left:4px solid #fb7185;background:linear-gradient(135deg, rgba(251,113,133,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Almoço / Restaurante Pago e Pendente">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#fda4af;text-transform:uppercase;letter-spacing:0.05em;">🍛 Total Almoço / Restaurante</div>
           <span style="font-size:10.5px;color:#fda4af;font-weight:800;">↗️ Ver</span>
         </div>
         <div id="fin-kpi-almoco-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div id="fin-kpi-almoco-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
+        <div id="fin-kpi-almoco-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('almoco', 'pago')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.14);color:#4ade80;font-size:10.5px;font-weight:800;cursor:pointer;">✅ Pago: <span id="fin-kpi-almoco-pago">R$ 0,00</span></button>
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('almoco', 'pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-almoco-pendente">R$ 0,00</span></button>
+        </div>
       </div>
-      <!-- Total Funcionários -->
-      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('total_funcionarios')" style="margin-bottom:0;padding:14px;border-left:4px solid #38bdf8;background:linear-gradient(135deg, rgba(56,189,248,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o detalhamento de Valores dos Funcionários">
+      <!-- Total Funcionários (Pago e Pendente) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDetalheStatus('funcionarios', 'todos')" style="margin-bottom:0;padding:14px;border-left:4px solid #38bdf8;background:linear-gradient(135deg, rgba(56,189,248,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Funcionários Pago e Pendente">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#7dd3fc;text-transform:uppercase;letter-spacing:0.05em;">👷 Total Funcionários</div>
           <span style="font-size:10.5px;color:#7dd3fc;font-weight:800;">↗️ Ver</span>
         </div>
         <div id="fin-kpi-funcionarios-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div id="fin-kpi-funcionarios-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
+        <div id="fin-kpi-funcionarios-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('funcionarios', 'pago')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.14);color:#4ade80;font-size:10.5px;font-weight:800;cursor:pointer;">✅ Pago: <span id="fin-kpi-func-pago">R$ 0,00</span></button>
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('funcionarios', 'pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-func-pendente">R$ 0,00</span></button>
+        </div>
       </div>
     </div>
 
@@ -2710,6 +2722,41 @@
 
       <div id="fin-lista-movimentos">
         <div class="empty">Nenhum lançamento registrado ainda.</div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: DETALHAMENTO PAGO / PENDENTE (ALMOÇO/RESTAURANTE OU FUNCIONÁRIOS) ── -->
+    <div id="modal-fin-detalhe-status" class="modal-overlay" style="display:none;z-index:100000;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:580px;width:95%;max-height:90vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid rgba(56,189,248,0.45);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.9);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
+          <div>
+            <div id="fin-det-st-titulo" style="font-size:15.5px;font-weight:900;color:#fff;">Detalhamento</div>
+            <div id="fin-det-st-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-detalhe-status').style.display='none'">✕</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" id="fin-det-btn-todos" onclick="finMudarFiltroDetalheStatus('todos')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Todos</button>
+          <button type="button" id="fin-det-btn-pago" onclick="finMudarFiltroDetalheStatus('pago')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#4ade80;font-size:11.5px;font-weight:800;cursor:pointer;">✅ Pago</button>
+          <button type="button" id="fin-det-btn-pendente" onclick="finMudarFiltroDetalheStatus('pendente')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.12);color:#fde047;font-size:11.5px;font-weight:800;cursor:pointer;">⏳ Pendente</button>
+        </div>
+        <div id="fin-det-st-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- ── DIRECIONAMENTO DAS O.S. APROVADAS ── -->
+    <div class="card" id="fin-direcionamento-os-section" style="margin-top:0;border:1px solid rgba(139,92,246,0.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div class="card-title" style="margin-bottom:0;color:#c4b5fd;">🎯 Direcionamento das O.S. Aprovadas</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">Gerencie e confirme os valores direcionados de cada O.S. aprovada (descontados automaticamente do Caixa).</div>
+        </div>
+        <button type="button" class="btn btn-sec btn-sm" onclick="goTab('historico');if(typeof filtrarHistStatus==='function')filtrarHistStatus('aprovado');" style="font-size:11.5px;padding:7px 12px;border-color:rgba(139,92,246,0.45);color:#c4b5fd;">
+          ↗️ Ir p/ Aprovados
+        </button>
+      </div>
+      <div id="fin-direcionamento-os-lista" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="empty">Nenhuma O.S. aprovada encontrada.</div>
       </div>
     </div>
 
@@ -7822,6 +7869,17 @@
         </div>
       </div>
 
+      <!-- Resumo de Confirmação p/ Desconto Automático no Caixa -->
+      <div id="modal-dir-caixa-resumo-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);border-radius:10px;padding:8px 12px;">
+        <div style="font-size:11.5px;color:#cbd5e1;">
+          🏦 Desconto no Caixa: <strong id="dir-os-total-desconto-caixa" style="color:#4ade80;font-size:13px;">R$ 0,00</strong>
+          <div id="dir-os-confirmados-info" style="font-size:10px;color:#94a3b8;">Confirme os valores abaixo para travar o desconto no Caixa</div>
+        </div>
+        <button type="button" onclick="confirmarTodasCategoriasDirOs()" style="background:rgba(34,197,94,0.2);border:1px solid #22c55e;color:#4ade80;font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;">
+          ✅ Confirmar Todos
+        </button>
+      </div>
+
       <!-- Barra de Progresso Multicolorida -->
       <div id="modal-os-progress-bar" style="height:14px; width:100%; background:rgba(255,255,255,0.06); border-radius:7px; display:flex; overflow:hidden; position:relative; box-shadow:inset 0 1px 3px rgba(0,0,0,0.5);"></div>
 
@@ -7833,15 +7891,18 @@
         <button type="button" onclick="adicionarCategoriaDirOs()" style="background:rgba(16,185,129,0.18); border:1.5px solid #10b981; color:#6ee7b7; font-size:12px; font-weight:800; padding:7px 12px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
           <span>➕</span> <span>Adicionar Categoria</span>
         </button>
-        <span style="font-size:11px; color:#64748b;">Toque na categoria para detalhar funcionários/itens</span>
+        <span style="font-size:11px; color:#64748b;">Toque na categoria para detalhar ou confirme o valor</span>
       </div>
 
     </div>
 
-    <!-- FOOTER: BOTÃO SALVAR DIRECIONAMENTO NA O.S. -->
-    <div style="padding:12px 18px; border-top:1px solid rgba(139,92,246,0.25); display:flex; justify-content:space-between; align-items:center; background:#080913;">
-      <button type="button" onclick="fecharModalDirecionamentoOs()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#94a3b8; font-size:12.5px; font-weight:700; padding:8px 16px; border-radius:10px; cursor:pointer;">Fechar</button>
-      <button type="button" onclick="salvarDirecionamentoDaOsAtiva()" style="background:linear-gradient(135deg,#7c3aed,#6366f1); border:none; color:#fff; font-size:13px; font-weight:800; padding:9px 20px; border-radius:10px; cursor:pointer; box-shadow:0 4px 14px rgba(124,58,237,0.4);">💾 Salvar Direcionamento</button>
+    <!-- FOOTER: BOTÃO SALVAR / CONFIRMAR DIRECIONAMENTO NA O.S. -->
+    <div style="padding:12px 18px; border-top:1px solid rgba(139,92,246,0.25); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#080913;">
+      <button type="button" onclick="fecharModalDirecionamentoOs()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#94a3b8; font-size:12.5px; font-weight:700; padding:8px 14px; border-radius:10px; cursor:pointer;">Fechar</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="salvarEConfirmarDirecionamentoOs()" style="background:linear-gradient(135deg,#16a34a,#22c55e); border:none; color:#fff; font-size:12.5px; font-weight:900; padding:9px 14px; border-radius:10px; cursor:pointer; box-shadow:0 4px 12px rgba(34,197,94,0.35);">✅ Confirmar &amp; Salvar</button>
+        <button type="button" onclick="salvarDirecionamentoDaOsAtiva()" style="background:linear-gradient(135deg,#7c3aed,#6366f1); border:none; color:#fff; font-size:12.5px; font-weight:800; padding:9px 16px; border-radius:10px; cursor:pointer; box-shadow:0 4px 14px rgba(124,58,237,0.4);">💾 Salvar Direcionamento</button>
+      </div>
     </div>
 
   </div>
@@ -28347,15 +28408,272 @@ function _finCalcPagoEPendenteOs(o) {
   return { osTotal, osPago, osPendente };
 }
 
+function _finCalcGastoCategoriaDir(c) {
+  let totalGasto = 0;
+  if (c && c.detalhes && Array.isArray(c.detalhes.itens)) {
+    c.detalhes.itens.forEach(it => {
+      totalGasto += (typeof parseNum === 'function' ? parseNum(it.valor) : (parseFloat(String(it.valor || '0').replace(/[^0-9,.]/g, '').replace(',', '.')) || 0));
+    });
+  }
+  if (c && c.detalhes && Array.isArray(c.detalhes.funcionarios)) {
+    c.detalhes.funcionarios.forEach(f => {
+      totalGasto += (typeof parseNum === 'function' ? parseNum(f.valor) : (parseFloat(String(f.valor || '0').replace(/[^0-9,.]/g, '').replace(',', '.')) || 0));
+    });
+  }
+  return Math.max(0, totalGasto);
+}
+
+function _finCalcDescontoDirecionamentoOs(o) {
+  if (!o || !o.direcionamento || !Array.isArray(o.direcionamento.categorias)) {
+    return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: 0, usandoConfirmados: false };
+  }
+  const cats = o.direcionamento.categorias;
+  const confirmadas = cats.filter(c => c && c.confirmado === true);
+  if (confirmadas.length > 0) {
+    const soma = confirmadas.reduce((acc, c) => {
+      const vc = (typeof c.valorConfirmado === 'number' && !isNaN(c.valorConfirmado))
+        ? c.valorConfirmado
+        : (parseNum(c.valorConfirmado || 0) || Number(c.valor || 0));
+      return acc + Math.max(0, vc);
+    }, 0);
+    return { totalDesconto: soma, qtdConfirmadas: confirmadas.length, qtdTotal: cats.length, usandoConfirmados: true };
+  }
+  // Sem confirmação manual ainda: desconta automaticamente as categorias direcionadas (exceto Lucro da Empresa)
+  const somaAuto = cats.reduce((acc, c) => {
+    if (!c) return acc;
+    const nm = String(c.nome || '').toLowerCase();
+    if (nm.includes('lucro')) return acc;
+    const gasto = _finCalcGastoCategoriaDir(c);
+    const valCat = gasto > 0 ? gasto : Math.max(0, Number(c.valor || 0));
+    return acc + valCat;
+  }, 0);
+  return { totalDesconto: somaAuto, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false };
+}
+
+function _finRenderDirecionamentoOsLista() {
+  const wrap = document.getElementById('fin-direcionamento-os-lista');
+  if (!wrap) return;
+  const aprovadas = (historico || []).filter(o => o && (o.status === 'aprovado' || o.status === 'modificacao_aprovada'));
+  if (!aprovadas.length) {
+    wrap.innerHTML = '<div class="empty">Nenhuma O.S. aprovada para direcionamento ainda.</div>';
+    return;
+  }
+  wrap.innerHTML = aprovadas.map(o => {
+    const numTxt = String(o.numero || ('#' + o.id));
+    const cliNome = String(o.cliente || o.nome || (o.dados && o.dados.nome) || 'Cliente');
+    const calcPg = _finCalcPagoEPendenteOs(o);
+    const calcDir = _finCalcDescontoDirecionamentoOs(o);
+    const temDir = Boolean(o.direcionamento && Array.isArray(o.direcionamento.categorias) && o.direcionamento.categorias.length > 0);
+    const dataFmt = o.data_orc || o.data || (o.dados && o.dados.data) || '';
+    const badgeDir = calcDir.usandoConfirmados
+      ? `<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(34,197,94,0.18);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Confirmado (${calcDir.qtdConfirmadas}/${calcDir.qtdTotal})</span>`
+      : (temDir
+        ? `<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(139,92,246,0.2);border:1px solid #8b5cf6;color:#c4b5fd;font-weight:800;">🎯 Configurado</span>`
+        : `<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.15);border:1px solid #f59e0b;color:#fbbf24;font-weight:800;">⏳ Sem Direcionamento</span>`);
+
+    return `
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(139,92,246,0.28);border-radius:12px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:190px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;color:#fcd34d;">${esc(numTxt)}</strong>
+            <span style="font-size:13px;font-weight:800;color:#fff;">${esc(cliNome)}</span>
+            ${badgeDir}
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;">
+            <span>Total: <strong>${fmtMoedaFin(calcPg.osTotal)}</strong></span>
+            <span style="color:#4ade80;">Pago: <strong>${fmtMoedaFin(calcPg.osPago)}</strong></span>
+            <span style="color:#c4b5fd;">Descontado do Caixa: <strong>${fmtMoedaFin(calcDir.totalDesconto)}</strong></span>
+            ${dataFmt ? `<span style="color:var(--muted);">📅 ${esc(dataFmt)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="if(typeof abrirModalPortalOs==='function')abrirModalPortalOs('${o.id}')" style="padding:7px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.14);color:#4ade80;font-size:11.5px;font-weight:800;cursor:pointer;">💰 Pago</button>
+          <button type="button" onclick="if(typeof abrirModalDirecionamentoOs==='function')abrirModalDirecionamentoOs('${o.id}')" style="padding:7px 12px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">🎯 Direcionamento</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+let _finDetalheTipoAtual = 'almoco';
+let _finDetalheFiltroAtual = 'todos';
+
+function abrirModalFinDetalheStatus(tipo, filtro = 'todos') {
+  _finDetalheTipoAtual = tipo || 'almoco';
+  _finDetalheFiltroAtual = filtro || 'todos';
+  const m = document.getElementById('modal-fin-detalhe-status');
+  if (m) m.style.display = 'flex';
+  finRenderizarModalDetalheStatus();
+}
+
+function finMudarFiltroDetalheStatus(filtro) {
+  _finDetalheFiltroAtual = filtro || 'todos';
+  finRenderizarModalDetalheStatus();
+}
+
+function finRenderizarModalDetalheStatus() {
+  const tit = document.getElementById('fin-det-st-titulo');
+  const sub = document.getElementById('fin-det-st-sub');
+  const listaEl = document.getElementById('fin-det-st-lista');
+  if (!listaEl) return;
+
+  ['todos', 'pago', 'pendente'].forEach(f => {
+    const b = document.getElementById('fin-det-btn-' + f);
+    if (!b) return;
+    const ativo = f === _finDetalheFiltroAtual;
+    b.style.outline = ativo ? '2px solid #fff' : 'none';
+    b.style.opacity = ativo ? '1' : '0.72';
+  });
+
+  const parseMoedaPonto = (s) => {
+    if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
+    return parseFloat(String(s || '0').replace(/[^\d,\.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+  };
+
+  const itens = [];
+  if (_finDetalheTipoAtual === 'almoco') {
+    if (tit) tit.textContent = '🍛 Almoço / Restaurante — Pago & Pendente';
+    let regs = [];
+    try { regs = (typeof carregarRegistrosAlmocoCompletos === 'function') ? carregarRegistrosAlmocoCompletos() : []; } catch(_) {}
+    regs.forEach(r => {
+      const isPago = String(r.statusPagamento || '').toLowerCase().includes('pago');
+      itens.push({
+        id: r.id || '',
+        origem: String(r.id || '').startsWith('ponto_alm_') ? 'ponto_almoco' : 'almoco_reg',
+        campo: 'almoco',
+        titulo: `${r.restauranteNome || r.local || 'Restaurante'} · ${r.funcNome || 'Colaborador'}`,
+        data: r.dataFmt || r.data || '',
+        valor: Number(r.valor || 0),
+        isPago,
+        forma: r.forma || 'Pix'
+      });
+    });
+  } else {
+    if (tit) tit.textContent = '👷 Funcionários — Pago & Pendente';
+    let bats = [];
+    try {
+      bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      if (!Array.isArray(bats)) bats = [];
+    } catch(_) {}
+    bats.forEach(b => {
+      if (!b || b.jornada === 'falta') return;
+      const vDiaria = parseMoedaPonto(b.valor);
+      if (vDiaria > 0) {
+        itens.push({
+          id: b.id || '',
+          criadoEm: b.criadoEm || '',
+          origem: 'batida',
+          campo: 'diaria',
+          titulo: `${b.funcionario || 'Colaborador'} · ${b.jornadaTexto || 'Diária'}`,
+          data: b.dataFormatada || b.data || '',
+          valor: vDiaria,
+          isPago: String(b.statusPagamento || '').toLowerCase().includes('pago'),
+          forma: b.cliente || 'Obra'
+        });
+      }
+      if (b.almoco && b.almoco.valor) {
+        const av = parseMoedaPonto(b.almoco.valor);
+        if (av > 0) {
+          itens.push({
+            id: b.id || '',
+            criadoEm: b.criadoEm || '',
+            origem: 'batida',
+            campo: 'almoco',
+            titulo: `${b.funcionario || 'Colaborador'} · 🍛 Almoço (${b.almoco.restaurante || 'Restaurante'})`,
+            data: b.dataFormatada || b.data || '',
+            valor: av,
+            isPago: String(b.almoco.status || '').toLowerCase().includes('pago'),
+            forma: b.almoco.forma || 'Pix'
+          });
+        }
+      }
+      if (b.combustivel && b.combustivel.valor) {
+        const cv = parseMoedaPonto(b.combustivel.valor);
+        if (cv > 0) {
+          itens.push({
+            id: b.id || '',
+            criadoEm: b.criadoEm || '',
+            origem: 'batida',
+            campo: 'combustivel',
+            titulo: `${b.funcionario || 'Colaborador'} · ⛽ Combustível`,
+            data: b.dataFormatada || b.data || '',
+            valor: cv,
+            isPago: String(b.combustivel.status || '').toLowerCase().includes('pago'),
+            forma: b.combustivel.forma || 'Pix'
+          });
+        }
+      }
+    });
+  }
+
+  const totPago = itens.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totPend = itens.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
+  if (sub) sub.textContent = `✅ Pagos: ${fmtMoedaFin(totPago)} | ⏳ Pendentes: ${fmtMoedaFin(totPend)}`;
+
+  const filtrados = itens.filter(i => {
+    if (_finDetalheFiltroAtual === 'pago') return i.isPago;
+    if (_finDetalheFiltroAtual === 'pendente') return !i.isPago;
+    return true;
+  });
+
+  if (!filtrados.length) {
+    listaEl.innerHTML = '<div class="empty">Nenhum registro encontrado para este filtro.</div>';
+    return;
+  }
+
+  listaEl.innerHTML = filtrados.map(it => `
+    <div style="background:rgba(255,255,255,0.035);border:1px solid ${it.isPago ? 'rgba(34,197,94,0.35)' : 'rgba(250,204,21,0.35)'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:170px;">
+        <div style="font-size:12.5px;font-weight:800;color:#fff;">${esc(it.titulo)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">📅 ${esc(it.data || 'Sem data')} · ${esc(it.forma || '')}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:14px;color:${it.isPago ? '#4ade80' : '#fde047'};">${fmtMoedaFin(it.valor)}</strong>
+        <button type="button" onclick="finAlternarStatusDetalhe('${esc(it.origem)}','${esc(it.id)}','${esc(it.criadoEm || '')}','${esc(it.campo)}')" style="padding:5px 9px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.2)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
+          ${it.isPago ? '↩️ Pendente' : '✅ Marcar Pago'}
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function finAlternarStatusDetalhe(origem, id, criadoEm, campo) {
+  if (origem === 'ponto_almoco' || origem === 'almoco_reg') {
+    if (typeof alternarStatusAlmocoRelatorio === 'function') {
+      alternarStatusAlmocoRelatorio(id);
+    }
+  } else if (origem === 'batida') {
+    try {
+      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+      const b = Array.isArray(bats) ? bats.find(x => (id && String(x.id || '') === String(id)) || (criadoEm && String(x.criadoEm || '') === String(criadoEm))) : null;
+      if (b) {
+        if (campo === 'almoco' && b.almoco) {
+          b.almoco.status = String(b.almoco.status || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+        } else if (campo === 'combustivel' && b.combustivel) {
+          b.combustivel.status = String(b.combustivel.status || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+        } else {
+          b.statusPagamento = String(b.statusPagamento || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+        }
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+      }
+    } catch(_) {}
+  }
+  renderFinanceiro();
+  finRenderizarModalDetalheStatus();
+}
+
+window.abrirModalFinDetalheStatus = abrirModalFinDetalheStatus;
+window.finMudarFiltroDetalheStatus = finMudarFiltroDetalheStatus;
+window.finAlternarStatusDetalhe = finAlternarStatusDetalhe;
+
 function renderFinanceiro() {
   const lancamentos = obterLancamentosFinanceiros();
   
-  // Calcular totais das O.S.
+  // Calcular totais das O.S. e valores direcionados para desconto automático do Caixa
   let faturadoOs = 0;
   let faturadoPagoOs = 0;
   let faturadoPendenteOs = 0;
   let qtdOsPagas = 0;
   let qtdOsPendentes = 0;
+  let totalDirecionadoDesconto = 0;
   let pendenteOs = 0;
   (historico || []).forEach(o => {
     const v = parseNum(o.total || (o.dados && o.dados.total) || 0);
@@ -28366,6 +28684,8 @@ function renderFinanceiro() {
       faturadoPendenteOs += calc.osPendente;
       if (calc.osPago > 0) qtdOsPagas++;
       if (calc.osPendente > 0) qtdOsPendentes++;
+      const dirInfo = _finCalcDescontoDirecionamentoOs(o);
+      totalDirecionadoDesconto += dirInfo.totalDesconto;
     } else if (o.status === 'pendente' || o.status === 'reajustar') {
       pendenteOs += v;
     }
@@ -28384,7 +28704,8 @@ function renderFinanceiro() {
   const totalFaturamentoPago = faturadoPagoOs + receitasManuais;
   const totalFaturamentoPendente = faturadoPendenteOs;
   const totalDespesas = despesasManuais;
-  const saldoLiquido = totalReceitas - totalDespesas;
+  // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − Valores Direcionados/Confirmados
+  const saldoLiquido = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto;
 
   const elRec = document.getElementById('fin-kpi-receitas');
   if (elRec) elRec.textContent = fmtMoedaFin(totalReceitas);
@@ -28410,6 +28731,10 @@ function renderFinanceiro() {
     elSaldo.textContent = fmtMoedaFin(saldoLiquido);
     elSaldo.style.color = saldoLiquido >= 0 ? '#4ade80' : '#ef4444';
   }
+  const elSaldoSub = document.getElementById('fin-kpi-saldo-sub');
+  if (elSaldoSub) {
+    elSaldoSub.textContent = `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}`;
+  }
 
   // Calcular Total Almoço / Restaurante
   let almTotal = 0, almPago = 0, almPend = 0, almQtd = 0;
@@ -28426,7 +28751,11 @@ function renderFinanceiro() {
   const elAlmTot = document.getElementById('fin-kpi-almoco-total');
   if (elAlmTot) elAlmTot.textContent = fmtMoedaFin(almTotal);
   const elAlmSub = document.getElementById('fin-kpi-almoco-sub');
-  if (elAlmSub) elAlmSub.textContent = `Pagos: ${fmtMoedaFin(almPago)} | Pend: ${fmtMoedaFin(almPend)} (${almQtd}x)`;
+  if (elAlmSub) elAlmSub.textContent = `${almQtd} lançamento(s) • Toque em Pago ou Pend`;
+  const elAlmPago = document.getElementById('fin-kpi-almoco-pago');
+  if (elAlmPago) elAlmPago.textContent = fmtMoedaFin(almPago);
+  const elAlmPend = document.getElementById('fin-kpi-almoco-pendente');
+  if (elAlmPend) elAlmPend.textContent = fmtMoedaFin(almPend);
 
   // Calcular Total Funcionários (Diárias/Hora Extra + Combustível + Almoço das batidas)
   let funcTotal = 0, funcPago = 0, funcPend = 0;
@@ -28462,7 +28791,16 @@ function renderFinanceiro() {
   const elFuncTot = document.getElementById('fin-kpi-funcionarios-total');
   if (elFuncTot) elFuncTot.textContent = fmtMoedaFin(funcTotal);
   const elFuncSub = document.getElementById('fin-kpi-funcionarios-sub');
-  if (elFuncSub) elFuncSub.textContent = `Pagos: ${fmtMoedaFin(funcPago)} | Pend: ${fmtMoedaFin(funcPend)}`;
+  if (elFuncSub) elFuncSub.textContent = `Diárias, Extras, Almoço & Combustível`;
+  const elFuncPago = document.getElementById('fin-kpi-func-pago');
+  if (elFuncPago) elFuncPago.textContent = fmtMoedaFin(funcPago);
+  const elFuncPend = document.getElementById('fin-kpi-func-pendente');
+  if (elFuncPend) elFuncPend.textContent = fmtMoedaFin(funcPend);
+
+  if (typeof renderFinComissoesPorFuncionario === 'function') {
+    try { renderFinComissoesPorFuncionario(); } catch(_) {}
+  }
+  _finRenderDirecionamentoOsLista();
 
   // Montar lista de movimentações combinadas
   let listaMista = [];
@@ -39188,6 +39526,16 @@ function abrirModalComissoesFinanceiro() {
   abrirModalComissoes();
 }
 
+function abrirModalComissoesStatus(status = 'todos') {
+  abrirModalComissoes();
+  const sel = document.getElementById('comissao-filtro-status');
+  if (sel) {
+    sel.value = status || 'todos';
+    renderComissoes();
+  }
+}
+window.abrirModalComissoesStatus = abrirModalComissoesStatus;
+
 // Renderiza comissões agrupadas por funcionário na aba Financeiro
 function renderFinComissoesPorFuncionario() {
   const cont = document.getElementById('fin-comissoes-por-funcionario');
@@ -39208,12 +39556,16 @@ function renderFinComissoesPorFuncionario() {
 
   // Atualizar KPI de comissões
   const totalGeral = lista.reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
-  const totalPendente = lista.filter(c => (c.status || 'pendente') === 'pendente').reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
+  const totalPendente = lista.filter(c => (c.status || 'pendente') !== 'pago').reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
   const totalPago = lista.filter(c => c.status === 'pago').reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
   const qtdPendentes = lista.filter(c => (c.status || 'pendente') !== 'pago').length;
   const qtdPagas = lista.filter(c => c.status === 'pago').length;
   if (kpiEl) kpiEl.textContent = 'R$ ' + totalGeral.toFixed(2).replace('.', ',');
   if (kpiSub) kpiSub.textContent = `${qtdPendentes} pendente${qtdPendentes!==1?'s':''} · ${qtdPagas} paga${qtdPagas!==1?'s':''}`;
+  const elComPago = document.getElementById('fin-kpi-comissoes-pago');
+  if (elComPago) elComPago.textContent = 'R$ ' + totalPago.toFixed(2).replace('.', ',');
+  const elComPend = document.getElementById('fin-kpi-comissoes-pend');
+  if (elComPend) elComPend.textContent = 'R$ ' + totalPendente.toFixed(2).replace('.', ',');
 
   if (Object.keys(grupos).length === 0) {
     cont.innerHTML = '<div class="empty">Nenhuma comissão cadastrada ainda.</div>';
@@ -49534,6 +49886,23 @@ function abrirModalDirecionamentoOs(id) {
   if (modal) modal.style.display = 'flex';
 }
 
+function _atualizarResumoCaixaDirOs() {
+  const elTot = document.getElementById('dir-os-total-desconto-caixa');
+  const elInf = document.getElementById('dir-os-confirmados-info');
+  if (!elTot) return;
+  const fakeOs = { direcionamento: { categorias: dirOsCategorias } };
+  const res = typeof _finCalcDescontoDirecionamentoOs === 'function'
+    ? _finCalcDescontoDirecionamentoOs(fakeOs)
+    : { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: dirOsCategorias.length, usandoConfirmados: false };
+  const fmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(res.totalDesconto) : res.totalDesconto.toFixed(2).replace('.', ',');
+  elTot.textContent = 'R$ ' + fmt;
+  if (elInf) {
+    elInf.textContent = res.usandoConfirmados
+      ? `${res.qtdConfirmadas} de ${res.qtdTotal} categoria(s) confirmada(s) para desconto no Caixa`
+      : 'Sem confirmação manual: descontará categorias direcionadas (exceto Lucro) ao salvar';
+  }
+}
+
 function renderizarRateioVisualOs() {
   const container = document.getElementById('modal-os-lista-categorias');
   if (!container) return;
@@ -49546,13 +49915,12 @@ function renderizarRateioVisualOs() {
     }
   });
 
-  // Renderiza linhas de categorias idênticas à Imagem 1 (com botões padronizados e saldo em destaque)
+  // Renderiza linhas de categorias com opção de Confirmar Valor em cada linha
   container.innerHTML = dirOsCategorias.map((c, idx) => {
     const pct = Number(c.porcentagem) || 0;
     const val = Number(c.valor) || 0;
     const valFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(val) : val.toFixed(2).replace('.', ',');
 
-    // Calcula saldo restante da categoria (descontando itens gastos)
     let totalGasto = 0;
     if (c.detalhes && Array.isArray(c.detalhes.itens)) {
       c.detalhes.itens.forEach(it => {
@@ -49567,10 +49935,16 @@ function renderizarRateioVisualOs() {
     const saldo = val - totalGasto;
     const saldoFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(saldo) : saldo.toFixed(2).replace('.', ',');
 
+    const isConf = Boolean(c.confirmado);
+    const valConfNum = (typeof c.valorConfirmado === 'number' && !isNaN(c.valorConfirmado))
+      ? c.valorConfirmado
+      : (totalGasto > 0 ? totalGasto : val);
+    const valConfFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(valConfNum) : valConfNum.toFixed(2).replace('.', ',');
+
     return `
-      <div class="dir-os-cat-row" data-idx="${idx}" style="display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12.5px;gap:4px;">
+      <div class="dir-os-cat-row" data-idx="${idx}" style="display:flex;flex-direction:column;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12.5px;gap:5px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <!-- Lado esquerdo: Botão com largura 100% padronizada (130px) -->
+          <!-- Lado esquerdo: Botão com largura padronizada -->
           <button type="button" onclick="abrirDetalheCategoriaOs(${idx})" title="Clique para abrir detalhes de ${esc(c.nome)}"
             style="width:130px;min-width:130px;max-width:130px;height:32px;background:rgba(255,255,255,0.06);border:1.5px solid ${c.cor || '#8b5cf6'};border-radius:8px;padding:4px 8px;color:#fff;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:space-between;box-sizing:border-box;transition:all 0.15s;flex-shrink:0;">
             <div style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
@@ -49580,7 +49954,7 @@ function renderizarRateioVisualOs() {
             <span style="font-size:10px;opacity:0.85;flex-shrink:0;margin-left:3px;">⚙️</span>
           </button>
 
-          <!-- Centro: Saldo Restante em destaque (NUNCA mostra a soma dos itens, apenas o SALDO) -->
+          <!-- Centro: Saldo Restante em destaque -->
           <div style="display:inline-flex;align-items:center;gap:4px;background:${saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)'};border:1px solid ${saldo < 0 ? '#ef4444' : '#10b981'};padding:3px 7px;border-radius:6px;font-size:11px;font-weight:900;color:${saldo < 0 ? '#f87171' : '#34d399'};white-space:nowrap;flex-shrink:0;" title="Saldo restante após descontar os itens">
             <span style="font-size:9.5px;opacity:0.85;color:#94a3b8;">Saldo:</span>
             <span>R$ ${saldoFmt}</span>
@@ -49608,11 +49982,75 @@ function renderizarRateioVisualOs() {
               title="Remover Categoria" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'">✕</button>
           </div>
         </div>
+
+        <!-- Linha de Confirmação do Valor (Desconto automático no Caixa) -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-left:4px;flex-wrap:wrap;">
+          <button type="button" onclick="toggleConfirmarCategoriaDirOs(${idx})"
+            style="padding:3px 9px;border-radius:6px;border:1px solid ${isConf ? '#22c55e' : 'rgba(255,255,255,0.16)'};background:${isConf ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)'};color:${isConf ? '#4ade80' : '#94a3b8'};font-size:10.5px;font-weight:800;cursor:pointer;">
+            ${isConf ? '✅ Valor Confirmado' : '☑️ Confirmar Valor'}
+          </button>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span style="font-size:10.5px;color:${isConf ? '#86efac' : '#64748b'};font-weight:700;">Confirmado R$</span>
+            <input type="text" inputmode="decimal" value="${valConfFmt}"
+              oninput="aoMudarValorConfirmadoDirOs(${idx}, this.value)"
+              style="width:76px;background:${isConf ? 'rgba(34,197,94,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${isConf ? '#22c55e' : 'rgba(255,255,255,0.12)'};border-radius:6px;color:${isConf ? '#4ade80' : '#cbd5e1'};font-size:11px;font-weight:800;text-align:right;padding:3px 6px;outline:none;" />
+          </div>
+        </div>
       </div>`;
   }).join('');
 
   atualizarBarraEBadgeRateioOs();
+  _atualizarResumoCaixaDirOs();
 }
+
+function toggleConfirmarCategoriaDirOs(idx) {
+  const c = dirOsCategorias[idx];
+  if (!c) return;
+  if (!c.confirmado) {
+    c.confirmado = true;
+    const gasto = _finCalcGastoCategoriaDir(c);
+    if (typeof c.valorConfirmado !== 'number' || isNaN(c.valorConfirmado)) {
+      c.valorConfirmado = gasto > 0 ? gasto : Number(c.valor || 0);
+    }
+  } else {
+    c.confirmado = false;
+  }
+  renderizarRateioVisualOs();
+}
+
+function aoMudarValorConfirmadoDirOs(idx, valStr) {
+  const c = dirOsCategorias[idx];
+  if (!c) return;
+  const num = typeof parseNum === 'function' ? parseNum(valStr) : parseFloat(String(valStr || '0').replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
+  c.valorConfirmado = Math.max(0, num);
+  if (num > 0) c.confirmado = true;
+  _atualizarResumoCaixaDirOs();
+}
+
+function confirmarTodasCategoriasDirOs() {
+  dirOsCategorias.forEach(c => {
+    if (!c) return;
+    const nm = String(c.nome || '').toLowerCase();
+    if (nm.includes('lucro')) return;
+    c.confirmado = true;
+    const gasto = _finCalcGastoCategoriaDir(c);
+    if (typeof c.valorConfirmado !== 'number' || isNaN(c.valorConfirmado) || c.valorConfirmado <= 0) {
+      c.valorConfirmado = gasto > 0 ? gasto : Math.max(0, Number(c.valor || 0));
+    }
+  });
+  renderizarRateioVisualOs();
+}
+
+function salvarEConfirmarDirecionamentoOs() {
+  const jaTemConfirmado = dirOsCategorias.some(c => c && c.confirmado);
+  if (!jaTemConfirmado) confirmarTodasCategoriasDirOs();
+  salvarDirecionamentoDaOsAtiva();
+}
+
+window.toggleConfirmarCategoriaDirOs = toggleConfirmarCategoriaDirOs;
+window.aoMudarValorConfirmadoDirOs = aoMudarValorConfirmadoDirOs;
+window.confirmarTodasCategoriasDirOs = confirmarTodasCategoriasDirOs;
+window.salvarEConfirmarDirecionamentoOs = salvarEConfirmarDirecionamentoOs;
 
 function atualizarBarraEBadgeRateioOs() {
   const progressBar = document.getElementById('modal-os-progress-bar');
@@ -49784,6 +50222,7 @@ function salvarDirecionamentoDaOsAtiva() {
   fecharModalDirecionamentoOs();
 
   if (typeof renderHist === 'function') renderHist();
+  if (typeof renderFinanceiro === 'function') renderFinanceiro();
   if (typeof mostrarToastAprovacao === 'function') {
     mostrarToastAprovacao('✅ Direcionamento da O.S. ' + (dirOsAtiva.numero || '') + ' salvo com sucesso!');
   } else {
