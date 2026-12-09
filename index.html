@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.137').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.138').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2557,7 +2557,7 @@
 
     <!-- KPI CARDS INTERATIVOS -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:16px;">
-      <!-- Saldo Líquido / Caixa (Acima do Faturamento + Opções de Pagar do Saldo) -->
+      <!-- Saldo Líquido / Caixa (Acima do Faturamento + Opções de Pagar do Saldo + Formas e Bancos) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('saldo')" style="margin-bottom:0;padding:14px;border-left:4px solid #6366f1;background:linear-gradient(135deg, rgba(99,102,241,0.12), rgba(20,20,30,0.75));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o Fluxo de Caixa completo">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:0.05em;">Saldo Líquido / Caixa</div>
@@ -2565,6 +2565,35 @@
         </div>
         <div id="fin-kpi-saldo" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div id="fin-kpi-saldo-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pago − Desp − Direcionado</div>
+
+        <!-- Formas de Pagamento do Caixa -->
+        <div id="fin-caixa-formas-bar" onclick="event.stopPropagation()" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);">
+          <button type="button" class="fin-caixa-forma-btn active" data-forma="todos" onclick="finSelecionarFormaCaixa('todos')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(99,102,241,0.55);background:rgba(99,102,241,0.28);color:#fff;font-size:10px;font-weight:800;cursor:pointer;">📋 Todos</button>
+          <button type="button" class="fin-caixa-forma-btn" data-forma="Dinheiro Espécie" onclick="finSelecionarFormaCaixa('Dinheiro Espécie')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#4ade80;font-size:10px;font-weight:800;cursor:pointer;">💵 Dinheiro Espécie</button>
+          <button type="button" class="fin-caixa-forma-btn" data-forma="PIX" onclick="finSelecionarFormaCaixa('PIX')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(45,212,191,0.4);background:rgba(45,212,191,0.12);color:#5eead4;font-size:10px;font-weight:800;cursor:pointer;">⚡ PIX</button>
+          <button type="button" class="fin-caixa-forma-btn" data-forma="Cartão Débito" onclick="finSelecionarFormaCaixa('Cartão Débito')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.12);color:#7dd3fc;font-size:10px;font-weight:800;cursor:pointer;">💳 Cartão Débito</button>
+          <button type="button" class="fin-caixa-forma-btn" data-forma="Cartão Crédito" onclick="finSelecionarFormaCaixa('Cartão Crédito')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fbbf24;font-size:10px;font-weight:800;cursor:pointer;">💳 Cartão Crédito</button>
+          <button type="button" class="fin-caixa-forma-btn" data-forma="Cheque" onclick="finSelecionarFormaCaixa('Cheque')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(192,132,252,0.4);background:rgba(192,132,252,0.12);color:#e9d5ff;font-size:10px;font-weight:800;cursor:pointer;">📄 Cheque</button>
+        </div>
+
+        <!-- Carteiras: Dinheiro Espécie & Cartão de Crédito com Banco -->
+        <div id="fin-caixa-carteiras-box" onclick="event.stopPropagation()" style="margin-top:8px;background:rgba(0,0,0,0.26);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+            <span style="color:#4ade80;font-weight:800;">💵 Caixa Dinheiro Espécie:</span>
+            <strong id="fin-saldo-especie" style="color:#4ade80;font-size:12px;">R$ 0,00</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+            <span style="color:#fbbf24;font-weight:800;">💳 Cartão de Crédito:</span>
+            <strong id="fin-saldo-credito" style="color:#fbbf24;font-size:12px;">R$ 0,00</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+            <span style="font-size:10.5px;color:#cbd5e1;font-weight:700;">🏦 Banco:</span>
+            <select id="fin-caixa-banco-ativo" onchange="finSelecionarBancoAtivo(this.value)" style="flex:1;min-width:110px;padding:4px 7px;border-radius:7px;border:1px solid rgba(245,158,11,0.4);background:#15182b;color:#fff;font-size:11px;font-weight:700;"></select>
+            <button type="button" onclick="abrirAdicionarBancoModal('fin-caixa-banco-ativo')" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">➕ Banco</button>
+            <button type="button" onclick="abrirModalContasCaixa()" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(99,102,241,0.45);background:rgba(99,102,241,0.18);color:#c7d2fe;font-size:10.5px;font-weight:800;cursor:pointer;">⚙️ Formas & Bancos</button>
+          </div>
+        </div>
+
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);">
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('comissoes')" style="flex:1;min-width:95px;padding:6px 8px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.14);color:#fbbf24;font-size:10.5px;font-weight:800;cursor:pointer;">💰 Pagar Comissões</button>
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('almoco')" style="flex:1;min-width:105px;padding:6px 8px;border-radius:8px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.14);color:#fda4af;font-size:10.5px;font-weight:800;cursor:pointer;">🍛 Pagar Almoço/Rest.</button>
@@ -2782,6 +2811,23 @@
         <div id="fin-pgc-lista" style="overflow-y:auto;flex:1;max-height:240px;display:flex;flex-direction:column;gap:7px;margin-bottom:10px;"></div>
 
         <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:10px 12px;margin-bottom:10px;">
+          <div style="margin-bottom:8px;">
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:4px;">💳 Forma de Pagamento:</label>
+            <select id="fin-pgc-forma" onchange="finPgcAoMudarForma()" style="width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(99,102,241,0.45);background:#15182b;color:#fff;font-size:12px;font-weight:800;">
+              <option value="Dinheiro Espécie">💵 Dinheiro Espécie</option>
+              <option value="PIX" selected>⚡ PIX</option>
+              <option value="Cartão Débito">💳 Cartão Débito</option>
+              <option value="Cartão Crédito">💳 Cartão Crédito</option>
+              <option value="Cheque">📄 Cheque</option>
+            </select>
+          </div>
+          <div id="fin-pgc-banco-wrap" style="margin-bottom:8px;">
+            <label style="display:block;font-size:11px;color:#fbbf24;font-weight:800;margin-bottom:4px;">🏦 Selecionar Banco:</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="fin-pgc-banco" style="flex:1;padding:7px 10px;border-radius:9px;border:1px solid rgba(245,158,11,0.45);background:#15182b;color:#fff;font-size:12px;font-weight:700;"></select>
+              <button type="button" onclick="abrirAdicionarBancoModal('fin-pgc-banco')" style="padding:7px 10px;border-radius:9px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Banco</button>
+            </div>
+          </div>
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
             <span style="color:#cbd5e1;">Total selecionado para pagar:</span>
             <strong id="fin-pgc-total-sel" style="color:#fde047;font-size:14px;">R$ 0,00</strong>
@@ -2799,6 +2845,37 @@
         <div style="display:flex;gap:8px;">
           <button type="button" onclick="document.getElementById('modal-fin-pagar-do-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Cancelar</button>
           <button type="button" onclick="confirmarPagarDoCaixaFin()" style="flex:1.8;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(34,197,94,0.35);">✅ Confirmar Pagamento do Caixa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: FORMAS DO CAIXA (DINHEIRO ESPÉCIE, PIX, DÉBITO, CRÉDITO, CHEQUE) & BANCOS ── -->
+    <div id="modal-fin-contas-caixa" class="modal-overlay" style="display:none;z-index:100002;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #6366f1;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#fff;">🏦 Saldo Líquido / Caixa — Formas & Bancos</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Dinheiro Espécie, PIX, Débito, Cartão de Crédito e Cheque por Banco</div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none'">✕</button>
+        </div>
+
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+          <div id="fin-contas-resumo-formas" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+          <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:11px 12px;">
+            <div style="font-size:12.5px;font-weight:900;color:#fbbf24;margin-bottom:8px;">🏦 Bancos Cadastrados (Cartão de Crédito / Contas)</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input id="fin-novo-banco-nome" type="text" placeholder="Nome do banco (ex: Nubank, Itaú, Bradesco)..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12px;" />
+              <button type="button" onclick="adicionarBancoPeloInput()" style="padding:7px 12px;border-radius:8px;border:none;background:linear-gradient(135deg,#d97706,#f59e0b);color:#000;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap;">➕ Adicionar</button>
+            </div>
+            <div id="fin-lista-bancos-cadastrados" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Fechar</button>
+          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none';abrirModalNovoLancamentoFinanceiro('receita');" style="flex:1.4;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">➕ Lançar Entrada / Saída</button>
         </div>
       </div>
     </div>
@@ -8762,6 +8839,26 @@
         </select>
       </div>
     </div>
+    <div class="field-row" style="margin-top:10px;">
+      <div class="field">
+        <label>Forma de Pagamento (Caixa)</label>
+        <select id="pos-forma-pagamento" onchange="posAoMudarForma()" style="width:100%;padding:10px;background:#08080f;border:1.5px solid rgba(99,102,241,0.5);border-radius:10px;color:#fff;font-weight:700;font-size:13px;">
+          <option value="">Selecionar forma...</option>
+          <option value="Dinheiro Espécie">💵 Dinheiro Espécie</option>
+          <option value="PIX">⚡ PIX</option>
+          <option value="Cartão Débito">💳 Cartão Débito</option>
+          <option value="Cartão Crédito">💳 Cartão Crédito</option>
+          <option value="Cheque">📄 Cheque</option>
+        </select>
+      </div>
+      <div class="field" id="pos-banco-wrap">
+        <label>Banco (se aplicável)</label>
+        <div style="display:flex;gap:6px;">
+          <select id="pos-banco-pagamento" style="flex:1;padding:10px;background:#08080f;border:1.5px solid rgba(245,158,11,0.45);border-radius:10px;color:#fff;font-weight:700;font-size:13px;"></select>
+          <button type="button" onclick="abrirAdicionarBancoModal('pos-banco-pagamento')" style="padding:0 10px;border-radius:10px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-weight:800;font-size:11px;cursor:pointer;">+ Banco</button>
+        </div>
+      </div>
+    </div>
 
     <div class="field-row" style="margin-top:10px;">
       <div class="field">
@@ -8953,14 +9050,23 @@
       </div>
       <div class="field">
         <label>Forma de Pagamento</label>
-        <select id="fin-novo-forma" style="width:100%;padding:10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;font-family:var(--font);">
-          <option value="PIX">PIX</option>
-          <option value="Cartão de Crédito">Cartão de Crédito</option>
-          <option value="Cartão de Débito">Cartão de Débito</option>
-          <option value="Dinheiro">Dinheiro</option>
-          <option value="Boleto">Boleto</option>
-          <option value="Transferência">Transferência</option>
+        <select id="fin-novo-forma" onchange="finNovoAoMudarForma()" style="width:100%;padding:10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;font-family:var(--font);">
+          <option value="Dinheiro Espécie">💵 Dinheiro Espécie</option>
+          <option value="PIX" selected>⚡ PIX</option>
+          <option value="Cartão Débito">💳 Cartão Débito</option>
+          <option value="Cartão Crédito">💳 Cartão Crédito</option>
+          <option value="Cheque">📄 Cheque</option>
+          <option value="Boleto">🧾 Boleto</option>
+          <option value="Transferência">🏦 Transferência</option>
         </select>
+      </div>
+    </div>
+
+    <div class="field" id="fin-novo-banco-wrap" style="margin-bottom:14px;">
+      <label>🏦 Banco (para Cartão / PIX / Cheque)</label>
+      <div style="display:flex;gap:6px;">
+        <select id="fin-novo-banco" style="flex:1;padding:10px;border-radius:8px;background:#080811;border:1px solid rgba(245,158,11,0.35);color:#fff;font-family:var(--font);"></select>
+        <button type="button" class="btn btn-sec btn-sm" onclick="abrirAdicionarBancoModal('fin-novo-banco')" style="border-color:rgba(245,158,11,0.5);color:#fde047;">➕ Banco</button>
       </div>
     </div>
 
@@ -27625,6 +27731,15 @@ function abrirModalPortalOs(id) {
   if (vPagoEl) vPagoEl.value = os.valor_pago || '';
   const stPagEl = document.getElementById('pos-status-pagamento');
   if (stPagEl) stPagEl.value = os.status_pagamento || 'Pendente';
+  const formaPagEl = document.getElementById('pos-forma-pagamento');
+  if (formaPagEl) {
+    const fNorm = typeof _finNormalizarForma === 'function' ? _finNormalizarForma(os.forma_pagamento || os.forma || '') : (os.forma_pagamento || '');
+    formaPagEl.value = fNorm || '';
+  }
+  if (typeof popularSelectBancosFinanceiro === 'function') {
+    popularSelectBancosFinanceiro('pos-banco-pagamento', os.banco_pagamento || '');
+  }
+  if (typeof posAoMudarForma === 'function') posAoMudarForma();
 
   // Busca senha do cliente correspondente
   const cli = clientes.find(c => {
@@ -27734,6 +27849,10 @@ function salvarStatusOsModal() {
     historico[idx].previsao_instalacao = previsao;
     historico[idx].valor_pago = valorPago;
     historico[idx].status_pagamento = statusPag;
+    const formaEl = document.getElementById('pos-forma-pagamento');
+    const bancoEl = document.getElementById('pos-banco-pagamento');
+    if (formaEl) historico[idx].forma_pagamento = formaEl.value || '';
+    if (bancoEl) historico[idx].banco_pagamento = (formaEl && formaEl.value === 'Dinheiro Espécie') ? '' : (bancoEl.value || '');
     save(K.orders, historico);
     renderHist();
     if (typeof renderFinanceiro === 'function') renderFinanceiro();
@@ -28766,6 +28885,202 @@ window.abrirModalFinDetalheStatus = abrirModalFinDetalheStatus;
 window.finMudarFiltroDetalheStatus = finMudarFiltroDetalheStatus;
 window.finAlternarStatusDetalhe = finAlternarStatusDetalhe;
 
+const FIN_FORMAS_PAGAMENTO = ['Dinheiro Espécie', 'PIX', 'Cartão Débito', 'Cartão Crédito', 'Cheque'];
+const FIN_BANCOS_PADRAO = ['Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Caixa Econômica', 'Santander', 'Inter', 'Sicredi'];
+let _finCaixaFormaAtiva = 'todos';
+
+function _finNormalizarForma(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  if (!s || s === 'a combinar') return '';
+  if (s.includes('dinheiro') || s.includes('espécie') || s.includes('especie')) return 'Dinheiro Espécie';
+  if (s.includes('pix')) return 'PIX';
+  if (s.includes('débito') || s.includes('debito')) return 'Cartão Débito';
+  if (s.includes('crédito') || s.includes('credito') || s === 'cartão' || s === 'cartao') return 'Cartão Crédito';
+  if (s.includes('cheque')) return 'Cheque';
+  return '';
+}
+
+function obterBancosFinanceiros() {
+  try {
+    const raw = localStorage.getItem('sdv_financeiro_bancos');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
+  } catch(_) {}
+  localStorage.setItem('sdv_financeiro_bancos', JSON.stringify(FIN_BANCOS_PADRAO));
+  return [...FIN_BANCOS_PADRAO];
+}
+
+function salvarBancosFinanceiros(lista) {
+  localStorage.setItem('sdv_financeiro_bancos', JSON.stringify(lista));
+}
+
+function obterBancoAtivoFinanceiro() {
+  return localStorage.getItem('sdv_financeiro_banco_ativo') || (obterBancosFinanceiros()[0] || '');
+}
+
+function finSelecionarBancoAtivo(banco) {
+  localStorage.setItem('sdv_financeiro_banco_ativo', banco || '');
+  renderFinanceiro();
+}
+
+function popularSelectBancosFinanceiro(selectId, valorPreferido) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const bancos = obterBancosFinanceiros();
+  const alvo = (valorPreferido !== undefined && valorPreferido !== null && valorPreferido !== '') ? valorPreferido : (sel.value || obterBancoAtivoFinanceiro());
+  sel.innerHTML = `<option value="">-- Selecionar Banco --</option>` +
+    bancos.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+  if (alvo && bancos.includes(alvo)) sel.value = alvo;
+  else if (bancos.length && valorPreferido !== '') sel.value = bancos[0];
+}
+
+function _finAdicionarBancoNome(nome, targetSelectId) {
+  const limpo = String(nome || '').trim();
+  if (!limpo) return false;
+  const bancos = obterBancosFinanceiros();
+  if (!bancos.some(b => b.toLowerCase() === limpo.toLowerCase())) {
+    bancos.push(limpo);
+    salvarBancosFinanceiros(bancos);
+  }
+  const exato = bancos.find(b => b.toLowerCase() === limpo.toLowerCase()) || limpo;
+  localStorage.setItem('sdv_financeiro_banco_ativo', exato);
+  ['fin-caixa-banco-ativo', 'fin-pgc-banco', 'fin-novo-banco', 'pos-banco-pagamento'].forEach(id => {
+    popularSelectBancosFinanceiro(id, id === targetSelectId ? exato : undefined);
+  });
+  if (targetSelectId) {
+    const tEl = document.getElementById(targetSelectId);
+    if (tEl) tEl.value = exato;
+  }
+  renderFinanceiro();
+  const mContas = document.getElementById('modal-fin-contas-caixa');
+  if (mContas && mContas.style.display === 'flex') _finRenderizarModalContasCaixa();
+  if (typeof showToast === 'function') showToast(`🏦 Banco "${exato}" adicionado!`);
+  return true;
+}
+
+function abrirAdicionarBancoModal(targetSelectId) {
+  const nome = prompt('Digite o nome do Banco (ex: Nubank, Itaú, Bradesco, C6 Bank):');
+  if (nome && nome.trim()) _finAdicionarBancoNome(nome, targetSelectId);
+}
+
+function adicionarBancoPeloInput() {
+  const inp = document.getElementById('fin-novo-banco-nome');
+  if (!inp) return;
+  if (_finAdicionarBancoNome(inp.value, 'fin-caixa-banco-ativo')) inp.value = '';
+}
+
+function excluirBancoFinanceiro(nome) {
+  if (!confirm(`Remover o banco "${nome}" da lista?`)) return;
+  const lista = obterBancosFinanceiros().filter(b => b !== nome);
+  salvarBancosFinanceiros(lista);
+  if (obterBancoAtivoFinanceiro() === nome) {
+    localStorage.setItem('sdv_financeiro_banco_ativo', lista[0] || '');
+  }
+  renderFinanceiro();
+  _finRenderizarModalContasCaixa();
+}
+
+function finSelecionarFormaCaixa(forma) {
+  _finCaixaFormaAtiva = forma || 'todos';
+  renderFinanceiro();
+}
+
+function _finToggleBancoSelectPorForma(formaVal, wrapId) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  const f = _finNormalizarForma(formaVal);
+  wrap.style.display = f === 'Dinheiro Espécie' ? 'none' : 'block';
+}
+
+function finPgcAoMudarForma() {
+  const f = document.getElementById('fin-pgc-forma')?.value || 'PIX';
+  _finToggleBancoSelectPorForma(f, 'fin-pgc-banco-wrap');
+}
+function finNovoAoMudarForma() {
+  const f = document.getElementById('fin-novo-forma')?.value || 'PIX';
+  _finToggleBancoSelectPorForma(f, 'fin-novo-banco-wrap');
+}
+function posAoMudarForma() {
+  const f = document.getElementById('pos-forma-pagamento')?.value || '';
+  _finToggleBancoSelectPorForma(f, 'pos-banco-wrap');
+}
+
+function _finRenderizarModalContasCaixa() {
+  const resumoEl = document.getElementById('fin-contas-resumo-formas');
+  const listaBancosEl = document.getElementById('fin-lista-bancos-cadastrados');
+  const mapFormas = window._finResumoFormasCache || {};
+  const mapBancos = window._finResumoBancosCache || {};
+  const bancos = obterBancosFinanceiros();
+  const bancoAtivo = obterBancoAtivoFinanceiro();
+
+  const icons = {
+    'Dinheiro Espécie': '💵',
+    'PIX': '⚡',
+    'Cartão Débito': '💳',
+    'Cartão Crédito': '💳',
+    'Cheque': '📄'
+  };
+
+  if (resumoEl) {
+    resumoEl.innerHTML = FIN_FORMAS_PAGAMENTO.map(f => {
+      const info = mapFormas[f] || { entradas: 0, saidas: 0, saldo: 0 };
+      return `
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12.5px;font-weight:900;color:#fff;">${icons[f] || '💳'} ${esc(f)}</div>
+            <div style="font-size:10.5px;color:var(--muted);">Entradas: <span style="color:#4ade80;">${fmtMoedaFin(info.entradas)}</span> · Saídas: <span style="color:#f87171;">${fmtMoedaFin(info.saidas)}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <strong style="font-size:13.5px;color:${info.saldo >= 0 ? '#4ade80' : '#ef4444'};">${fmtMoedaFin(info.saldo)}</strong>
+            <button type="button" onclick="finSelecionarFormaCaixa('${f}');document.getElementById('modal-fin-contas-caixa').style.display='none';" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(99,102,241,0.45);background:rgba(99,102,241,0.16);color:#c7d2fe;font-size:10.5px;font-weight:800;cursor:pointer;">Filtrar</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  if (listaBancosEl) {
+    if (!bancos.length) {
+      listaBancosEl.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">Nenhum banco cadastrado ainda.</div>';
+    } else {
+      listaBancosEl.innerHTML = bancos.map(b => {
+        const infoB = mapBancos[b] || { entradas: 0, saidas: 0, saldo: 0, credito: 0 };
+        const isAtivo = b === bancoAtivo;
+        return `
+          <div style="background:${isAtivo ? 'rgba(245,158,11,0.16)' : 'rgba(0,0,0,0.3)'};border:1px solid ${isAtivo ? '#f59e0b' : 'rgba(255,255,255,0.1)'};border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#fff;">🏦 ${esc(b)} ${isAtivo ? '<span style="font-size:9.5px;color:#fde047;">(Ativo)</span>' : ''}</div>
+              <div style="font-size:10px;color:#cbd5e1;">Cartão Crédito: <strong>${fmtMoedaFin(infoB.credito)}</strong> · Saldo geral: <strong>${fmtMoedaFin(infoB.saldo)}</strong></div>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" onclick="finSelecionarBancoAtivo('${esc(b).replace(/'/g, "\\'")}');_finRenderizarModalContasCaixa();" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.16);color:#4ade80;font-size:10.5px;font-weight:800;cursor:pointer;">${isAtivo ? '✅ Selecionado' : 'Selecionar'}</button>
+              <button type="button" onclick="excluirBancoFinanceiro('${esc(b).replace(/'/g, "\\'")}')" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.14);color:#f87171;font-size:10.5px;cursor:pointer;">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+}
+
+function abrirModalContasCaixa() {
+  const modal = document.getElementById('modal-fin-contas-caixa');
+  if (!modal) return;
+  renderFinanceiro();
+  _finRenderizarModalContasCaixa();
+  modal.style.display = 'flex';
+}
+
+window.finSelecionarFormaCaixa = finSelecionarFormaCaixa;
+window.finSelecionarBancoAtivo = finSelecionarBancoAtivo;
+window.abrirAdicionarBancoModal = abrirAdicionarBancoModal;
+window.adicionarBancoPeloInput = adicionarBancoPeloInput;
+window.excluirBancoFinanceiro = excluirBancoFinanceiro;
+window.abrirModalContasCaixa = abrirModalContasCaixa;
+window.finPgcAoMudarForma = finPgcAoMudarForma;
+window.finNovoAoMudarForma = finNovoAoMudarForma;
+window.posAoMudarForma = posAoMudarForma;
+
 let _finPgcTipo = 'comissoes';
 let _finPgcItens = [];
 let _finPgcMatPasta = 'todos';
@@ -28779,6 +29094,12 @@ function abrirModalPagarDoCaixa(tipo = 'comissoes') {
   _finPgcTipo = tipo || 'comissoes';
   const modal = document.getElementById('modal-fin-pagar-do-caixa');
   if (!modal) return;
+  const formaSel = document.getElementById('fin-pgc-forma');
+  if (formaSel && _finCaixaFormaAtiva && _finCaixaFormaAtiva !== 'todos') {
+    formaSel.value = _finCaixaFormaAtiva;
+  }
+  popularSelectBancosFinanceiro('fin-pgc-banco', obterBancoAtivoFinanceiro());
+  finPgcAoMudarForma();
   modal.style.display = 'flex';
   _finPgcRenderizar();
 }
@@ -29028,6 +29349,8 @@ function confirmarPagarDoCaixaFin() {
 
   const totalPago = selecionados.reduce((s, it) => s + Number(it.valor || 0), 0);
   const descontarCaixa = Boolean(document.getElementById('fin-pgc-descontar-caixa')?.checked);
+  const formaEscolhida = document.getElementById('fin-pgc-forma')?.value || 'PIX';
+  const bancoEscolhido = (formaEscolhida === 'Dinheiro Espécie') ? '' : (document.getElementById('fin-pgc-banco')?.value || '');
 
   if (_finPgcTipo === 'comissoes') {
     const lista = (typeof carregarComissoes === 'function') ? carregarComissoes() : [];
@@ -29036,6 +29359,8 @@ function confirmarPagarDoCaixaFin() {
       if (idsSet.has(String(c.id))) {
         c.status = 'pago';
         c.pagoEm = new Date().toISOString().slice(0, 10);
+        c.formaPagamento = formaEscolhida;
+        if (bancoEscolhido) c.bancoPagamento = bancoEscolhido;
       }
     });
     if (typeof salvarComissoes === 'function') salvarComissoes(lista);
@@ -29046,10 +29371,18 @@ function confirmarPagarDoCaixaFin() {
     selecionados.forEach(it => {
       if (it.origem === 'ponto_almoco') {
         const b = Array.isArray(bats) ? bats.find(x => ('ponto_alm_' + (x.id || x.criadoEm)) === it.id || ('ponto_alm_' + x.id) === it.id) : null;
-        if (b && b.almoco) b.almoco.status = 'Pago';
+        if (b && b.almoco) {
+          b.almoco.status = 'Pago';
+          b.almoco.formaPagamento = formaEscolhida;
+          if (bancoEscolhido) b.almoco.bancoPagamento = bancoEscolhido;
+        }
       } else {
         const r = almRegs.find(x => String(x.id) === String(it.id));
-        if (r) r.statusPagamento = 'Pago';
+        if (r) {
+          r.statusPagamento = 'Pago';
+          r.formaPagamento = formaEscolhida;
+          if (bancoEscolhido) r.bancoPagamento = bancoEscolhido;
+        }
       }
     });
     localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
@@ -29065,7 +29398,8 @@ function confirmarPagarDoCaixaFin() {
       m.pagoPeloCaixa = true;
       m.pagoEm = hoje;
       m.atualizadoEm = Date.now();
-      if (!m.formaPagamento) m.formaPagamento = 'Caixa / PIX';
+      m.formaPagamento = bancoEscolhido ? `${formaEscolhida} (${bancoEscolhido})` : formaEscolhida;
+      if (bancoEscolhido) m.bancoPagamento = bancoEscolhido;
       if ((!m.valor || parseFloat(m.valor) <= 0) && sel.unitValor > 0) m.valor = sel.unitValor;
       if (!m.fornecedor && sel.fornecedor) m.fornecedor = sel.fornecedor;
     });
@@ -29077,9 +29411,19 @@ function confirmarPagarDoCaixaFin() {
       selecionados.forEach(it => {
         const b = bats.find(x => (it.id && String(x.id || '') === String(it.id)) || (it.criadoEm && String(x.criadoEm || '') === String(it.criadoEm)));
         if (!b) return;
-        if (it.campo === 'almoco' && b.almoco) b.almoco.status = 'Pago';
-        else if (it.campo === 'combustivel' && b.combustivel) b.combustivel.status = 'Pago';
-        else b.statusPagamento = 'Pago';
+        if (it.campo === 'almoco' && b.almoco) {
+          b.almoco.status = 'Pago';
+          b.almoco.formaPagamento = formaEscolhida;
+          if (bancoEscolhido) b.almoco.bancoPagamento = bancoEscolhido;
+        } else if (it.campo === 'combustivel' && b.combustivel) {
+          b.combustivel.status = 'Pago';
+          b.combustivel.formaPagamento = formaEscolhida;
+          if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
+        } else {
+          b.statusPagamento = 'Pago';
+          b.formaPagamento = formaEscolhida;
+          if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
+        }
       });
       localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
     }
@@ -29095,7 +29439,8 @@ function confirmarPagarDoCaixaFin() {
       categoria: labelsTipo[_finPgcTipo] || 'Despesa',
       valor: totalPago,
       data: new Date().toISOString().slice(0, 10),
-      forma: 'Caixa / PIX'
+      forma: formaEscolhida,
+      banco: bancoEscolhido
     });
     salvarLancamentosFinanceiros(lancs);
   }
@@ -29156,8 +29501,71 @@ function renderFinanceiro() {
   const totalFaturamentoPendente = faturadoPendenteOs;
   const totalDespesas = despesasManuais;
   // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − Valores Direcionados/Confirmados
-  const saldoLiquido = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto;
-  window._finCaixaSaldoAtual = saldoLiquido;
+  const saldoLiquidoTotal = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto;
+  window._finCaixaSaldoAtual = saldoLiquidoTotal;
+
+  // Resumo por Forma de Pagamento (Dinheiro Espécie, PIX, Cartão Débito, Cartão Crédito, Cheque) & Bancos
+  const mapFormas = {};
+  FIN_FORMAS_PAGAMENTO.forEach(f => { mapFormas[f] = { entradas: 0, saidas: 0, saldo: 0 }; });
+  const mapBancos = {};
+  const addBankMove = (banco, isEntrada, val, isCredito) => {
+    const b = String(banco || '').trim();
+    if (!b || val <= 0) return;
+    if (!mapBancos[b]) mapBancos[b] = { entradas: 0, saidas: 0, saldo: 0, credito: 0 };
+    if (isEntrada) mapBancos[b].entradas += val;
+    else mapBancos[b].saidas += val;
+    mapBancos[b].saldo = mapBancos[b].entradas - mapBancos[b].saidas;
+    if (isCredito) mapBancos[b].credito += (isEntrada ? val : -val);
+  };
+  (historico || []).forEach(o => {
+    if (o.status === 'aprovado' || o.status === 'modificacao_aprovada') {
+      const calc = _finCalcPagoEPendenteOs(o);
+      const fNorm = _finNormalizarForma(o.forma_pagamento || o.forma || (o.dados && o.dados.forma));
+      if (fNorm && mapFormas[fNorm] && calc.osPago > 0) {
+        mapFormas[fNorm].entradas += calc.osPago;
+        mapFormas[fNorm].saldo = mapFormas[fNorm].entradas - mapFormas[fNorm].saidas;
+        addBankMove(o.banco_pagamento, true, calc.osPago, fNorm === 'Cartão Crédito');
+      }
+    }
+  });
+  lancamentos.forEach(l => {
+    const v = parseNum(l.valor);
+    const fNorm = _finNormalizarForma(l.forma);
+    if (fNorm && mapFormas[fNorm] && v > 0) {
+      if (l.tipo === 'receita') mapFormas[fNorm].entradas += v;
+      else if (l.tipo === 'despesa') mapFormas[fNorm].saidas += v;
+      mapFormas[fNorm].saldo = mapFormas[fNorm].entradas - mapFormas[fNorm].saidas;
+      addBankMove(l.banco, l.tipo === 'receita', v, fNorm === 'Cartão Crédito');
+    }
+  });
+  window._finResumoFormasCache = mapFormas;
+  window._finResumoBancosCache = mapBancos;
+
+  popularSelectBancosFinanceiro('fin-caixa-banco-ativo', obterBancoAtivoFinanceiro());
+  const elEspecie = document.getElementById('fin-saldo-especie');
+  if (elEspecie) {
+    const sEsp = (mapFormas['Dinheiro Espécie'] || {}).saldo || 0;
+    elEspecie.textContent = fmtMoedaFin(sEsp);
+    elEspecie.style.color = sEsp >= 0 ? '#4ade80' : '#ef4444';
+  }
+  const elCredito = document.getElementById('fin-saldo-credito');
+  if (elCredito) {
+    const bancoAtv = obterBancoAtivoFinanceiro();
+    const sCred = (mapFormas['Cartão Crédito'] || {}).saldo || 0;
+    const sCredBanco = (bancoAtv && mapBancos[bancoAtv]) ? mapBancos[bancoAtv].credito : null;
+    elCredito.textContent = (sCredBanco !== null && sCredBanco !== 0)
+      ? `${fmtMoedaFin(sCred)} (${bancoAtv}: ${fmtMoedaFin(sCredBanco)})`
+      : fmtMoedaFin(sCred);
+  }
+  document.querySelectorAll('.fin-caixa-forma-btn').forEach(btn => {
+    const fBtn = btn.getAttribute('data-forma');
+    const isAtv = fBtn === _finCaixaFormaAtiva;
+    btn.style.outline = isAtv ? '2px solid #fff' : 'none';
+    btn.style.opacity = isAtv ? '1' : '0.72';
+  });
+
+  const infoFormaAtiva = (_finCaixaFormaAtiva && _finCaixaFormaAtiva !== 'todos') ? (mapFormas[_finCaixaFormaAtiva] || { entradas: 0, saidas: 0, saldo: 0 }) : null;
+  const saldoExibido = infoFormaAtiva ? infoFormaAtiva.saldo : saldoLiquidoTotal;
 
   const elRec = document.getElementById('fin-kpi-receitas');
   if (elRec) elRec.textContent = fmtMoedaFin(totalReceitas);
@@ -29180,12 +29588,14 @@ function renderFinanceiro() {
 
   const elSaldo = document.getElementById('fin-kpi-saldo');
   if (elSaldo) {
-    elSaldo.textContent = fmtMoedaFin(saldoLiquido);
-    elSaldo.style.color = saldoLiquido >= 0 ? '#4ade80' : '#ef4444';
+    elSaldo.textContent = fmtMoedaFin(saldoExibido);
+    elSaldo.style.color = saldoExibido >= 0 ? '#4ade80' : '#ef4444';
   }
   const elSaldoSub = document.getElementById('fin-kpi-saldo-sub');
   if (elSaldoSub) {
-    elSaldoSub.textContent = `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}`;
+    elSaldoSub.textContent = infoFormaAtiva
+      ? `${_finCaixaFormaAtiva} · Ent: ${fmtMoedaFin(infoFormaAtiva.entradas)} − Saí: ${fmtMoedaFin(infoFormaAtiva.saidas)}`
+      : `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}`;
   }
 
   // Calcular Total Almoço / Restaurante
@@ -29271,7 +29681,8 @@ function renderFinanceiro() {
         osPago: calc.osPago,
         osPendente: calc.osPendente,
         data: o.data_orc || o.data || (o.dados && o.dados.data) || '',
-        forma: o.forma || (o.dados && o.dados.forma) || 'A combinar',
+        forma: o.forma_pagamento || o.forma || (o.dados && o.dados.forma) || 'A combinar',
+        banco: o.banco_pagamento || '',
         osId: o.id
       });
     }
@@ -29354,7 +29765,7 @@ function renderFinanceiro() {
               ${badgeOrigem}
             </div>
             <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-              📁 ${esc(m.categoria || 'Geral')} · 📅 ${m.data ? m.data.split('-').reverse().join('/') : 'Sem data'} ${m.forma ? '· 💳 ' + esc(m.forma) : ''}
+              📁 ${esc(m.categoria || 'Geral')} · 📅 ${m.data ? m.data.split('-').reverse().join('/') : 'Sem data'} ${m.forma ? '· 💳 ' + esc(m.forma) : ''}${m.banco ? ' · 🏦 ' + esc(m.banco) : ''}
             </div>
             ${infoFatStatus}
           </div>
@@ -29386,7 +29797,9 @@ function abrirModalNovoLancamentoFinanceiro(tipoPadrao = 'receita') {
   document.getElementById('fin-novo-cat').value = (tipoFinal === 'despesa') ? 'Despesas / Custos' : 'Vidros e Alumínio';
   document.getElementById('fin-novo-valor').value = '';
   document.getElementById('fin-novo-data').value = new Date().toISOString().split('T')[0];
-  document.getElementById('fin-novo-forma').value = 'PIX';
+  document.getElementById('fin-novo-forma').value = (_finCaixaFormaAtiva && _finCaixaFormaAtiva !== 'todos') ? _finCaixaFormaAtiva : 'PIX';
+  popularSelectBancosFinanceiro('fin-novo-banco', obterBancoAtivoFinanceiro());
+  finNovoAoMudarForma();
   const m = document.getElementById('modal-fin-lancamento');
   if (m) m.style.display = 'flex';
 }
@@ -29550,6 +29963,7 @@ function salvarNovoLancamentoFinanceiro() {
   const valRaw = document.getElementById('fin-novo-valor').value.trim();
   const data = document.getElementById('fin-novo-data').value;
   const forma = document.getElementById('fin-novo-forma').value;
+  const banco = (forma === 'Dinheiro Espécie') ? '' : (document.getElementById('fin-novo-banco')?.value || '');
 
   const valor = parseNum(valRaw);
   if (!desc) { alert('Informe a descrição do lançamento.'); return; }
@@ -29563,7 +29977,8 @@ function salvarNovoLancamentoFinanceiro() {
     categoria: cat || 'Geral',
     valor,
     data,
-    forma
+    forma,
+    banco
   });
   salvarLancamentosFinanceiros(lancamentos);
   fecharModalNovoLancamentoFinanceiro();
