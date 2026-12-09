@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.136').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.137').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2569,6 +2569,8 @@
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('comissoes')" style="flex:1;min-width:95px;padding:6px 8px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.14);color:#fbbf24;font-size:10.5px;font-weight:800;cursor:pointer;">💰 Pagar Comissões</button>
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('almoco')" style="flex:1;min-width:105px;padding:6px 8px;border-radius:8px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.14);color:#fda4af;font-size:10.5px;font-weight:800;cursor:pointer;">🍛 Pagar Almoço/Rest.</button>
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('funcionarios')" style="flex:1;min-width:105px;padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:10.5px;font-weight:800;cursor:pointer;">👷 Pagar Funcionários</button>
+          <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('material')" style="flex:1;min-width:115px;padding:6px 8px;border-radius:8px;border:1px solid rgba(234,179,8,0.45);background:rgba(234,179,8,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">📦 Pagar Pedido Material</button>
+          <button type="button" onclick="event.stopPropagation();abrirDirecionamentoDoCaixa()" style="flex:1;min-width:110px;padding:6px 8px;border-radius:8px;border:1px solid rgba(139,92,246,0.5);background:rgba(139,92,246,0.18);color:#c4b5fd;font-size:10.5px;font-weight:800;cursor:pointer;">🎯 Direcionamento</button>
         </div>
       </div>
       <!-- Total Aprovado (Faturamento Realizado) -->
@@ -2760,10 +2762,16 @@
           <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-pagar-do-caixa').style.display='none'">✕</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;">
           <button type="button" id="fin-pgc-tab-comissoes" onclick="abrirModalPagarDoCaixa('comissoes')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.14);color:#fbbf24;font-size:11px;font-weight:800;cursor:pointer;">💰 Comissões</button>
           <button type="button" id="fin-pgc-tab-almoco" onclick="abrirModalPagarDoCaixa('almoco')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.14);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">🍛 Almoço/Rest.</button>
           <button type="button" id="fin-pgc-tab-funcionarios" onclick="abrirModalPagarDoCaixa('funcionarios')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">👷 Funcionários</button>
+          <button type="button" id="fin-pgc-tab-material" onclick="abrirModalPagarDoCaixa('material')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(234,179,8,0.45);background:rgba(234,179,8,0.14);color:#fde047;font-size:11px;font-weight:800;cursor:pointer;">📦 Pedido Material</button>
+        </div>
+
+        <div id="fin-pgc-mat-pasta-wrap" style="display:none;margin-bottom:8px;">
+          <label style="display:block;font-size:10.5px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">📁 Pasta / Cliente (Pedido de Material):</label>
+          <select id="fin-pgc-mat-pasta" onchange="finPgcMudarPastaMaterial(this.value)" style="width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(234,179,8,0.4);background:#15182b;color:#fff;font-size:12px;font-weight:700;"></select>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -2791,6 +2799,26 @@
         <div style="display:flex;gap:8px;">
           <button type="button" onclick="document.getElementById('modal-fin-pagar-do-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Cancelar</button>
           <button type="button" onclick="confirmarPagarDoCaixaFin()" style="flex:1.8;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(34,197,94,0.35);">✅ Confirmar Pagamento do Caixa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: DIRECIONAMENTO DO SALDO LÍQUIDO / CAIXA ── -->
+    <div id="modal-fin-direcionamento-caixa" class="modal-overlay" style="display:none;z-index:100001;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:580px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid rgba(139,92,246,0.6);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#c4b5fd;">🎯 Direcionamento do Caixa (O.S. Aprovadas)</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">
+              Caixa atual: <strong id="fin-dir-caixa-saldo" style="color:#4ade80;">R$ 0,00</strong> · Descontado (Confirmado): <strong id="fin-dir-caixa-total-desc" style="color:#c4b5fd;">R$ 0,00</strong>
+            </div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-direcionamento-caixa').style.display='none'">✕</button>
+        </div>
+        <div id="fin-dir-caixa-lista" style="overflow-y:auto;flex:1;max-height:360px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="document.getElementById('modal-fin-direcionamento-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Fechar</button>
+          <button type="button" onclick="document.getElementById('modal-fin-direcionamento-caixa').style.display='none';var sec=document.getElementById('fin-direcionamento-os-section');if(sec)sec.scrollIntoView({behavior:'smooth',block:'start'});" style="flex:1.4;padding:10px;border-radius:10px;border:1px solid rgba(139,92,246,0.5);background:rgba(139,92,246,0.18);color:#c4b5fd;font-weight:800;font-size:12.5px;cursor:pointer;">↘️ Ir para Seção na Tela</button>
         </div>
       </div>
     </div>
@@ -28493,19 +28521,18 @@ function _finCalcDescontoDirecionamentoOs(o) {
   return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false };
 }
 
-function _finRenderDirecionamentoOsLista() {
-  const wrap = document.getElementById('fin-direcionamento-os-lista');
-  if (!wrap) return;
+function _finBuildDirecionamentoOsCardsHtml() {
   const aprovadas = (historico || []).filter(o => o && (o.status === 'aprovado' || o.status === 'modificacao_aprovada'));
   if (!aprovadas.length) {
-    wrap.innerHTML = '<div class="empty">Nenhuma O.S. aprovada para direcionamento ainda.</div>';
-    return;
+    return { html: '<div class="empty">Nenhuma O.S. aprovada para direcionamento ainda.</div>', totalDescontado: 0 };
   }
-  wrap.innerHTML = aprovadas.map(o => {
+  let totalDescontado = 0;
+  const html = aprovadas.map(o => {
     const numTxt = String(o.numero || ('#' + o.id));
     const cliNome = String(o.cliente || o.nome || (o.dados && o.dados.nome) || 'Cliente');
     const calcPg = _finCalcPagoEPendenteOs(o);
     const calcDir = _finCalcDescontoDirecionamentoOs(o);
+    totalDescontado += Number(calcDir.totalDesconto || 0);
     const temDir = Boolean(o.direcionamento && Array.isArray(o.direcionamento.categorias) && o.direcionamento.categorias.length > 0);
     const dataFmt = o.data_orc || o.data || (o.dados && o.dados.data) || '';
     const badgeDir = calcDir.usandoConfirmados
@@ -28535,7 +28562,39 @@ function _finRenderDirecionamentoOsLista() {
         </div>
       </div>`;
   }).join('');
+  return { html, totalDescontado };
 }
+
+function _finRenderDirecionamentoOsLista() {
+  const { html, totalDescontado } = _finBuildDirecionamentoOsCardsHtml();
+  const wrap = document.getElementById('fin-direcionamento-os-lista');
+  if (wrap) wrap.innerHTML = html;
+
+  const modalLista = document.getElementById('fin-dir-caixa-lista');
+  if (modalLista) modalLista.innerHTML = html;
+
+  const elSaldoModal = document.getElementById('fin-dir-caixa-saldo');
+  if (elSaldoModal) {
+    const s = Number(window._finCaixaSaldoAtual || 0);
+    elSaldoModal.textContent = fmtMoedaFin(s);
+    elSaldoModal.style.color = s >= 0 ? '#4ade80' : '#ef4444';
+  }
+  const elTotDesc = document.getElementById('fin-dir-caixa-total-desc');
+  if (elTotDesc) elTotDesc.textContent = fmtMoedaFin(totalDescontado);
+}
+
+function abrirDirecionamentoDoCaixa() {
+  _finRenderDirecionamentoOsLista();
+  const modal = document.getElementById('modal-fin-direcionamento-caixa');
+  if (modal) {
+    modal.style.display = 'flex';
+  } else {
+    const sec = document.getElementById('fin-direcionamento-os-section');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+window.abrirDirecionamentoDoCaixa = abrirDirecionamentoDoCaixa;
 
 let _finDetalheTipoAtual = 'almoco';
 let _finDetalheFiltroAtual = 'todos';
@@ -28709,6 +28768,12 @@ window.finAlternarStatusDetalhe = finAlternarStatusDetalhe;
 
 let _finPgcTipo = 'comissoes';
 let _finPgcItens = [];
+let _finPgcMatPasta = 'todos';
+
+function finPgcMudarPastaMaterial(pasta) {
+  _finPgcMatPasta = pasta || 'todos';
+  _finPgcRenderizar();
+}
 
 function abrirModalPagarDoCaixa(tipo = 'comissoes') {
   _finPgcTipo = tipo || 'comissoes';
@@ -28718,17 +28783,48 @@ function abrirModalPagarDoCaixa(tipo = 'comissoes') {
   _finPgcRenderizar();
 }
 
+function _finPgcResolverInfoMaterial(it, comparisons) {
+  let cliente = String(it.cliente || '').trim();
+  let osNum = String(it.os || '').trim();
+  if ((!cliente || !osNum) && it.obs) {
+    const mObs = String(it.obs).match(/OS\s*#?([0-9a-zA-Z]+)?\s*\(([^)]+)\)/i);
+    if (mObs) {
+      if (!osNum && mObs[1]) osNum = '#' + mObs[1].trim();
+      if (!cliente && mObs[2]) cliente = mObs[2].trim();
+    }
+  }
+  const pasta = cliente || 'Outros / Geral';
+  const qtd = parseFloat(it.qtd || 1) || 1;
+  let unit = parseFloat(it.valor || 0) || 0;
+  let fornecedor = String(it.fornecedor || '').trim();
+
+  if (Array.isArray(comparisons) && comparisons.length && typeof encontrarCorrespondenciaComparativo === 'function') {
+    const match = encontrarCorrespondenciaComparativo(it.nome, comparisons);
+    if (match && Array.isArray(match.quotes)) {
+      const quotesValid = match.quotes.filter(q => (q.unitPrice || q.price || 0) > 0).sort((a, b) => (a.unitPrice || a.price || 0) - (b.unitPrice || b.price || 0));
+      if (unit <= 0 && quotesValid.length) {
+        unit = Number(quotesValid[0].unitPrice || quotesValid[0].price || 0);
+        if (!fornecedor) fornecedor = String(quotesValid[0].supplierName || '').trim();
+      }
+    }
+  }
+  return { pasta, cliente, osNum, qtd, unit, total: qtd * unit, fornecedor };
+}
+
 function _finPgcRenderizar() {
   const saldoAtual = Number(window._finCaixaSaldoAtual || 0);
   const elCaixa = document.getElementById('fin-pgc-caixa-atual');
   if (elCaixa) elCaixa.textContent = fmtMoedaFin(saldoAtual);
 
-  ['comissoes', 'almoco', 'funcionarios'].forEach(t => {
+  ['comissoes', 'almoco', 'funcionarios', 'material'].forEach(t => {
     const b = document.getElementById('fin-pgc-tab-' + t);
     if (!b) return;
     b.style.outline = t === _finPgcTipo ? '2px solid #fff' : 'none';
     b.style.opacity = t === _finPgcTipo ? '1' : '0.68';
   });
+
+  const matWrap = document.getElementById('fin-pgc-mat-pasta-wrap');
+  if (matWrap) matWrap.style.display = _finPgcTipo === 'material' ? 'block' : 'none';
 
   const parseMoedaPonto = (s) => {
     if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
@@ -28759,6 +28855,54 @@ function _finPgcRenderizar() {
         titulo: `${r.restauranteNome || r.local || 'Restaurante'} · ${r.funcNome || 'Colaborador'}`,
         sub: `📅 ${r.dataFmt || r.data || 'Sem data'} · ${r.forma || 'Pix'}`,
         valor: Number(r.valor || 0),
+        checked: true
+      });
+    });
+  } else if (_finPgcTipo === 'material') {
+    if (typeof sincronizarTodasOSAprovadasParaMateriais === 'function') {
+      try { sincronizarTodasOSAprovadasParaMateriais(); } catch(_) {}
+    }
+    const mats = (typeof carregarMateriais === 'function') ? carregarMateriais() : [];
+    const comparisons = (typeof obterComparacoesArmazenadas === 'function') ? obterComparacoesArmazenadas() : [];
+    const pendentesMat = mats.filter(m => m && m.status !== 'comprado');
+
+    const pastasMap = new Map();
+    pendentesMat.forEach(m => {
+      const info = _finPgcResolverInfoMaterial(m, comparisons);
+      const chave = info.pasta.toLowerCase();
+      if (!pastasMap.has(chave)) {
+        pastasMap.set(chave, { nome: info.pasta, os: info.osNum, count: 0 });
+      }
+      const reg = pastasMap.get(chave);
+      reg.count++;
+      if (info.osNum && !reg.os) reg.os = info.osNum;
+    });
+
+    const selPasta = document.getElementById('fin-pgc-mat-pasta');
+    if (selPasta) {
+      const pastas = Array.from(pastasMap.values()).sort((a, b) => a.nome.localeCompare(b.nome));
+      if (_finPgcMatPasta !== 'todos' && !pastasMap.has(_finPgcMatPasta.toLowerCase())) {
+        _finPgcMatPasta = 'todos';
+      }
+      selPasta.innerHTML = `<option value="todos">📋 Todas as Pastas (${pendentesMat.length} pendentes)</option>` +
+        pastas.map(p => `<option value="${esc(p.nome)}" ${_finPgcMatPasta.toLowerCase() === p.nome.toLowerCase() ? 'selected' : ''}>📁 ${esc(p.nome)}${p.os ? ' (' + esc(p.os) + ')' : ''} · ${p.count}</option>`).join('');
+    }
+
+    pendentesMat.forEach((m, idx) => {
+      const info = _finPgcResolverInfoMaterial(m, comparisons);
+      if (_finPgcMatPasta !== 'todos' && info.pasta.toLowerCase() !== _finPgcMatPasta.toLowerCase()) return;
+      const stTxt = m.status === 'pendente' ? '⏳ Pendente' : '🛒 A Comprar';
+      const unTxt = m.unidade || 'un';
+      const fornTxt = info.fornecedor ? ` · 🏪 ${info.fornecedor}` : '';
+      itens.push({
+        key: 'mat_' + (m.id || idx),
+        origem: 'material',
+        id: m.id,
+        unitValor: info.unit,
+        fornecedor: info.fornecedor,
+        titulo: `${m.nome || 'Material'} (${info.qtd} ${unTxt})`,
+        sub: `📁 ${info.pasta}${info.osNum ? ' · ' + info.osNum : ''} · ${stTxt}${fornTxt}`,
+        valor: info.total,
         checked: true
       });
     });
@@ -28910,6 +29054,23 @@ function confirmarPagarDoCaixaFin() {
     });
     localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
     if (typeof salvarRegistrosAlmoco === 'function') salvarRegistrosAlmoco(almRegs);
+  } else if (_finPgcTipo === 'material') {
+    const listaMat = (typeof carregarMateriais === 'function') ? carregarMateriais() : [];
+    const mapaSel = new Map(selecionados.map(s => [String(s.id), s]));
+    const hoje = new Date().toISOString().slice(0, 10);
+    listaMat.forEach(m => {
+      const sel = mapaSel.get(String(m.id));
+      if (!sel) return;
+      m.status = 'comprado';
+      m.pagoPeloCaixa = true;
+      m.pagoEm = hoje;
+      m.atualizadoEm = Date.now();
+      if (!m.formaPagamento) m.formaPagamento = 'Caixa / PIX';
+      if ((!m.valor || parseFloat(m.valor) <= 0) && sel.unitValor > 0) m.valor = sel.unitValor;
+      if (!m.fornecedor && sel.fornecedor) m.fornecedor = sel.fornecedor;
+    });
+    if (typeof salvarMateriais === 'function') salvarMateriais(listaMat);
+    else localStorage.setItem('sdv_pedidos_material', JSON.stringify(listaMat));
   } else {
     const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
     if (Array.isArray(bats)) {
@@ -28925,7 +29086,7 @@ function confirmarPagarDoCaixaFin() {
   }
 
   if (descontarCaixa && totalPago > 0) {
-    const labelsTipo = { comissoes: 'Comissões', almoco: 'Almoço / Restaurante', funcionarios: 'Funcionários' };
+    const labelsTipo = { comissoes: 'Comissões', almoco: 'Almoço / Restaurante', funcionarios: 'Funcionários', material: 'Pedido de Material' };
     const lancs = obterLancamentosFinanceiros();
     lancs.unshift({
       id: 'lanc_caixa_' + Date.now(),
@@ -28944,10 +29105,12 @@ function confirmarPagarDoCaixaFin() {
   renderFinanceiro();
   if (typeof renderRelatorioAlmoco === 'function') { try { renderRelatorioAlmoco(); } catch(_) {} }
   if (typeof renderComissoes === 'function') { try { renderComissoes(); } catch(_) {} }
+  if (typeof renderPedidosMaterial === 'function') { try { renderPedidosMaterial(); } catch(_) {} }
   if (typeof showToast === 'function') showToast(`✅ Pagamento de ${fmtMoedaFin(totalPago)} confirmado!`);
 }
 
 window.abrirModalPagarDoCaixa = abrirModalPagarDoCaixa;
+window.finPgcMudarPastaMaterial = finPgcMudarPastaMaterial;
 window.finPgcMarcarTodos = finPgcMarcarTodos;
 window.finPgcAtualizarTotais = finPgcAtualizarTotais;
 window.confirmarPagarDoCaixaFin = confirmarPagarDoCaixaFin;
