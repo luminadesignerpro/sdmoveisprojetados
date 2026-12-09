@@ -15554,6 +15554,7 @@
         var totalCombustivelPendente = 0;
         var countIntegrais = 0;
         var countMeioDia = 0;
+        var countHorasExtras = 0;
         var countFaltas = 0;
 
         batidasColab.forEach(function (b) {
@@ -15570,6 +15571,8 @@
 
           if (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta'))) {
             countFaltas++;
+          } else if (b.jornada === 'hora_extra' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('hora extra'))) {
+            countHorasExtras++;
           } else if (b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral'))) {
             countIntegrais++;
           } else {
@@ -15631,7 +15634,7 @@
             elSalario.previousElementSibling.innerHTML = '<span>💵</span> <span>Total Diárias</span>';
           }
           if (elSalario.nextElementSibling) {
-            elSalario.nextElementSibling.textContent = countIntegrais + ' dia(s) · ' + countMeioDia + ' meio dia' + (countFaltas > 0 ? (' · ' + countFaltas + ' falta(s)') : '');
+            elSalario.nextElementSibling.textContent = countIntegrais + ' dia(s) · ' + countMeioDia + ' meio dia' + (countHorasExtras > 0 ? (' · ' + countHorasExtras + ' h.extra') : '') + (countFaltas > 0 ? (' · ' + countFaltas + ' falta(s)') : '');
           }
         }
         if (elHora) {
@@ -15645,7 +15648,7 @@
         }
 
         if (elHT) {
-          elHT.textContent = `${countIntegrais + countMeioDia} jornada(s)`;
+          elHT.textContent = `${countIntegrais + countMeioDia + countHorasExtras} jornada(s)`;
           if (elHT.previousElementSibling) {
             elHT.previousElementSibling.innerHTML = '<span>⌛</span> <span>Pontos Batidos</span>';
           }
@@ -15706,11 +15709,16 @@
               var borderStatus = isFalta ? '#ef4444' : (isPago ? '#10b981' : '#f59e0b');
               var txtStatus = isFalta ? '📢 Empresa Avisada' : (isPago ? '✅ Pago' : '⏳ Pendente');
 
+              var isHE = (b.jornada === 'hora_extra' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('hora extra')));
+              var isTarde = (b.jornada === 'meio_tarde' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('tarde')));
+              var isManha = (b.jornada === 'meio_manha' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('manhã')));
               var badgeJornada = isFalta
                 ? '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:800;">🚫 Falta Justificada</span>'
-                : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral')))
-                  ? '<span style="background:rgba(37,99,235,0.18);border:1px solid #3b82f6;color:#93c5fd;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">☀️ Dia Trabalhado</span>'
-                  : '<span style="background:rgba(168,85,247,0.18);border:1px solid #a855f7;color:#d8b4fe;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">🌗 Meio Dia</span>');
+                : (isHE
+                  ? '<span style="background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#e9d5ff;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:800;">⏰ ' + (b.jornadaTexto || 'Hora Extra') + '</span>'
+                  : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral')))
+                    ? '<span style="background:rgba(37,99,235,0.18);border:1px solid #3b82f6;color:#93c5fd;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">☀️ Dia Trabalhado</span>'
+                    : '<span style="background:rgba(14,165,233,0.18);border:1px solid #38bdf8;color:#bae6fd;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">' + (isTarde ? '🌆 Meio Dia (Tarde)' : (isManha ? '☀️ Meio Dia (Manhã)' : '🌗 Meio Dia')) + '</span>'));
 
               var infoAlmoco = '';
               if (b.almoco && (b.almoco.valor || b.almoco.restaurante)) {
@@ -18847,15 +18855,32 @@
         } catch (_) { return null; }
       }
 
+      function calcularValorHoraExtraPonto() {
+        var hEl = document.getElementById('rbp-he-horas');
+        var vEl = document.getElementById('rbp-he-valor-hora');
+        var inpValor = document.getElementById('rbp-valor');
+        if (!hEl || !vEl || !inpValor) return;
+        var hNum = parseFloat(String(hEl.value || '').replace(',', '.')) || 0;
+        var vhNum = parseFloat(String(vEl.value || '').replace(/\./g, '').replace(',', '.')) || 0;
+        if (hNum > 0 && vhNum > 0) {
+          inpValor.value = (hNum * vhNum).toFixed(2).replace('.', ',');
+        }
+      }
+
       function selecionarJornadaPonto(tipo) {
+        if (tipo === 'meio_dia') tipo = 'meio_manha';
         _jornadaPontoAtiva = tipo;
         var cardInt = document.getElementById('rbp-card-integral');
-        var cardMeio = document.getElementById('rbp-card-meio');
+        var cardMeioM = document.getElementById('rbp-card-meio-manha');
+        var cardMeioT = document.getElementById('rbp-card-meio-tarde');
+        var cardHe = document.getElementById('rbp-card-hora-extra');
         var cardFalta = document.getElementById('rbp-card-falta');
         var grupoFalta = document.getElementById('rbp-grupo-falta');
         var grupoCliente = document.getElementById('rbp-grupo-cliente');
         var grupoValorStatus = document.getElementById('rbp-grupo-valor-status');
+        var grupoHoraExtra = document.getElementById('rbp-grupo-hora-extra');
         var grupoAlmoco = document.getElementById('rbp-grupo-almoco');
+        var chkAlmoco = document.getElementById('rbp-almoco-ativo');
         var boxCombustivel = document.getElementById('rbp-box-combustivel');
         var grupoDesc = document.getElementById('rbp-grupo-descricao');
         var btnSalvar = document.getElementById('rbp-btn-salvar');
@@ -18864,17 +18889,31 @@
         var selFunc = document.getElementById('rbp-funcionario');
         var cfg = selFunc ? getDadosConfigFuncionario(selFunc.value) : null;
 
-        var resetCard = function (el, isRed) {
+        var resetCard = function (el, variant) {
           if (!el) return;
-          el.style.border = isRed ? '1.5px solid rgba(239,68,68,0.35)' : '1.5px solid rgba(255,255,255,0.12)';
-          el.style.background = isRed ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.04)';
-          if (el.children[0]) el.children[0].style.color = isRed ? '#fca5a5' : '#cbd5e1';
-          if (el.children[1]) el.children[1].style.color = isRed ? '#f87171' : '#94a3b8';
+          if (variant === 'red') {
+            el.style.border = '1.5px solid rgba(239,68,68,0.35)';
+            el.style.background = 'rgba(239,68,68,0.08)';
+            if (el.children[0]) el.children[0].style.color = '#fca5a5';
+            if (el.children[1]) el.children[1].style.color = '#f87171';
+          } else if (variant === 'purple') {
+            el.style.border = '1.5px solid rgba(168,85,247,0.35)';
+            el.style.background = 'rgba(168,85,247,0.08)';
+            if (el.children[0]) el.children[0].style.color = '#d8b4fe';
+            if (el.children[1]) el.children[1].style.color = '#c084fc';
+          } else {
+            el.style.border = '1.5px solid rgba(255,255,255,0.12)';
+            el.style.background = 'rgba(255,255,255,0.04)';
+            if (el.children[0]) el.children[0].style.color = '#cbd5e1';
+            if (el.children[1]) el.children[1].style.color = '#94a3b8';
+          }
         };
 
-        resetCard(cardInt, false);
-        resetCard(cardMeio, false);
-        resetCard(cardFalta, true);
+        resetCard(cardInt, 'default');
+        resetCard(cardMeioM, 'default');
+        resetCard(cardMeioT, 'default');
+        resetCard(cardHe, 'purple');
+        resetCard(cardFalta, 'red');
 
         if (tipo === 'falta') {
           if (cardFalta) {
@@ -18886,6 +18925,7 @@
           if (grupoFalta) grupoFalta.style.display = 'flex';
           if (grupoCliente) grupoCliente.style.display = 'none';
           if (grupoValorStatus) grupoValorStatus.style.display = 'none';
+          if (grupoHoraExtra) grupoHoraExtra.style.display = 'none';
           if (grupoAlmoco) grupoAlmoco.style.display = 'none';
           if (boxCombustivel) boxCombustivel.style.display = 'none';
           if (grupoDesc) grupoDesc.style.display = 'none';
@@ -18901,7 +18941,6 @@
         if (grupoFalta) grupoFalta.style.display = 'none';
         if (grupoCliente) grupoCliente.style.display = 'flex';
         if (grupoValorStatus) grupoValorStatus.style.display = 'grid';
-        if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
         if (grupoDesc) grupoDesc.style.display = 'flex';
         if (btnSalvar) {
           btnSalvar.textContent = 'Salvar Ponto';
@@ -18909,58 +18948,82 @@
           btnSalvar.style.boxShadow = '0 4px 14px rgba(37,99,235,0.5)';
         }
 
-        if (tipo === 'integral') {
+        var desbloquearValor = function (valPadrao) {
+          if (!inpValor) return;
+          inpValor.value = valPadrao;
+          inpValor.readOnly = false;
+          inpValor.style.background = '#181a2c';
+          inpValor.style.cursor = 'text';
+          inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
+          inpValor.style.color = '#ffffff';
+          if (lockValor) lockValor.style.display = 'none';
+        };
+        var bloquearValor = function (valCfg) {
+          if (!inpValor) return;
+          inpValor.value = valCfg;
+          inpValor.readOnly = true;
+          inpValor.style.background = '#111322';
+          inpValor.style.cursor = 'not-allowed';
+          inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
+          inpValor.style.color = '#38bdf8';
+          if (lockValor) lockValor.style.display = 'inline';
+        };
+
+        if (tipo === 'hora_extra') {
+          if (cardHe) {
+            cardHe.style.border = '2px solid #a855f7';
+            cardHe.style.background = 'rgba(168,85,247,0.24)';
+            if (cardHe.children[0]) cardHe.children[0].style.color = '#f3e8ff';
+            if (cardHe.children[1]) cardHe.children[1].style.color = '#d8b4fe';
+          }
+          if (grupoHoraExtra) grupoHoraExtra.style.display = 'flex';
+          if (grupoAlmoco) grupoAlmoco.style.display = 'none';
+          if (chkAlmoco) chkAlmoco.checked = false;
+          if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(false);
+          desbloquearValor('0,00');
+          calcularValorHoraExtraPonto();
+          if (boxCombustivel) boxCombustivel.style.display = 'none';
+          return;
+        }
+
+        if (grupoHoraExtra) grupoHoraExtra.style.display = 'none';
+
+        if (tipo === 'meio_tarde') {
+          if (cardMeioT) {
+            cardMeioT.style.border = '2px solid #3b82f6';
+            cardMeioT.style.background = 'rgba(37,99,235,0.25)';
+            if (cardMeioT.children[0]) cardMeioT.children[0].style.color = '#93c5fd';
+            if (cardMeioT.children[1]) cardMeioT.children[1].style.color = '#60a5fa';
+          }
+          if (grupoAlmoco) grupoAlmoco.style.display = 'none';
+          if (chkAlmoco) chkAlmoco.checked = false;
+          if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(false);
+          if (cfg && cfg.meiodia) bloquearValor(cfg.meiodia);
+          else desbloquearValor('80,00');
+        } else if (tipo === 'meio_manha') {
+          if (cardMeioM) {
+            cardMeioM.style.border = '2px solid #3b82f6';
+            cardMeioM.style.background = 'rgba(37,99,235,0.25)';
+            if (cardMeioM.children[0]) cardMeioM.children[0].style.color = '#93c5fd';
+            if (cardMeioM.children[1]) cardMeioM.children[1].style.color = '#60a5fa';
+          }
+          if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
+          if (chkAlmoco) chkAlmoco.checked = true;
+          if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(true);
+          if (cfg && cfg.meiodia) bloquearValor(cfg.meiodia);
+          else desbloquearValor('80,00');
+        } else {
           if (cardInt) {
             cardInt.style.border = '2px solid #3b82f6';
             cardInt.style.background = 'rgba(37,99,235,0.25)';
             if (cardInt.children[0]) cardInt.children[0].style.color = '#93c5fd';
             if (cardInt.children[1]) cardInt.children[1].style.color = '#60a5fa';
           }
-          if (inpValor) {
-            if (cfg && cfg.diaria) {
-              inpValor.value = cfg.diaria;
-              inpValor.readOnly = true;
-              inpValor.style.background = '#111322';
-              inpValor.style.cursor = 'not-allowed';
-              inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-              inpValor.style.color = '#38bdf8';
-              if (lockValor) lockValor.style.display = 'inline';
-            } else {
-              inpValor.value = '160,00';
-              inpValor.readOnly = false;
-              inpValor.style.background = '#181a2c';
-              inpValor.style.cursor = 'text';
-              inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
-              inpValor.style.color = '#ffffff';
-              if (lockValor) lockValor.style.display = 'none';
-            }
-          }
-        } else {
-          if (cardMeio) {
-            cardMeio.style.border = '2px solid #3b82f6';
-            cardMeio.style.background = 'rgba(37,99,235,0.25)';
-            if (cardMeio.children[0]) cardMeio.children[0].style.color = '#93c5fd';
-            if (cardMeio.children[1]) cardMeio.children[1].style.color = '#60a5fa';
-          }
-          if (inpValor) {
-            if (cfg && cfg.meiodia) {
-              inpValor.value = cfg.meiodia;
-              inpValor.readOnly = true;
-              inpValor.style.background = '#111322';
-              inpValor.style.cursor = 'not-allowed';
-              inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-              inpValor.style.color = '#38bdf8';
-              if (lockValor) lockValor.style.display = 'inline';
-            } else {
-              inpValor.value = '80,00';
-              inpValor.readOnly = false;
-              inpValor.style.background = '#181a2c';
-              inpValor.style.cursor = 'text';
-              inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
-              inpValor.style.color = '#ffffff';
-              if (lockValor) lockValor.style.display = 'none';
-            }
-          }
+          if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
+          if (chkAlmoco) chkAlmoco.checked = true;
+          if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(true);
+          if (cfg && cfg.diaria) bloquearValor(cfg.diaria);
+          else desbloquearValor('160,00');
         }
 
         // Reexibe combustível se o funcionário tiver configurado
@@ -18989,21 +19052,31 @@
         }
 
         if (cfg) {
-          // 1. Atualizar e BLOQUEAR Valor do Ponto
+          // 1. Atualizar e BLOQUEAR Valor do Ponto (exceto Hora Extra)
           if (inpValor) {
-            if (_jornadaPontoAtiva === 'meio_dia') {
-              inpValor.value = cfg.meiodia || '80,00';
+            if (_jornadaPontoAtiva === 'hora_extra') {
+              inpValor.readOnly = false;
+              inpValor.style.background = '#181a2c';
+              inpValor.style.cursor = 'text';
+              inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
+              inpValor.style.color = '#ffffff';
+              inpValor.title = '';
+              if (lockValor) lockValor.style.display = 'none';
             } else {
-              inpValor.value = cfg.diaria || '160,00';
+              if (_jornadaPontoAtiva === 'meio_dia' || _jornadaPontoAtiva === 'meio_manha' || _jornadaPontoAtiva === 'meio_tarde') {
+                inpValor.value = cfg.meiodia || '80,00';
+              } else {
+                inpValor.value = cfg.diaria || '160,00';
+              }
+              inpValor.readOnly = true;
+              inpValor.style.background = '#111322';
+              inpValor.style.cursor = 'not-allowed';
+              inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
+              inpValor.style.color = '#38bdf8';
+              inpValor.title = 'Valor bloqueado conforme dados salvos de ' + (cfg.nome || nome);
+              if (lockValor) lockValor.style.display = 'inline';
             }
-            inpValor.readOnly = true;
-            inpValor.style.background = '#111322';
-            inpValor.style.cursor = 'not-allowed';
-            inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-            inpValor.style.color = '#38bdf8';
-            inpValor.title = 'Valor bloqueado conforme dados salvos de ' + (cfg.nome || nome);
           }
-          if (lockValor) lockValor.style.display = 'inline';
 
           // 2. Atualizar e BLOQUEAR Valor do Almoço
           if (inpAlmocoValor) {
@@ -19049,7 +19122,8 @@
             inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
             inpValor.style.color = '#ffffff';
             inpValor.title = '';
-            if (_jornadaPontoAtiva === 'meio_dia') inpValor.value = '80,00';
+            if (_jornadaPontoAtiva === 'meio_dia' || _jornadaPontoAtiva === 'meio_manha' || _jornadaPontoAtiva === 'meio_tarde') inpValor.value = '80,00';
+            else if (_jornadaPontoAtiva === 'hora_extra') inpValor.value = '0,00';
             else inpValor.value = '160,00';
           }
           if (lockValor) lockValor.style.display = 'none';
@@ -19612,9 +19686,11 @@
         var selStatus = document.getElementById('rbp-status-pagto');
         var statusVal = selStatus ? selStatus.value : 'Pendente (A receber / Pagar)';
 
-        // Almoço
+        // Almoço (nunca incluído em Meio Dia Tarde ou Hora Extra)
         var chkAlmoco = document.getElementById('rbp-almoco-ativo');
-        var temAlmoco = chkAlmoco ? chkAlmoco.checked : false;
+        var temAlmoco = (_jornadaPontoAtiva === 'meio_tarde' || _jornadaPontoAtiva === 'hora_extra')
+          ? false
+          : (chkAlmoco ? chkAlmoco.checked : false);
         var almRestaurante = '';
         var almValor = '';
         var almStatus = '';
@@ -19653,13 +19729,23 @@
         var txtDesc = document.getElementById('rbp-descricao');
         var descVal = txtDesc ? txtDesc.value.trim() : '';
 
+        var heHorasVal = (document.getElementById('rbp-he-horas') || {}).value ? String(document.getElementById('rbp-he-horas').value).trim() : '';
+        var heValorHoraVal = (document.getElementById('rbp-he-valor-hora') || {}).value ? String(document.getElementById('rbp-he-valor-hora').value).trim() : '';
+        var labelJornadaFinal = 'Meio Dia (Turno Parcial)';
+        if (_jornadaPontoAtiva === 'integral') labelJornadaFinal = 'Dia Trabalhado (Integral)';
+        else if (_jornadaPontoAtiva === 'meio_manha') labelJornadaFinal = 'Meio Dia (Manhã)';
+        else if (_jornadaPontoAtiva === 'meio_tarde') labelJornadaFinal = 'Meio Dia (Tarde)';
+        else if (_jornadaPontoAtiva === 'hora_extra') labelJornadaFinal = 'Hora Extra' + (heHorasVal ? (' (' + heHorasVal + 'h)') : '');
+
         var novoRegistro = {
           id: 'ponto_' + Date.now(),
           data: dataVal,
           dataFormatada: dataFormatada,
           funcionario: funcVal,
           jornada: _jornadaPontoAtiva,
-          jornadaTexto: _jornadaPontoAtiva === 'integral' ? 'Dia Trabalhado (Integral)' : 'Meio Dia (Turno Parcial)',
+          jornadaTexto: labelJornadaFinal,
+          horasExtras: _jornadaPontoAtiva === 'hora_extra' ? heHorasVal : '',
+          valorHoraExtra: _jornadaPontoAtiva === 'hora_extra' ? heValorHoraVal : '',
           cliente: clienteVal,
           valor: valorVal,
           statusPagamento: statusVal,
@@ -20693,7 +20779,7 @@
         let totalGanhosPontos = 0, totalPontosPagos = 0, totalPontosPendentes = 0;
         let totalAlmoco = 0, totalAlmocoPago = 0, totalAlmocoPendente = 0;
         let totalCombustivel = 0, totalCombustivelPago = 0, totalCombustivelPendente = 0;
-        let countIntegrais = 0, countMeioDia = 0, countFaltas = 0;
+        let countIntegrais = 0, countMeioDia = 0, countHorasExtras = 0, countFaltas = 0;
 
         batidasColab.forEach(b => {
           const v = _fpixParseMoney(b.valor || '0');
@@ -20702,6 +20788,7 @@
           else totalPontosPendentes += v;
 
           if (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta'))) countFaltas++;
+          else if (b.jornada === 'hora_extra' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('hora extra'))) countHorasExtras++;
           else if (b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral'))) countIntegrais++;
           else countMeioDia++;
 
@@ -20736,10 +20823,10 @@
 
         const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
         setTxt('sff-val-total-diarias', _fpixFmtBRL(totalGanhosPontos));
-        setTxt('sff-sub-total-diarias', countIntegrais + ' dia(s) · ' + countMeioDia + ' meio dia' + (countFaltas > 0 ? (' · ' + countFaltas + ' falta(s)') : ''));
+        setTxt('sff-sub-total-diarias', countIntegrais + ' dia(s) · ' + countMeioDia + ' meio dia' + (countHorasExtras > 0 ? (' · ' + countHorasExtras + ' h.extra') : '') + (countFaltas > 0 ? (' · ' + countFaltas + ' falta(s)') : ''));
         setTxt('sff-val-diaria-meio', 'R$ ' + diariaExibir + ' / R$ ' + meiodiaExibir);
         setTxt('sff-sub-diaria-meio', 'Integral: R$ ' + diariaExibir + ' | Meio: R$ ' + meiodiaExibir);
-        setTxt('sff-val-pontos', (countIntegrais + countMeioDia) + ' jornada(s)');
+        setTxt('sff-val-pontos', (countIntegrais + countMeioDia + countHorasExtras) + ' jornada(s)');
         setTxt('sff-sub-pontos', 'Total Ganho: ' + _fpixFmtBRL(totalGanhosPontos));
         setTxt('sff-val-diarias-receber', _fpixFmtBRL(totalPontosPendentes));
         setTxt('sff-sub-diarias-receber', 'Pagas: ' + _fpixFmtBRL(totalPontosPagos) + ' | Pendente: ' + _fpixFmtBRL(totalPontosPendentes));
@@ -21221,8 +21308,11 @@
           } else {
             html = filtradas.map(b => {
               const isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+              const isHE = (b.jornada === 'hora_extra' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('hora extra')));
+              const isTarde = (b.jornada === 'meio_tarde' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('tarde')));
+              const isManha = (b.jornada === 'meio_manha' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('manhã')));
               const isPago = !isFalta && (b.statusPagamento || '').toLowerCase().includes('pago');
-              const tipoJornada = isFalta ? '🚫 Falta Justificada' : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral'))) ? '☀️ Diária Integral' : '🌗 Meio Dia');
+              const tipoJornada = isFalta ? '🚫 Falta Justificada' : (isHE ? ('⏰ ' + _fpixEsc(b.jornadaTexto || 'Hora Extra')) : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral'))) ? '☀️ Diária Integral' : (isTarde ? '🌆 Meio Dia (Tarde)' : (isManha ? '☀️ Meio Dia (Manhã)' : '🌗 Meio Dia'))));
               return `
                 <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 12px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
@@ -22237,17 +22327,27 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <!-- Dia Trabalhado -->
             <div id="rbp-card-integral" onclick="selecionarJornadaPonto('integral')"
-              style="padding:13px 10px;border:2px solid #3b82f6;background:rgba(37,99,235,0.25);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
-              <div style="font-size:14px;font-weight:800;color:#93c5fd;pointer-events:none;">Dia Trabalhado</div>
-              <div style="font-size:11.5px;color:#60a5fa;font-weight:600;pointer-events:none;">Integral (Diária cheia)
-              </div>
+              style="padding:12px 9px;border:2px solid #3b82f6;background:rgba(37,99,235,0.25);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+              <div style="font-size:13.5px;font-weight:800;color:#93c5fd;pointer-events:none;">Dia Trabalhado</div>
+              <div style="font-size:11px;color:#60a5fa;font-weight:600;pointer-events:none;">Integral (Diária cheia)</div>
             </div>
-            <!-- Meio Dia -->
-            <div id="rbp-card-meio" onclick="selecionarJornadaPonto('meio_dia')"
-              style="padding:13px 10px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
-              <div style="font-size:14px;font-weight:800;color:#cbd5e1;pointer-events:none;">Meio Dia</div>
-              <div style="font-size:11.5px;color:#94a3b8;font-weight:500;pointer-events:none;">Turno Parcial
-                (Manhã/Tarde)</div>
+            <!-- Hora Extra -->
+            <div id="rbp-card-hora-extra" onclick="selecionarJornadaPonto('hora_extra')"
+              style="padding:12px 9px;border:1.5px solid rgba(168,85,247,0.35);background:rgba(168,85,247,0.08);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+              <div style="font-size:13.5px;font-weight:800;color:#d8b4fe;pointer-events:none;">⏰ Hora Extra</div>
+              <div style="font-size:11px;color:#c084fc;font-weight:500;pointer-events:none;">Adicional / Horas Extras</div>
+            </div>
+            <!-- Meio Dia Manhã -->
+            <div id="rbp-card-meio-manha" onclick="selecionarJornadaPonto('meio_manha')"
+              style="padding:12px 9px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+              <div style="font-size:13.5px;font-weight:800;color:#cbd5e1;pointer-events:none;">☀️ Meio Dia Manhã</div>
+              <div style="font-size:11px;color:#94a3b8;font-weight:500;pointer-events:none;">Manhã (c/ Almoço)</div>
+            </div>
+            <!-- Meio Dia Tarde -->
+            <div id="rbp-card-meio-tarde" onclick="selecionarJornadaPonto('meio_tarde')"
+              style="padding:12px 9px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+              <div style="font-size:13.5px;font-weight:800;color:#cbd5e1;pointer-events:none;">🌆 Meio Dia Tarde</div>
+              <div style="font-size:11px;color:#94a3b8;font-weight:500;pointer-events:none;">Tarde (Sem Almoço)</div>
             </div>
             <!-- Falta (Justificar e Avisar Empresa) -->
             <div id="rbp-card-falta" onclick="selecionarJornadaPonto('falta')"
@@ -22313,6 +22413,29 @@
               <option value="Adiantamento" style="background:#181a2c;color:#ffffff;">Adiantamento</option>
             </select>
           </div>
+        </div>
+
+        <!-- SEÇÃO: HORA EXTRA (QUANTIDADE DE HORAS E VALOR POR HORA) -->
+        <div id="rbp-grupo-hora-extra"
+          style="display:none;background:rgba(168,85,247,0.09);border:1.5px solid rgba(168,85,247,0.4);border-radius:14px;padding:12px 14px;flex-direction:column;gap:8px;">
+          <div style="font-size:13px;font-weight:800;color:#e9d5ff;display:flex;align-items:center;gap:6px;">
+            <span>⏰</span> <span>Detalhes da Hora Extra</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <label style="font-size:11.5px;font-weight:700;color:#d8b4fe;">Qtd. Horas (ex: 2 ou 2,5)</label>
+              <input type="text" id="rbp-he-horas" inputmode="decimal" placeholder="Ex: 2"
+                oninput="if(typeof calcularValorHoraExtraPonto==='function')calcularValorHoraExtraPonto()"
+                style="width:100%;background:#181a2c;border:1.5px solid rgba(168,85,247,0.35);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;outline:none;box-sizing:border-box;">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <label style="font-size:11.5px;font-weight:700;color:#d8b4fe;">Valor / Hora (R$)</label>
+              <input type="text" id="rbp-he-valor-hora" inputmode="decimal" placeholder="Ex: 25,00"
+                oninput="if(typeof calcularValorHoraExtraPonto==='function')calcularValorHoraExtraPonto()"
+                style="width:100%;background:#181a2c;border:1.5px solid rgba(168,85,247,0.35);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;outline:none;box-sizing:border-box;">
+            </div>
+          </div>
+          <div style="font-size:11px;color:#c084fc;">Preencha horas x valor/hora ou digite o total da hora extra diretamente em Valor do Ponto abaixo.</div>
         </div>
 
         <!-- SEÇÃO: ALMOÇO / REFEIÇÃO (RESTAURANTE, VALOR, FORMA PAGAMENTO, PAGO OU PENDENTE) -->

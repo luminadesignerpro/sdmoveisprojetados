@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.132').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.133').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2557,7 +2557,7 @@
 
     <!-- KPI CARDS INTERATIVOS -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:16px;">
-      <!-- Total Aprovado -->
+      <!-- Total Aprovado (Faturamento Realizado) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('faturamento')" style="margin-bottom:0;padding:14px;border-left:4px solid #10b981;background:linear-gradient(135deg, rgba(16,185,129,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Faturamento e Entradas">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#34d399;text-transform:uppercase;letter-spacing:0.05em;">Faturamento Realizado</div>
@@ -2565,6 +2565,24 @@
         </div>
         <div id="fin-kpi-receitas" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">O.S. Aprovadas + Entradas</div>
+      </div>
+      <!-- Valores Pago (Faturamento) -->
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('faturamento_pago')" style="margin-bottom:0;padding:14px;border-left:4px solid #22c55e;background:linear-gradient(135deg, rgba(34,197,94,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver os Valores Pagos do Faturamento">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#4ade80;text-transform:uppercase;letter-spacing:0.05em;">✅ Valores Pago</div>
+          <span style="font-size:10.5px;color:#4ade80;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-faturamento-pago" style="font-size:22px;font-weight:900;color:#4ade80;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-faturamento-pago-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Recebidos de O.S. + Entradas</div>
+      </div>
+      <!-- Valores Pendentes (Faturamento) -->
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('faturamento_pendente')" style="margin-bottom:0;padding:14px;border-left:4px solid #eab308;background:linear-gradient(135deg, rgba(234,179,8,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Valores Pendentes do Faturamento">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#fde047;text-transform:uppercase;letter-spacing:0.05em;">⏳ Valores Pendentes</div>
+          <span style="font-size:10.5px;color:#fde047;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-faturamento-pendente" style="font-size:22px;font-weight:900;color:#fde047;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-faturamento-pendente-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Saldo a receber das O.S. aprovadas</div>
       </div>
       <!-- A Receber (Pendentes) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('pendentes')" style="margin-bottom:0;padding:14px;border-left:4px solid var(--gold);background:linear-gradient(135deg, rgba(201,168,76,0.08), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para abrir O.S. Pendentes no Histórico">
@@ -2601,6 +2619,24 @@
         </div>
         <div id="fin-kpi-comissoes" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
         <div id="fin-kpi-comissoes-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">0 pendentes · 0 pagas</div>
+      </div>
+      <!-- Total Almoço / Restaurante -->
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('almoco_restaurante')" style="margin-bottom:0;padding:14px;border-left:4px solid #fb7185;background:linear-gradient(135deg, rgba(251,113,133,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para abrir o Relatório de Almoço e Restaurantes">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#fda4af;text-transform:uppercase;letter-spacing:0.05em;">🍛 Total Almoço / Restaurante</div>
+          <span style="font-size:10.5px;color:#fda4af;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-almoco-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-almoco-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
+      </div>
+      <!-- Total Funcionários -->
+      <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('total_funcionarios')" style="margin-bottom:0;padding:14px;border-left:4px solid #38bdf8;background:linear-gradient(135deg, rgba(56,189,248,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o detalhamento de Valores dos Funcionários">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#7dd3fc;text-transform:uppercase;letter-spacing:0.05em;">👷 Total Funcionários</div>
+          <span style="font-size:10.5px;color:#7dd3fc;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-funcionarios-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-funcionarios-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pagos: R$ 0,00 | Pend: R$ 0,00</div>
       </div>
     </div>
 
@@ -2665,6 +2701,8 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-filter-fin active" id="btn-fin-filtro-todos" onclick="filtrarFinTipo('todos')">Todos</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-receitas" onclick="filtrarFinTipo('receita')">Entradas</button>
+          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-faturamento_pago" onclick="filtrarFinTipo('faturamento_pago')">✅ Pago</button>
+          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-faturamento_pendente" onclick="filtrarFinTipo('faturamento_pendente')">⏳ Pendentes</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-despesas" onclick="filtrarFinTipo('despesa')">Saídas</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-os" onclick="filtrarFinTipo('os')">O.S. Sistema</button>
         </div>
@@ -7113,14 +7151,24 @@
       <label style="font-size:13px;font-weight:700;color:#cbd5e1;">Opção de Jornada / Ponto *</label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <!-- Dia Trabalhado -->
-        <div id="rbp-card-integral" onclick="selecionarJornadaPonto('integral')" style="padding:13px 10px;border:2px solid #3b82f6;background:rgba(37,99,235,0.25);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
-          <div style="font-size:14px;font-weight:800;color:#93c5fd;pointer-events:none;">Dia Trabalhado</div>
-          <div style="font-size:11.5px;color:#60a5fa;font-weight:600;pointer-events:none;">Integral (Diária cheia)</div>
+        <div id="rbp-card-integral" onclick="selecionarJornadaPonto('integral')" style="padding:12px 9px;border:2px solid #3b82f6;background:rgba(37,99,235,0.25);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+          <div style="font-size:13.5px;font-weight:800;color:#93c5fd;pointer-events:none;">Dia Trabalhado</div>
+          <div style="font-size:11px;color:#60a5fa;font-weight:600;pointer-events:none;">Integral (Diária cheia)</div>
         </div>
-        <!-- Meio Dia -->
-        <div id="rbp-card-meio" onclick="selecionarJornadaPonto('meio_dia')" style="padding:13px 10px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
-          <div style="font-size:14px;font-weight:800;color:#cbd5e1;pointer-events:none;">Meio Dia</div>
-          <div style="font-size:11.5px;color:#94a3b8;font-weight:500;pointer-events:none;">Turno Parcial (Manhã/Tarde)</div>
+        <!-- Hora Extra -->
+        <div id="rbp-card-hora-extra" onclick="selecionarJornadaPonto('hora_extra')" style="padding:12px 9px;border:1.5px solid rgba(168,85,247,0.35);background:rgba(168,85,247,0.08);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+          <div style="font-size:13.5px;font-weight:800;color:#d8b4fe;pointer-events:none;">⏰ Hora Extra</div>
+          <div style="font-size:11px;color:#c084fc;font-weight:500;pointer-events:none;">Adicional / Horas Extras</div>
+        </div>
+        <!-- Meio Dia Manhã -->
+        <div id="rbp-card-meio-manha" onclick="selecionarJornadaPonto('meio_manha')" style="padding:12px 9px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+          <div style="font-size:13.5px;font-weight:800;color:#cbd5e1;pointer-events:none;">☀️ Meio Dia Manhã</div>
+          <div style="font-size:11px;color:#94a3b8;font-weight:500;pointer-events:none;">Manhã (c/ Almoço)</div>
+        </div>
+        <!-- Meio Dia Tarde -->
+        <div id="rbp-card-meio-tarde" onclick="selecionarJornadaPonto('meio_tarde')" style="padding:12px 9px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
+          <div style="font-size:13.5px;font-weight:800;color:#cbd5e1;pointer-events:none;">🌆 Meio Dia Tarde</div>
+          <div style="font-size:11px;color:#94a3b8;font-weight:500;pointer-events:none;">Tarde (Sem Almoço)</div>
         </div>
         <!-- Falta (Justificar e Avisar Empresa) -->
         <div id="rbp-card-falta" onclick="selecionarJornadaPonto('falta')" style="grid-column:1 / -1;padding:12px 10px;border:1.5px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.08);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:all 0.15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent;">
@@ -7171,6 +7219,24 @@
           <option value="Adiantamento" style="background:#181a2c;color:#ffffff;">Adiantamento</option>
         </select>
       </div>
+    </div>
+
+    <!-- SEÇÃO: HORA EXTRA (QUANTIDADE DE HORAS E VALOR POR HORA) -->
+    <div id="rbp-grupo-hora-extra" style="display:none;background:rgba(168,85,247,0.09);border:1.5px solid rgba(168,85,247,0.4);border-radius:14px;padding:12px 14px;flex-direction:column;gap:8px;">
+      <div style="font-size:13px;font-weight:800;color:#e9d5ff;display:flex;align-items:center;gap:6px;">
+        <span>⏰</span> <span>Detalhes da Hora Extra</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:11.5px;font-weight:700;color:#d8b4fe;">Qtd. Horas (ex: 2 ou 2,5)</label>
+          <input type="text" id="rbp-he-horas" inputmode="decimal" placeholder="Ex: 2" oninput="if(typeof calcularValorHoraExtraPonto==='function')calcularValorHoraExtraPonto()" style="width:100%;background:#181a2c;border:1.5px solid rgba(168,85,247,0.35);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;outline:none;box-sizing:border-box;">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:11.5px;font-weight:700;color:#d8b4fe;">Valor / Hora (R$)</label>
+          <input type="text" id="rbp-he-valor-hora" inputmode="decimal" placeholder="Ex: 25,00" oninput="if(typeof calcularValorHoraExtraPonto==='function')calcularValorHoraExtraPonto()" style="width:100%;background:#181a2c;border:1.5px solid rgba(168,85,247,0.35);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;outline:none;box-sizing:border-box;">
+        </div>
+      </div>
+      <div style="font-size:11px;color:#c084fc;">Preencha horas x valor/hora ou digite o total da hora extra diretamente em Valor do Ponto abaixo.</div>
     </div>
 
     <!-- SEÇÃO: ALMOÇO / REFEIÇÃO (RESTAURANTE, VALOR, FORMA PAGAMENTO, PAGO OU PENDENTE) -->
@@ -17000,6 +17066,7 @@ function verificarAtualizacoesAprovacoesPendentes() {
   if (alterou) {
     save(K.orders, historico);
     renderHist();
+    if (typeof renderFinanceiro === 'function') renderFinanceiro();
   }
 }
 
@@ -17519,6 +17586,7 @@ function processarConfirmacaoZapColada() {
     historico[idx].assinado_em = new Date().toISOString();
     save(K.orders, historico);
     renderHist();
+    if (typeof renderFinanceiro === 'function') renderFinanceiro();
   } else {
     showMsg('zap-confirm-feedback', `Aviso: Ordem ${numOs} não estava salva localmente, mas será registrada na nuvem.`, false);
   }
@@ -27528,6 +27596,7 @@ function salvarStatusOsModal() {
     historico[idx].status_pagamento = statusPag;
     save(K.orders, historico);
     renderHist();
+    if (typeof renderFinanceiro === 'function') renderFinanceiro();
   }
 
   // Atualiza senha se digitada
@@ -28255,16 +28324,48 @@ function salvarLancamentosFinanceiros(lista) {
   localStorage.setItem('sdv_financeiro_lancamentos', JSON.stringify(lista));
 }
 
+function _finCalcPagoEPendenteOs(o) {
+  const osTotal = parseNum(o && (o.total || (o.dados && o.dados.total) || 0));
+  const osDig = String((o && (o.numero || o.num || o.id)) || '').replace(/\D/g, '');
+  let pagoManual = parseNum(o && (o.valor_pago || o.valorPago || o.entrada || (o.dados && (o.dados.valor_pago || o.dados.entrada)) || 0));
+  try {
+    if (osDig) {
+      const rawPix = localStorage.getItem('sdv_cli_pix_resumo_' + osDig);
+      if (rawPix) {
+        const resPix = JSON.parse(rawPix);
+        const pixPago = Number((resPix && resPix.totalPago) || 0);
+        if (pixPago > pagoManual) pagoManual = pixPago;
+      }
+    }
+  } catch(_) {}
+  const stPag = String((o && o.status_pagamento) || '').toLowerCase();
+  if ((stPag.includes('quitado') || stPag.includes('pago total') || stPag === 'pago') && pagoManual < osTotal) {
+    pagoManual = osTotal;
+  }
+  const osPago = Math.min(osTotal, Math.max(0, pagoManual));
+  const osPendente = Math.max(0, osTotal - osPago);
+  return { osTotal, osPago, osPendente };
+}
+
 function renderFinanceiro() {
   const lancamentos = obterLancamentosFinanceiros();
   
   // Calcular totais das O.S.
   let faturadoOs = 0;
+  let faturadoPagoOs = 0;
+  let faturadoPendenteOs = 0;
+  let qtdOsPagas = 0;
+  let qtdOsPendentes = 0;
   let pendenteOs = 0;
   (historico || []).forEach(o => {
     const v = parseNum(o.total || (o.dados && o.dados.total) || 0);
     if (o.status === 'aprovado' || o.status === 'modificacao_aprovada') {
       faturadoOs += v;
+      const calc = _finCalcPagoEPendenteOs(o);
+      faturadoPagoOs += calc.osPago;
+      faturadoPendenteOs += calc.osPendente;
+      if (calc.osPago > 0) qtdOsPagas++;
+      if (calc.osPendente > 0) qtdOsPendentes++;
     } else if (o.status === 'pendente' || o.status === 'reajustar') {
       pendenteOs += v;
     }
@@ -28280,11 +28381,23 @@ function renderFinanceiro() {
   });
 
   const totalReceitas = faturadoOs + receitasManuais;
+  const totalFaturamentoPago = faturadoPagoOs + receitasManuais;
+  const totalFaturamentoPendente = faturadoPendenteOs;
   const totalDespesas = despesasManuais;
   const saldoLiquido = totalReceitas - totalDespesas;
 
   const elRec = document.getElementById('fin-kpi-receitas');
   if (elRec) elRec.textContent = fmtMoedaFin(totalReceitas);
+
+  const elFatPago = document.getElementById('fin-kpi-faturamento-pago');
+  if (elFatPago) elFatPago.textContent = fmtMoedaFin(totalFaturamentoPago);
+  const elFatPagoSub = document.getElementById('fin-kpi-faturamento-pago-sub');
+  if (elFatPagoSub) elFatPagoSub.textContent = `${qtdOsPagas} O.S. c/ pagamento + ${fmtMoedaFin(receitasManuais)} entradas`;
+
+  const elFatPend = document.getElementById('fin-kpi-faturamento-pendente');
+  if (elFatPend) elFatPend.textContent = fmtMoedaFin(totalFaturamentoPendente);
+  const elFatPendSub = document.getElementById('fin-kpi-faturamento-pendente-sub');
+  if (elFatPendSub) elFatPendSub.textContent = `${qtdOsPendentes} O.S. aprovada(s) a receber`;
 
   const elPend = document.getElementById('fin-kpi-pendentes');
   if (elPend) elPend.textContent = fmtMoedaFin(pendenteOs);
@@ -28298,19 +28411,75 @@ function renderFinanceiro() {
     elSaldo.style.color = saldoLiquido >= 0 ? '#4ade80' : '#ef4444';
   }
 
+  // Calcular Total Almoço / Restaurante
+  let almTotal = 0, almPago = 0, almPend = 0, almQtd = 0;
+  try {
+    const regsAlm = (typeof carregarRegistrosAlmocoCompletos === 'function') ? carregarRegistrosAlmocoCompletos() : [];
+    regsAlm.forEach(r => {
+      const va = Number((r && r.valor) || 0);
+      almTotal += va;
+      almQtd++;
+      if (String((r && r.statusPagamento) || '').toLowerCase().includes('pago')) almPago += va;
+      else almPend += va;
+    });
+  } catch(_) {}
+  const elAlmTot = document.getElementById('fin-kpi-almoco-total');
+  if (elAlmTot) elAlmTot.textContent = fmtMoedaFin(almTotal);
+  const elAlmSub = document.getElementById('fin-kpi-almoco-sub');
+  if (elAlmSub) elAlmSub.textContent = `Pagos: ${fmtMoedaFin(almPago)} | Pend: ${fmtMoedaFin(almPend)} (${almQtd}x)`;
+
+  // Calcular Total Funcionários (Diárias/Hora Extra + Combustível + Almoço das batidas)
+  let funcTotal = 0, funcPago = 0, funcPend = 0;
+  const parseMoedaPonto = (s) => {
+    if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
+    return parseFloat(String(s || '0').replace(/[^\d,\.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+  };
+  try {
+    const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    if (Array.isArray(bats)) {
+      bats.forEach(b => {
+        if (!b || b.jornada === 'falta') return;
+        const v = parseMoedaPonto(b.valor);
+        funcTotal += v;
+        if (String(b.statusPagamento || '').toLowerCase().includes('pago')) funcPago += v;
+        else funcPend += v;
+
+        if (b.almoco && b.almoco.valor) {
+          const av = parseMoedaPonto(b.almoco.valor);
+          funcTotal += av;
+          if (String(b.almoco.status || '').toLowerCase().includes('pago')) funcPago += av;
+          else funcPend += av;
+        }
+        if (b.combustivel && b.combustivel.valor) {
+          const cv = parseMoedaPonto(b.combustivel.valor);
+          funcTotal += cv;
+          if (String(b.combustivel.status || '').toLowerCase().includes('pago')) funcPago += cv;
+          else funcPend += cv;
+        }
+      });
+    }
+  } catch(_) {}
+  const elFuncTot = document.getElementById('fin-kpi-funcionarios-total');
+  if (elFuncTot) elFuncTot.textContent = fmtMoedaFin(funcTotal);
+  const elFuncSub = document.getElementById('fin-kpi-funcionarios-sub');
+  if (elFuncSub) elFuncSub.textContent = `Pagos: ${fmtMoedaFin(funcPago)} | Pend: ${fmtMoedaFin(funcPend)}`;
+
   // Montar lista de movimentações combinadas
   let listaMista = [];
 
   // Adicionar O.S. aprovadas
   (historico || []).forEach(o => {
     if (o.status === 'aprovado' || o.status === 'modificacao_aprovada') {
+      const calc = _finCalcPagoEPendenteOs(o);
       listaMista.push({
         id: 'os-' + o.id,
         origem: 'os',
         tipo: 'receita',
         descricao: `O.S. #${o.numero || o.num || o.id} - ${o.cliente || o.nome || (o.dados && o.dados.nome) || 'Cliente'}`,
         categoria: 'Orçamento / O.S.',
-        valor: parseNum(o.total || (o.dados && o.dados.total) || 0),
+        valor: calc.osTotal,
+        osPago: calc.osPago,
+        osPendente: calc.osPendente,
         data: o.data_orc || o.data || (o.dados && o.dados.data) || '',
         forma: o.forma || (o.dados && o.dados.forma) || 'A combinar',
         osId: o.id
@@ -28322,7 +28491,9 @@ function renderFinanceiro() {
   lancamentos.forEach(l => {
     listaMista.push({
       ...l,
-      origem: 'manual'
+      origem: 'manual',
+      osPago: l.tipo === 'receita' ? parseNum(l.valor) : 0,
+      osPendente: 0
     });
   });
 
@@ -28336,6 +28507,10 @@ function renderFinanceiro() {
   // Filtrar
   if (finFiltroAtual === 'receita') {
     listaMista = listaMista.filter(x => x.tipo === 'receita');
+  } else if (finFiltroAtual === 'faturamento_pago') {
+    listaMista = listaMista.filter(x => x.tipo === 'receita' && Number(x.osPago || 0) > 0);
+  } else if (finFiltroAtual === 'faturamento_pendente') {
+    listaMista = listaMista.filter(x => x.tipo === 'receita' && Number(x.osPendente || 0) > 0);
   } else if (finFiltroAtual === 'despesa') {
     listaMista = listaMista.filter(x => x.tipo === 'despesa');
   } else if (finFiltroAtual === 'os') {
@@ -28358,11 +28533,24 @@ function renderFinanceiro() {
       ? `<span style="font-size:10px;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);color:var(--gold-light);padding:2px 7px;border-radius:999px;font-weight:700;">O.S. Sistema</span>`
       : `<span style="font-size:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--muted);padding:2px 7px;border-radius:999px;font-weight:700;">Manual</span>`;
 
+    const infoFatStatus = (m.origem === 'os' && isReceita)
+      ? `<div style="font-size:11px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;">
+           <span style="color:#4ade80;font-weight:800;">✅ Pago: ${fmtMoedaFin(m.osPago)}</span>
+           <span style="color:${m.osPendente > 0 ? '#fde047' : '#94a3b8'};font-weight:800;">⏳ Pendente: ${fmtMoedaFin(m.osPendente)}</span>
+         </div>`
+      : '';
+
+    const valorExibido = finFiltroAtual === 'faturamento_pago'
+      ? fmtMoedaFin(m.osPago)
+      : (finFiltroAtual === 'faturamento_pendente' ? fmtMoedaFin(m.osPendente) : `${sinal} ${fmtMoedaFin(m.valor)}`);
+    const corExibido = finFiltroAtual === 'faturamento_pendente' ? '#fde047' : corVal;
+
     const acao = m.origem === 'manual'
       ? `<button class="item-del" onclick="excluirLancamentoFinanceiro('${m.id}')" title="Excluir lançamento" style="width:26px;height:26px;font-size:11px;">✕</button>`
-      : `<button class="btn btn-gold btn-xs" onclick="carregarOrcamento(${m.osId});if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();
-    goTab('orcamento');
-    if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>`;
+      : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+           <button class="btn btn-sec btn-xs" onclick="if(typeof abrirModalPortalOs==='function')abrirModalPortalOs('${m.osId}')" title="Informar Valor Pago / Status" style="padding:4px 8px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">💰 Pago</button>
+           <button class="btn btn-gold btn-xs" onclick="carregarOrcamento(${m.osId});if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();goTab('orcamento');if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>
+         </div>`;
 
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);gap:10px;flex-wrap:wrap;">
@@ -28378,11 +28566,12 @@ function renderFinanceiro() {
             <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
               📁 ${esc(m.categoria || 'Geral')} · 📅 ${m.data ? m.data.split('-').reverse().join('/') : 'Sem data'} ${m.forma ? '· 💳 ' + esc(m.forma) : ''}
             </div>
+            ${infoFatStatus}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="font-weight:900;font-size:15px;color:${corVal};white-space:nowrap;">
-            ${sinal} ${fmtMoedaFin(m.valor)}
+          <div style="font-weight:900;font-size:15px;color:${corExibido};white-space:nowrap;">
+            ${valorExibido}
           </div>
           ${acao}
         </div>
@@ -28393,9 +28582,9 @@ function renderFinanceiro() {
 
 function filtrarFinTipo(tipo) {
   finFiltroAtual = tipo;
-  ['todos','receitas','despesas','os'].forEach(f => {
+  ['todos','receitas','faturamento_pago','faturamento_pendente','despesas','os'].forEach(f => {
     const b = document.getElementById('btn-fin-filtro-' + f);
-    if (b) b.classList.toggle('active', (tipo === 'todos' && f === 'todos') || (tipo === 'receita' && f === 'receitas') || (tipo === 'despesa' && f === 'despesas') || (tipo === 'os' && f === 'os'));
+    if (b) b.classList.toggle('active', (tipo === 'todos' && f === 'todos') || (tipo === 'receita' && f === 'receitas') || (tipo === 'faturamento_pago' && f === 'faturamento_pago') || (tipo === 'faturamento_pendente' && f === 'faturamento_pendente') || (tipo === 'despesa' && f === 'despesas') || (tipo === 'os' && f === 'os'));
   });
   renderFinanceiro();
 }
@@ -28420,10 +28609,22 @@ function direcionarCardFinanceiro(destino) {
     }, 80);
     return;
   }
-  if (destino === 'faturamento') {
-    filtrarFinTipo('receita');
+  if (destino === 'faturamento' || destino === 'faturamento_pago' || destino === 'faturamento_pendente') {
+    filtrarFinTipo(destino === 'faturamento' ? 'receita' : destino);
     const sec = document.getElementById('fin-lista-movimentos');
     if (sec && sec.parentElement) sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (destino === 'almoco_restaurante') {
+    goTab('relatorio');
+    setTimeout(() => {
+      const el = document.getElementById('card-rel-almoco');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+    return;
+  }
+  if (destino === 'total_funcionarios') {
+    if (typeof abrirModalOpcoesDespesasFinanceiro === 'function') abrirModalOpcoesDespesasFinanceiro();
     return;
   }
   if (destino === 'saldo') {
@@ -49974,15 +50175,33 @@ function getDadosConfigFuncionario(nome) {
   } catch(_) { return null; }
 }
 
+function calcularValorHoraExtraPonto() {
+  var hEl = document.getElementById('rbp-he-horas');
+  var vEl = document.getElementById('rbp-he-valor-hora');
+  var inpValor = document.getElementById('rbp-valor');
+  if (!hEl || !vEl || !inpValor) return;
+  var hNum = parseFloat(String(hEl.value || '').replace(',', '.')) || 0;
+  var vhNum = parseFloat(String(vEl.value || '').replace(/\./g, '').replace(',', '.')) || 0;
+  if (hNum > 0 && vhNum > 0) {
+    inpValor.value = (hNum * vhNum).toFixed(2).replace('.', ',');
+  }
+}
+window.calcularValorHoraExtraPonto = calcularValorHoraExtraPonto;
+
 function selecionarJornadaPonto(tipo) {
+  if (tipo === 'meio_dia') tipo = 'meio_manha';
   _jornadaPontoAtiva = tipo;
   var cardInt = document.getElementById('rbp-card-integral');
-  var cardMeio = document.getElementById('rbp-card-meio');
+  var cardMeioM = document.getElementById('rbp-card-meio-manha');
+  var cardMeioT = document.getElementById('rbp-card-meio-tarde');
+  var cardHe = document.getElementById('rbp-card-hora-extra');
   var cardFalta = document.getElementById('rbp-card-falta');
   var grupoFalta = document.getElementById('rbp-grupo-falta');
   var grupoCliente = document.getElementById('rbp-grupo-cliente');
   var grupoValorStatus = document.getElementById('rbp-grupo-valor-status');
+  var grupoHoraExtra = document.getElementById('rbp-grupo-hora-extra');
   var grupoAlmoco = document.getElementById('rbp-grupo-almoco');
+  var chkAlmoco = document.getElementById('rbp-almoco-ativo');
   var boxCombustivel = document.getElementById('rbp-box-combustivel');
   var grupoDesc = document.getElementById('rbp-grupo-descricao');
   var btnSalvar = document.getElementById('rbp-btn-salvar');
@@ -49991,17 +50210,31 @@ function selecionarJornadaPonto(tipo) {
   var selFunc = document.getElementById('rbp-funcionario');
   var cfg = selFunc ? getDadosConfigFuncionario(selFunc.value) : null;
 
-  var resetCard = function(el, isRed) {
+  var resetCard = function(el, variant) {
     if (!el) return;
-    el.style.border = isRed ? '1.5px solid rgba(239,68,68,0.35)' : '1.5px solid rgba(255,255,255,0.12)';
-    el.style.background = isRed ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.04)';
-    if (el.children[0]) el.children[0].style.color = isRed ? '#fca5a5' : '#cbd5e1';
-    if (el.children[1]) el.children[1].style.color = isRed ? '#f87171' : '#94a3b8';
+    if (variant === 'red') {
+      el.style.border = '1.5px solid rgba(239,68,68,0.35)';
+      el.style.background = 'rgba(239,68,68,0.08)';
+      if (el.children[0]) el.children[0].style.color = '#fca5a5';
+      if (el.children[1]) el.children[1].style.color = '#f87171';
+    } else if (variant === 'purple') {
+      el.style.border = '1.5px solid rgba(168,85,247,0.35)';
+      el.style.background = 'rgba(168,85,247,0.08)';
+      if (el.children[0]) el.children[0].style.color = '#d8b4fe';
+      if (el.children[1]) el.children[1].style.color = '#c084fc';
+    } else {
+      el.style.border = '1.5px solid rgba(255,255,255,0.12)';
+      el.style.background = 'rgba(255,255,255,0.04)';
+      if (el.children[0]) el.children[0].style.color = '#cbd5e1';
+      if (el.children[1]) el.children[1].style.color = '#94a3b8';
+    }
   };
 
-  resetCard(cardInt, false);
-  resetCard(cardMeio, false);
-  resetCard(cardFalta, true);
+  resetCard(cardInt, 'default');
+  resetCard(cardMeioM, 'default');
+  resetCard(cardMeioT, 'default');
+  resetCard(cardHe, 'purple');
+  resetCard(cardFalta, 'red');
 
   if (tipo === 'falta') {
     if (cardFalta) {
@@ -50013,6 +50246,7 @@ function selecionarJornadaPonto(tipo) {
     if (grupoFalta) grupoFalta.style.display = 'flex';
     if (grupoCliente) grupoCliente.style.display = 'none';
     if (grupoValorStatus) grupoValorStatus.style.display = 'none';
+    if (grupoHoraExtra) grupoHoraExtra.style.display = 'none';
     if (grupoAlmoco) grupoAlmoco.style.display = 'none';
     if (boxCombustivel) boxCombustivel.style.display = 'none';
     if (grupoDesc) grupoDesc.style.display = 'none';
@@ -50028,7 +50262,6 @@ function selecionarJornadaPonto(tipo) {
   if (grupoFalta) grupoFalta.style.display = 'none';
   if (grupoCliente) grupoCliente.style.display = 'flex';
   if (grupoValorStatus) grupoValorStatus.style.display = 'grid';
-  if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
   if (grupoDesc) grupoDesc.style.display = 'flex';
   if (btnSalvar) {
     btnSalvar.textContent = 'Salvar Ponto';
@@ -50036,58 +50269,82 @@ function selecionarJornadaPonto(tipo) {
     btnSalvar.style.boxShadow = '0 4px 14px rgba(37,99,235,0.5)';
   }
 
-  if (tipo === 'integral') {
+  var desbloquearValor = function(valPadrao) {
+    if (!inpValor) return;
+    inpValor.value = valPadrao;
+    inpValor.readOnly = false;
+    inpValor.style.background = '#181a2c';
+    inpValor.style.cursor = 'text';
+    inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
+    inpValor.style.color = '#ffffff';
+    if (lockValor) lockValor.style.display = 'none';
+  };
+  var bloquearValor = function(valCfg) {
+    if (!inpValor) return;
+    inpValor.value = valCfg;
+    inpValor.readOnly = true;
+    inpValor.style.background = '#111322';
+    inpValor.style.cursor = 'not-allowed';
+    inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
+    inpValor.style.color = '#38bdf8';
+    if (lockValor) lockValor.style.display = 'inline';
+  };
+
+  if (tipo === 'hora_extra') {
+    if (cardHe) {
+      cardHe.style.border = '2px solid #a855f7';
+      cardHe.style.background = 'rgba(168,85,247,0.24)';
+      if (cardHe.children[0]) cardHe.children[0].style.color = '#f3e8ff';
+      if (cardHe.children[1]) cardHe.children[1].style.color = '#d8b4fe';
+    }
+    if (grupoHoraExtra) grupoHoraExtra.style.display = 'flex';
+    if (grupoAlmoco) grupoAlmoco.style.display = 'none';
+    if (chkAlmoco) chkAlmoco.checked = false;
+    if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(false);
+    desbloquearValor('0,00');
+    calcularValorHoraExtraPonto();
+    if (boxCombustivel) boxCombustivel.style.display = 'none';
+    return;
+  }
+
+  if (grupoHoraExtra) grupoHoraExtra.style.display = 'none';
+
+  if (tipo === 'meio_tarde') {
+    if (cardMeioT) {
+      cardMeioT.style.border = '2px solid #3b82f6';
+      cardMeioT.style.background = 'rgba(37,99,235,0.25)';
+      if (cardMeioT.children[0]) cardMeioT.children[0].style.color = '#93c5fd';
+      if (cardMeioT.children[1]) cardMeioT.children[1].style.color = '#60a5fa';
+    }
+    if (grupoAlmoco) grupoAlmoco.style.display = 'none';
+    if (chkAlmoco) chkAlmoco.checked = false;
+    if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(false);
+    if (cfg && cfg.meiodia) bloquearValor(cfg.meiodia);
+    else desbloquearValor('80,00');
+  } else if (tipo === 'meio_manha') {
+    if (cardMeioM) {
+      cardMeioM.style.border = '2px solid #3b82f6';
+      cardMeioM.style.background = 'rgba(37,99,235,0.25)';
+      if (cardMeioM.children[0]) cardMeioM.children[0].style.color = '#93c5fd';
+      if (cardMeioM.children[1]) cardMeioM.children[1].style.color = '#60a5fa';
+    }
+    if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
+    if (chkAlmoco) chkAlmoco.checked = true;
+    if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(true);
+    if (cfg && cfg.meiodia) bloquearValor(cfg.meiodia);
+    else desbloquearValor('80,00');
+  } else {
     if (cardInt) {
       cardInt.style.border = '2px solid #3b82f6';
       cardInt.style.background = 'rgba(37,99,235,0.25)';
       if (cardInt.children[0]) cardInt.children[0].style.color = '#93c5fd';
       if (cardInt.children[1]) cardInt.children[1].style.color = '#60a5fa';
     }
-    if (inpValor) {
-      if (cfg && cfg.diaria) {
-        inpValor.value = cfg.diaria;
-        inpValor.readOnly = true;
-        inpValor.style.background = '#111322';
-        inpValor.style.cursor = 'not-allowed';
-        inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-        inpValor.style.color = '#38bdf8';
-        if (lockValor) lockValor.style.display = 'inline';
-      } else {
-        inpValor.value = '160,00';
-        inpValor.readOnly = false;
-        inpValor.style.background = '#181a2c';
-        inpValor.style.cursor = 'text';
-        inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
-        inpValor.style.color = '#ffffff';
-        if (lockValor) lockValor.style.display = 'none';
-      }
-    }
-  } else {
-    if (cardMeio) {
-      cardMeio.style.border = '2px solid #3b82f6';
-      cardMeio.style.background = 'rgba(37,99,235,0.25)';
-      if (cardMeio.children[0]) cardMeio.children[0].style.color = '#93c5fd';
-      if (cardMeio.children[1]) cardMeio.children[1].style.color = '#60a5fa';
-    }
-    if (inpValor) {
-      if (cfg && cfg.meiodia) {
-        inpValor.value = cfg.meiodia;
-        inpValor.readOnly = true;
-        inpValor.style.background = '#111322';
-        inpValor.style.cursor = 'not-allowed';
-        inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-        inpValor.style.color = '#38bdf8';
-        if (lockValor) lockValor.style.display = 'inline';
-      } else {
-        inpValor.value = '80,00';
-        inpValor.readOnly = false;
-        inpValor.style.background = '#181a2c';
-        inpValor.style.cursor = 'text';
-        inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
-        inpValor.style.color = '#ffffff';
-        if (lockValor) lockValor.style.display = 'none';
-      }
-    }
+    if (grupoAlmoco) grupoAlmoco.style.display = 'flex';
+    if (chkAlmoco) chkAlmoco.checked = true;
+    if (typeof alternarCamposAlmocoPonto === 'function') alternarCamposAlmocoPonto(true);
+    if (cfg && cfg.diaria) bloquearValor(cfg.diaria);
+    else desbloquearValor('160,00');
   }
 
   // Reexibe combustível se o funcionário tiver configurado
@@ -50116,21 +50373,31 @@ function aoTrocarFuncionarioPonto(nome) {
   }
 
   if (cfg) {
-    // 1. Atualizar e BLOQUEAR Valor do Ponto
+    // 1. Atualizar e BLOQUEAR Valor do Ponto (exceto Hora Extra)
     if (inpValor) {
-      if (_jornadaPontoAtiva === 'meio_dia') {
-        inpValor.value = cfg.meiodia || '80,00';
+      if (_jornadaPontoAtiva === 'hora_extra') {
+        inpValor.readOnly = false;
+        inpValor.style.background = '#181a2c';
+        inpValor.style.cursor = 'text';
+        inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
+        inpValor.style.color = '#ffffff';
+        inpValor.title = '';
+        if (lockValor) lockValor.style.display = 'none';
       } else {
-        inpValor.value = cfg.diaria || '160,00';
+        if (_jornadaPontoAtiva === 'meio_dia' || _jornadaPontoAtiva === 'meio_manha' || _jornadaPontoAtiva === 'meio_tarde') {
+          inpValor.value = cfg.meiodia || '80,00';
+        } else {
+          inpValor.value = cfg.diaria || '160,00';
+        }
+        inpValor.readOnly = true;
+        inpValor.style.background = '#111322';
+        inpValor.style.cursor = 'not-allowed';
+        inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
+        inpValor.style.color = '#38bdf8';
+        inpValor.title = 'Valor bloqueado conforme dados salvos de ' + (cfg.nome || nome);
+        if (lockValor) lockValor.style.display = 'inline';
       }
-      inpValor.readOnly = true;
-      inpValor.style.background = '#111322';
-      inpValor.style.cursor = 'not-allowed';
-      inpValor.style.borderColor = 'rgba(56,189,248,0.3)';
-      inpValor.style.color = '#38bdf8';
-      inpValor.title = 'Valor bloqueado conforme dados salvos de ' + (cfg.nome || nome);
     }
-    if (lockValor) lockValor.style.display = 'inline';
 
     // 2. Atualizar e BLOQUEAR Valor do Almoço
     if (inpAlmocoValor) {
@@ -50176,7 +50443,8 @@ function aoTrocarFuncionarioPonto(nome) {
       inpValor.style.borderColor = 'rgba(255,255,255,0.12)';
       inpValor.style.color = '#ffffff';
       inpValor.title = '';
-      if (_jornadaPontoAtiva === 'meio_dia') inpValor.value = '80,00';
+      if (_jornadaPontoAtiva === 'meio_dia' || _jornadaPontoAtiva === 'meio_manha' || _jornadaPontoAtiva === 'meio_tarde') inpValor.value = '80,00';
+      else if (_jornadaPontoAtiva === 'hora_extra') inpValor.value = '0,00';
       else inpValor.value = '160,00';
     }
     if (lockValor) lockValor.style.display = 'none';
@@ -50722,9 +50990,11 @@ function salvarBatidaPontoModal() {
   var selStatus = document.getElementById('rbp-status-pagto');
   var statusVal = selStatus ? selStatus.value : 'Pendente (A receber / Pagar)';
 
-  // Almoço
+  // Almoço (nunca incluído em Meio Dia Tarde ou Hora Extra)
   var chkAlmoco = document.getElementById('rbp-almoco-ativo');
-  var temAlmoco = chkAlmoco ? chkAlmoco.checked : false;
+  var temAlmoco = (_jornadaPontoAtiva === 'meio_tarde' || _jornadaPontoAtiva === 'hora_extra')
+    ? false
+    : (chkAlmoco ? chkAlmoco.checked : false);
   var almRestaurante = '';
   var almValor = '';
   var almStatus = '';
@@ -50763,13 +51033,23 @@ function salvarBatidaPontoModal() {
   var txtDesc = document.getElementById('rbp-descricao');
   var descVal = txtDesc ? txtDesc.value.trim() : '';
 
+  var heHorasVal = (document.getElementById('rbp-he-horas') || {}).value ? String(document.getElementById('rbp-he-horas').value).trim() : '';
+  var heValorHoraVal = (document.getElementById('rbp-he-valor-hora') || {}).value ? String(document.getElementById('rbp-he-valor-hora').value).trim() : '';
+  var labelJornadaFinal = 'Meio Dia (Turno Parcial)';
+  if (_jornadaPontoAtiva === 'integral') labelJornadaFinal = 'Dia Trabalhado (Integral)';
+  else if (_jornadaPontoAtiva === 'meio_manha') labelJornadaFinal = 'Meio Dia (Manhã)';
+  else if (_jornadaPontoAtiva === 'meio_tarde') labelJornadaFinal = 'Meio Dia (Tarde)';
+  else if (_jornadaPontoAtiva === 'hora_extra') labelJornadaFinal = 'Hora Extra' + (heHorasVal ? (' (' + heHorasVal + 'h)') : '');
+
   var novoRegistro = {
     id: 'ponto_' + Date.now(),
     data: dataVal,
     dataFormatada: dataFormatada,
     funcionario: funcVal,
     jornada: _jornadaPontoAtiva,
-    jornadaTexto: _jornadaPontoAtiva === 'integral' ? 'Dia Trabalhado (Integral)' : 'Meio Dia (Turno Parcial)',
+    jornadaTexto: labelJornadaFinal,
+    horasExtras: _jornadaPontoAtiva === 'hora_extra' ? heHorasVal : '',
+    valorHoraExtra: _jornadaPontoAtiva === 'hora_extra' ? heValorHoraVal : '',
     cliente: clienteVal,
     valor: valorVal,
     statusPagamento: statusVal,
