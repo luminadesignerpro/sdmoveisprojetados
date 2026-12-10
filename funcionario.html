@@ -4617,6 +4617,17 @@
               🔄 Atualizar Extrato
             </button>
           </div>
+          <!-- Filtro por Dia da Semana -->
+          <div id="fin-extrato-dias-semana-bar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="fin-ext-dia-btn" data-dia="todos" onclick="filtrarExtratoBatidasDiaSemana('todos')" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.65);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Todos</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="1" onclick="filtrarExtratoBatidasDiaSemana(1)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Segunda</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="2" onclick="filtrarExtratoBatidasDiaSemana(2)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Terça</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="3" onclick="filtrarExtratoBatidasDiaSemana(3)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Quarta</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="4" onclick="filtrarExtratoBatidasDiaSemana(4)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Quinta</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="5" onclick="filtrarExtratoBatidasDiaSemana(5)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Sexta</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="6" onclick="filtrarExtratoBatidasDiaSemana(6)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Sábado</button>
+            <button type="button" class="fin-ext-dia-btn" data-dia="0" onclick="filtrarExtratoBatidasDiaSemana(0)" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Domingo</button>
+          </div>
           <div id="fin-lista-batidas-container" style="display:flex;flex-direction:column;gap:8px;">
             <!-- Preenchido dinamicamente via JS -->
           </div>
@@ -15479,6 +15490,29 @@
       }
       window.excluirBatidaPontoExtrato = excluirBatidaPontoExtrato;
 
+      var _extratoDiaSemanaFiltro = 'todos';
+
+      function obterInfoDiaSemanaPonto(rawData) {
+        var s = String(rawData || '').trim();
+        var nomes = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        var curtos = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        var dt = null;
+        var mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        var mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (mIso) dt = new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+        else if (mBr) dt = new Date(Number(mBr[3]), Number(mBr[2]) - 1, Number(mBr[1]));
+        if (!dt || isNaN(dt.getTime())) return { idx: -1, nome: '', curto: '' };
+        var idx = dt.getDay();
+        return { idx: idx, nome: nomes[idx] || '', curto: curtos[idx] || '' };
+      }
+
+      function filtrarExtratoBatidasDiaSemana(dia) {
+        _extratoDiaSemanaFiltro = (dia === 'todos' || dia === '' || dia === null || dia === undefined) ? 'todos' : Number(dia);
+        renderizarMeuSetorFinanceiro();
+      }
+      window.obterInfoDiaSemanaPonto = obterInfoDiaSemanaPonto;
+      window.filtrarExtratoBatidasDiaSemana = filtrarExtratoBatidasDiaSemana;
+
       function renderizarMeuSetorFinanceiro() {
         var colab = (typeof obterFuncionarioAtivoPonto === 'function') ? obterFuncionarioAtivoPonto() : { id: 100, nome: 'Samuel David', salario: 4500, valorHora: 20.45 };
         if (!colab) return;
@@ -15697,11 +15731,31 @@
         if (resumoSub) {
           resumoSub.innerHTML = batidasColab.length + ' batida(s) de ponto · Diárias a receber: <strong>R$ ' + totalPontosPendentes.toFixed(2).replace('.', ',') + '</strong> · Almoço Pagos: <strong>R$ ' + totalAlmocoPago.toFixed(2).replace('.', ',') + '</strong> / Pendente: <strong>R$ ' + totalAlmocoPendente.toFixed(2).replace('.', ',') + '</strong> · Combustível a receber: <strong>R$ ' + totalCombustivelPendente.toFixed(2).replace('.', ',') + '</strong>';
         }
+        document.querySelectorAll('.fin-ext-dia-btn').forEach(function (btn) {
+          var dAttr = btn.getAttribute('data-dia');
+          var ativo = (_extratoDiaSemanaFiltro === 'todos' && dAttr === 'todos') || (String(_extratoDiaSemanaFiltro) === String(dAttr));
+          btn.style.background = ativo ? 'rgba(56,189,248,0.26)' : 'rgba(255,255,255,0.05)';
+          btn.style.borderColor = ativo ? 'rgba(56,189,248,0.7)' : 'rgba(255,255,255,0.14)';
+          btn.style.color = ativo ? '#fff' : '#cbd5e1';
+          btn.style.fontWeight = ativo ? '800' : '700';
+        });
+
+        var batidasExibir = batidasColab;
+        if (_extratoDiaSemanaFiltro !== 'todos') {
+          batidasExibir = batidasColab.filter(function (b) {
+            var infoDia = obterInfoDiaSemanaPonto((b && (b.dataFormatada || b.data)) || '');
+            return infoDia.idx === Number(_extratoDiaSemanaFiltro);
+          });
+        }
+
         if (containerBatidas) {
           if (batidasColab.length === 0) {
             containerBatidas.innerHTML = '<div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.12);border-radius:12px;padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">Nenhuma batida de ponto registrada ainda para este colaborador. Registre batidas pelo botão <strong>Bater Ponto</strong> na tela principal para calcular automaticamente aqui.</div>';
+          } else if (batidasExibir.length === 0) {
+            var nomeDiaFiltro = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][Number(_extratoDiaSemanaFiltro)] || 'este dia';
+            containerBatidas.innerHTML = '<div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(56,189,248,0.28);border-radius:12px;padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">Nenhuma batida encontrada para <strong>' + nomeDiaFiltro + '</strong>. Toque em <strong>Todos</strong> para ver todas as batidas.</div>';
           } else {
-            containerBatidas.innerHTML = batidasColab.map(function (b) {
+            containerBatidas.innerHTML = batidasExibir.map(function (b) {
               var isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
               var isPago = !isFalta && (b.statusPagamento || '').toLowerCase().includes('pago');
               var corStatus = isFalta ? '#f87171' : (isPago ? '#10b981' : '#f59e0b');
@@ -15739,11 +15793,16 @@
               }
 
               var infoDesc = b.descricao ? '<div style="margin-top:4px;font-size:11px;color:#94a3b8;font-style:italic;">📝 ' + b.descricao + '</div>' : '';
+              var infoDiaSem = obterInfoDiaSemanaPonto(b.dataFormatada || b.data);
+              var badgeDiaSemana = infoDiaSem.nome
+                ? '<span style="background:rgba(139,92,246,0.2);border:1px solid rgba(139,92,246,0.45);color:#ddd6fe;font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:800;">🗓️ ' + infoDiaSem.nome + '</span>'
+                : '';
 
               return '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgba(0,0,0,0.2);">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">' +
                 '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
                 '<span style="font-size:13px;font-weight:800;color:#fff;">📅 ' + (b.dataFormatada || b.data) + '</span>' +
+                badgeDiaSemana +
                 badgeJornada +
                 '<span style="font-size:12px;color:#38bdf8;font-weight:700;">👤 ' + (b.cliente || 'Cliente') + '</span>' +
                 '</div>' +
@@ -21317,7 +21376,7 @@
                 <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 12px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                     <div>
-                      <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || 'Sem data')} · ${tipoJornada}</div>
+                      <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || 'Sem data')}${obterInfoDiaSemanaPonto(b.dataFormatada || b.data).nome ? ' (' + _fpixEsc(obterInfoDiaSemanaPonto(b.dataFormatada || b.data).nome) + ')' : ''} · ${tipoJornada}</div>
                       <div style="font-size:11px;color:#94a3b8;margin-top:2px;">👤 ${_fpixEsc(b.cliente || 'Cliente não informado')}${b.descricao ? ' · 📝 ' + _fpixEsc(b.descricao) : ''}</div>
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -21359,7 +21418,7 @@
               <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                   <div>
-                    <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || '')} · ${_fpixEsc(b.jornadaTexto || (b.jornada === 'integral' ? 'Dia Integral' : (isFalta ? 'Falta Justificada' : 'Meio Dia')))}</div>
+                    <div style="font-size:12.5px;font-weight:800;color:#fff;">📅 ${_fpixEsc(b.dataFormatada || b.data || '')}${obterInfoDiaSemanaPonto(b.dataFormatada || b.data).nome ? ' (' + _fpixEsc(obterInfoDiaSemanaPonto(b.dataFormatada || b.data).nome) + ')' : ''} · ${_fpixEsc(b.jornadaTexto || (b.jornada === 'integral' ? 'Dia Integral' : (isFalta ? 'Falta Justificada' : 'Meio Dia')))}</div>
                     <div style="font-size:11px;color:#94a3b8;">👤 ${_fpixEsc(b.cliente || 'Obra')} ${b.criadoEm ? '· 🕒 ' + _fpixEsc(String(b.criadoEm).slice(0, 19).replace('T', ' ')) : ''}</div>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
