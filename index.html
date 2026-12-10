@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.141').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.142').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2785,7 +2785,9 @@
           <button type="button" id="fin-det-btn-todos" onclick="finMudarFiltroDetalheStatus('todos')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Todos</button>
           <button type="button" id="fin-det-btn-pago" onclick="finMudarFiltroDetalheStatus('pago')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#4ade80;font-size:11.5px;font-weight:800;cursor:pointer;">✅ Pago</button>
           <button type="button" id="fin-det-btn-pendente" onclick="finMudarFiltroDetalheStatus('pendente')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.12);color:#fde047;font-size:11.5px;font-weight:800;cursor:pointer;">⏳ Pendente</button>
+          <button type="button" id="fin-det-btn-restaurante" onclick="finAlternarPainelRestaurantesDetalhe()" style="display:none;flex:1.25;padding:7px 8px;border-radius:8px;border:1px solid rgba(251,113,133,0.5);background:rgba(251,113,133,0.16);color:#fda4af;font-size:11.5px;font-weight:800;cursor:pointer;">🏪 Restaurante</button>
         </div>
+        <div id="fin-det-restaurantes-wrap" style="display:none;background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.35);border-radius:12px;padding:10px;margin-bottom:10px;max-height:200px;overflow-y:auto;"></div>
         <div id="fin-det-st-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
@@ -28928,10 +28930,14 @@ window.abrirDirecionamentoDoCaixa = abrirDirecionamentoDoCaixa;
 
 let _finDetalheTipoAtual = 'almoco';
 let _finDetalheFiltroAtual = 'todos';
+let _finDetalheRestauranteFiltro = 'todos';
+let _finDetalheRestaurantesAberto = false;
 
 function abrirModalFinDetalheStatus(tipo, filtro = 'todos') {
   _finDetalheTipoAtual = tipo || 'almoco';
   _finDetalheFiltroAtual = filtro || 'todos';
+  _finDetalheRestauranteFiltro = 'todos';
+  _finDetalheRestaurantesAberto = false;
   const m = document.getElementById('modal-fin-detalhe-status');
   if (m) m.style.display = 'flex';
   finRenderizarModalDetalheStatus();
@@ -28942,10 +28948,26 @@ function finMudarFiltroDetalheStatus(filtro) {
   finRenderizarModalDetalheStatus();
 }
 
+function finAlternarPainelRestaurantesDetalhe() {
+  _finDetalheRestaurantesAberto = !_finDetalheRestaurantesAberto;
+  finRenderizarModalDetalheStatus();
+}
+
+function finSelecionarRestauranteDetalhe(nomeRest) {
+  _finDetalheRestauranteFiltro = nomeRest || 'todos';
+  if (_finDetalheRestauranteFiltro !== 'todos') _finDetalheRestaurantesAberto = false;
+  finRenderizarModalDetalheStatus();
+}
+
+window.finAlternarPainelRestaurantesDetalhe = finAlternarPainelRestaurantesDetalhe;
+window.finSelecionarRestauranteDetalhe = finSelecionarRestauranteDetalhe;
+
 function finRenderizarModalDetalheStatus() {
   const tit = document.getElementById('fin-det-st-titulo');
   const sub = document.getElementById('fin-det-st-sub');
   const listaEl = document.getElementById('fin-det-st-lista');
+  const restBtn = document.getElementById('fin-det-btn-restaurante');
+  const restWrap = document.getElementById('fin-det-restaurantes-wrap');
   if (!listaEl) return;
 
   ['todos', 'pago', 'pendente'].forEach(f => {
@@ -28955,6 +28977,13 @@ function finRenderizarModalDetalheStatus() {
     b.style.outline = ativo ? '2px solid #fff' : 'none';
     b.style.opacity = ativo ? '1' : '0.72';
   });
+
+  if (restBtn) {
+    const isAlmoco = _finDetalheTipoAtual === 'almoco';
+    restBtn.style.display = isAlmoco ? 'inline-block' : 'none';
+    restBtn.style.outline = (_finDetalheRestaurantesAberto || _finDetalheRestauranteFiltro !== 'todos') ? '2px solid #fff' : 'none';
+    restBtn.textContent = _finDetalheRestauranteFiltro !== 'todos' ? ('🏪 ' + _finDetalheRestauranteFiltro) : '🏪 Restaurante';
+  }
 
   const parseMoedaPonto = (s) => {
     if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
@@ -28968,11 +28997,15 @@ function finRenderizarModalDetalheStatus() {
     try { regs = (typeof carregarRegistrosAlmocoCompletos === 'function') ? carregarRegistrosAlmocoCompletos() : []; } catch(_) {}
     regs.forEach(r => {
       const isPago = String(r.statusPagamento || '').toLowerCase().includes('pago');
+      const restNome = (typeof _extrairNomeRestauranteLimpo === 'function'
+        ? _extrairNomeRestauranteLimpo(r.restauranteNome || r.local)
+        : (r.restauranteNome || r.local || 'Restaurante')) || 'Restaurante';
       itens.push({
         id: r.id || '',
         origem: String(r.id || '').startsWith('ponto_alm_') ? 'ponto_almoco' : 'almoco_reg',
         campo: 'almoco',
-        titulo: `${r.restauranteNome || r.local || 'Restaurante'} · ${r.funcNome || 'Colaborador'}`,
+        restaurante: restNome,
+        titulo: `${restNome} · ${r.funcNome || 'Colaborador'}`,
         data: r.dataFmt || r.data || '',
         valor: Number(r.valor || 0),
         isPago,
@@ -29037,11 +29070,63 @@ function finRenderizarModalDetalheStatus() {
     });
   }
 
-  const totPago = itens.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
-  const totPend = itens.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
+  // Painel de Restaurantes (somente no modo Almoço / Restaurante)
+  if (restWrap) {
+    if (_finDetalheTipoAtual === 'almoco' && _finDetalheRestaurantesAberto) {
+      const mapaRest = new Map();
+      itens.forEach(it => {
+        const rk = it.restaurante || 'Restaurante';
+        if (!mapaRest.has(rk)) mapaRest.set(rk, { nome: rk, total: 0, pago: 0, pendente: 0, qtd: 0 });
+        const row = mapaRest.get(rk);
+        row.total += it.valor;
+        row.qtd += 1;
+        if (it.isPago) row.pago += it.valor;
+        else row.pendente += it.valor;
+      });
+      const restLista = Array.from(mapaRest.values()).sort((a, b) => b.total - a.total);
+      restWrap.style.display = 'block';
+      restWrap.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="font-size:11.5px;font-weight:900;color:#fda4af;">🏪 Selecione um Restaurante</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${_finDetalheRestauranteFiltro !== 'todos' ? `<button type="button" onclick="finSelecionarRestauranteDetalhe('todos')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;">📋 Ver Todos</button>` : ''}
+            <button type="button" onclick="if(typeof abrirModalRestaurantesAlmoco==='function')abrirModalRestaurantesAlmoco()" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.18);color:var(--gold-light);font-size:10.5px;font-weight:800;cursor:pointer;">➕ Gerenciar</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${restLista.length ? restLista.map(r => {
+            const ativoR = _finDetalheRestauranteFiltro === r.nome;
+            return `
+              <div onclick="finSelecionarRestauranteDetalhe('${esc(r.nome).replace(/'/g, "\\'")}')" style="background:${ativoR ? 'rgba(251,113,133,0.22)' : 'rgba(0,0,0,0.3)'};border:1px solid ${ativoR ? '#fb7185' : 'rgba(255,255,255,0.1)'};border-radius:9px;padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:#fff;">🏪 ${esc(r.nome)} <span style="font-size:10.5px;color:var(--muted);">(${r.qtd}x)</span></div>
+                  <div style="font-size:10px;color:#cbd5e1;">Pago: <strong style="color:#4ade80;">${fmtMoedaFin(r.pago)}</strong> · Pend: <strong style="color:#fde047;">${fmtMoedaFin(r.pendente)}</strong></div>
+                </div>
+                <strong style="font-size:13px;color:#fda4af;">${fmtMoedaFin(r.total)}</strong>
+              </div>`;
+          }).join('') : '<div style="font-size:11.5px;color:var(--muted);">Nenhum restaurante encontrado.</div>'}
+        </div>`;
+    } else if (_finDetalheTipoAtual === 'almoco' && _finDetalheRestauranteFiltro !== 'todos') {
+      restWrap.style.display = 'block';
+      restWrap.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:11.5px;font-weight:800;color:#fda4af;">🏪 Filtrado por: <strong style="color:#fff;">${esc(_finDetalheRestauranteFiltro)}</strong></span>
+          <button type="button" onclick="finSelecionarRestauranteDetalhe('todos')" style="padding:3px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;">✕ Limpar</button>
+        </div>`;
+    } else {
+      restWrap.style.display = 'none';
+    }
+  }
+
+  const baseRest = (_finDetalheTipoAtual === 'almoco' && _finDetalheRestauranteFiltro !== 'todos')
+    ? itens.filter(i => (i.restaurante || '') === _finDetalheRestauranteFiltro)
+    : itens;
+
+  const totPago = baseRest.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totPend = baseRest.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
   if (sub) sub.textContent = `✅ Pagos: ${fmtMoedaFin(totPago)} | ⏳ Pendentes: ${fmtMoedaFin(totPend)}`;
 
-  const filtrados = itens.filter(i => {
+  const filtrados = baseRest.filter(i => {
     if (_finDetalheFiltroAtual === 'pago') return i.isPago;
     if (_finDetalheFiltroAtual === 'pendente') return !i.isPago;
     return true;
