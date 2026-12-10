@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.138').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.139').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2583,6 +2583,10 @@
             <strong id="fin-saldo-especie" style="color:#4ade80;font-size:12px;">R$ 0,00</strong>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+            <span style="color:#93c5fd;font-weight:800;">🏦 Saldo Banco (<span id="fin-caixa-banco-nome-lbl">-</span>):</span>
+            <strong id="fin-saldo-banco" style="color:#93c5fd;font-size:12px;">R$ 0,00</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
             <span style="color:#fbbf24;font-weight:800;">💳 Cartão de Crédito:</span>
             <strong id="fin-saldo-credito" style="color:#fbbf24;font-size:12px;">R$ 0,00</strong>
           </div>
@@ -2592,6 +2596,9 @@
             <button type="button" onclick="abrirAdicionarBancoModal('fin-caixa-banco-ativo')" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">➕ Banco</button>
             <button type="button" onclick="abrirModalContasCaixa()" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(99,102,241,0.45);background:rgba(99,102,241,0.18);color:#c7d2fe;font-size:10.5px;font-weight:800;cursor:pointer;">⚙️ Formas & Bancos</button>
           </div>
+          <button type="button" onclick="abrirModalTransferirCaixa()" style="width:100%;margin-top:2px;padding:7px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.5);background:linear-gradient(135deg, rgba(34,197,94,0.22), rgba(59,130,246,0.22));color:#fff;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span>🔄</span> <span>Transferir do Caixa (Dinheiro Espécie / Banco)</span>
+          </button>
         </div>
 
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);">
@@ -2873,9 +2880,95 @@
           </div>
         </div>
 
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Fechar</button>
+          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none';abrirModalTransferirCaixa();" style="flex:1.4;padding:10px;border-radius:10px;border:1px solid rgba(34,197,94,0.5);background:rgba(34,197,94,0.2);color:#4ade80;font-weight:900;font-size:12px;cursor:pointer;">🔄 Transferir do Caixa</button>
+          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none';abrirModalNovoLancamentoFinanceiro('receita');" style="flex:1.3;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-weight:900;font-size:12px;cursor:pointer;">➕ Lançar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: TRANSFERIR DO SALDO LÍQUIDO / CAIXA PARA DINHEIRO ESPÉCIE OU BANCO ── -->
+    <div id="modal-fin-transferir-caixa" class="modal-overlay" style="display:none;z-index:100003;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:520px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #22c55e;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.94);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#fff;">🔄 Transferir do Saldo Líquido / Caixa</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Caixa disponível: <strong id="fin-trf-saldo-atual" style="color:#4ade80;">R$ 0,00</strong></div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-transferir-caixa').style.display='none'">✕</button>
+        </div>
+
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:5px;">Escolha o destino da transferência:</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" id="fin-trf-btn-especie" onclick="finTrfSelecionarDestino('especie')" style="padding:10px 8px;border-radius:10px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.2);color:#4ade80;font-size:12px;font-weight:900;cursor:pointer;">💵 Dinheiro Espécie</button>
+              <button type="button" id="fin-trf-btn-banco" onclick="finTrfSelecionarDestino('banco')" style="padding:10px 8px;border-radius:10px;border:1.5px solid rgba(59,130,246,0.5);background:rgba(59,130,246,0.14);color:#93c5fd;font-size:12px;font-weight:900;cursor:pointer;">🏦 Banco Cadastrado</button>
+            </div>
+          </div>
+
+          <div id="fin-trf-banco-wrap" style="display:none;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.35);border-radius:11px;padding:10px 12px;flex-direction:column;gap:8px;">
+            <div>
+              <label style="display:block;font-size:11px;color:#93c5fd;font-weight:800;margin-bottom:4px;">🏦 Selecionar Banco de Destino:</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="fin-trf-banco" onchange="finTrfAtualizarPrevia()" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:#15182b;color:#fff;font-size:12.5px;font-weight:700;"></select>
+                <button type="button" onclick="abrirAdicionarBancoModal('fin-trf-banco')" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Banco</button>
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Tipo de conta no Banco:</label>
+              <select id="fin-trf-forma-banco" onchange="finTrfAtualizarPrevia()" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#15182b;color:#fff;font-size:12px;font-weight:700;">
+                <option value="PIX">⚡ Conta / PIX no Banco</option>
+                <option value="Cartão Débito">💳 Cartão Débito / Conta</option>
+                <option value="Cartão Crédito">💳 Cartão Crédito</option>
+                <option value="Saldo Bancário">🏦 Saldo Geral no Banco</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label style="font-size:11px;color:#cbd5e1;font-weight:800;">Valor a Transferir (R$):</label>
+              <div style="display:flex;gap:4px;">
+                <button type="button" onclick="finTrfDefinirPct(0.25)" style="padding:2px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#cbd5e1;font-size:10px;font-weight:800;cursor:pointer;">25%</button>
+                <button type="button" onclick="finTrfDefinirPct(0.5)" style="padding:2px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#cbd5e1;font-size:10px;font-weight:800;cursor:pointer;">50%</button>
+                <button type="button" onclick="finTrfDefinirPct(1)" style="padding:2px 7px;border-radius:6px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.15);color:#4ade80;font-size:10px;font-weight:800;cursor:pointer;">Tudo</button>
+              </div>
+            </div>
+            <input id="fin-trf-valor" type="text" inputmode="decimal" oninput="finTrfAtualizarPrevia()" placeholder="Ex: 500,00" style="width:100%;padding:10px 12px;border-radius:9px;border:1.5px solid rgba(34,197,94,0.5);background:#080811;color:#4ade80;font-size:16px;font-weight:900;" />
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;">
+            <div>
+              <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Data:</label>
+              <input id="fin-trf-data" type="date" style="width:100%;padding:8px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:#080811;color:#fff;font-size:12px;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">Observação (opcional):</label>
+              <input id="fin-trf-obs" type="text" placeholder="Ex: Depósito / Saque" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:#080811;color:#fff;font-size:12px;" />
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span style="color:#cbd5e1;">Caixa após transferir:</span>
+              <strong id="fin-trf-saldo-depois" style="color:#4ade80;">R$ 0,00</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+              <span id="fin-trf-destino-lbl" style="color:#cbd5e1;">Saldo no destino após transferir:</span>
+              <strong id="fin-trf-destino-depois" style="color:#fde047;">R$ 0,00</strong>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:#cbd5e1;cursor:pointer;">
+              <input type="checkbox" id="fin-trf-descontar" checked onchange="finTrfAtualizarPrevia()" style="accent-color:#22c55e;width:15px;height:15px;" />
+              <span>Descontar valor transferido do Saldo Líquido / Caixa</span>
+            </label>
+          </div>
+        </div>
+
         <div style="display:flex;gap:8px;margin-top:12px;">
-          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Fechar</button>
-          <button type="button" onclick="document.getElementById('modal-fin-contas-caixa').style.display='none';abrirModalNovoLancamentoFinanceiro('receita');" style="flex:1.4;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">➕ Lançar Entrada / Saída</button>
+          <button type="button" onclick="document.getElementById('modal-fin-transferir-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Cancelar</button>
+          <button type="button" onclick="confirmarTransferenciaCaixaFin()" style="flex:1.8;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(34,197,94,0.35);">✅ Confirmar Transferência</button>
         </div>
       </div>
     </div>
@@ -28946,7 +29039,7 @@ function _finAdicionarBancoNome(nome, targetSelectId) {
   }
   const exato = bancos.find(b => b.toLowerCase() === limpo.toLowerCase()) || limpo;
   localStorage.setItem('sdv_financeiro_banco_ativo', exato);
-  ['fin-caixa-banco-ativo', 'fin-pgc-banco', 'fin-novo-banco', 'pos-banco-pagamento'].forEach(id => {
+  ['fin-caixa-banco-ativo', 'fin-pgc-banco', 'fin-novo-banco', 'pos-banco-pagamento', 'fin-trf-banco'].forEach(id => {
     popularSelectBancosFinanceiro(id, id === targetSelectId ? exato : undefined);
   });
   if (targetSelectId) {
@@ -29071,12 +29164,140 @@ function abrirModalContasCaixa() {
   modal.style.display = 'flex';
 }
 
+let _finTrfDestino = 'especie';
+
+function finTrfSelecionarDestino(dest) {
+  _finTrfDestino = dest === 'banco' ? 'banco' : 'especie';
+  const btnEsp = document.getElementById('fin-trf-btn-especie');
+  const btnBnc = document.getElementById('fin-trf-btn-banco');
+  const wrapBnc = document.getElementById('fin-trf-banco-wrap');
+  if (btnEsp) {
+    btnEsp.style.outline = _finTrfDestino === 'especie' ? '2px solid #fff' : 'none';
+    btnEsp.style.opacity = _finTrfDestino === 'especie' ? '1' : '0.68';
+  }
+  if (btnBnc) {
+    btnBnc.style.outline = _finTrfDestino === 'banco' ? '2px solid #fff' : 'none';
+    btnBnc.style.opacity = _finTrfDestino === 'banco' ? '1' : '0.68';
+  }
+  if (wrapBnc) wrapBnc.style.display = _finTrfDestino === 'banco' ? 'flex' : 'none';
+  finTrfAtualizarPrevia();
+}
+
+function finTrfDefinirPct(pct) {
+  const disp = Math.max(0, Number(window._finCaixaSaldoAtual || 0));
+  const val = disp * Number(pct || 0);
+  const inp = document.getElementById('fin-trf-valor');
+  if (inp) inp.value = val.toFixed(2).replace('.', ',');
+  finTrfAtualizarPrevia();
+}
+
+function finTrfAtualizarPrevia() {
+  const saldoAtual = Number(window._finCaixaSaldoAtual || 0);
+  const val = parseNum(document.getElementById('fin-trf-valor')?.value || '0');
+  const descontar = Boolean(document.getElementById('fin-trf-descontar')?.checked);
+  const saldoDepois = descontar ? (saldoAtual - val) : saldoAtual;
+
+  const elDep = document.getElementById('fin-trf-saldo-depois');
+  if (elDep) {
+    elDep.textContent = fmtMoedaFin(saldoDepois);
+    elDep.style.color = saldoDepois >= 0 ? '#4ade80' : '#ef4444';
+  }
+
+  const mapFormas = window._finResumoFormasCache || {};
+  const mapBancos = window._finResumoBancosCache || {};
+  let saldoDestAtual = 0;
+  let lblDest = 'Saldo em Dinheiro Espécie após transferir:';
+  if (_finTrfDestino === 'banco') {
+    const bancoSel = document.getElementById('fin-trf-banco')?.value || obterBancoAtivoFinanceiro();
+    saldoDestAtual = (bancoSel && mapBancos[bancoSel]) ? Number(mapBancos[bancoSel].saldo || 0) : 0;
+    lblDest = `Saldo no banco (${bancoSel || 'Banco'}) após transferir:`;
+  } else {
+    saldoDestAtual = (mapFormas['Dinheiro Espécie'] && mapFormas['Dinheiro Espécie'].saldo) || 0;
+  }
+
+  const elLbl = document.getElementById('fin-trf-destino-lbl');
+  const elDestDep = document.getElementById('fin-trf-destino-depois');
+  if (elLbl) elLbl.textContent = lblDest;
+  if (elDestDep) elDestDep.textContent = fmtMoedaFin(saldoDestAtual + Math.max(0, val));
+}
+
+function abrirModalTransferirCaixa(destinoPadrao = 'especie') {
+  renderFinanceiro();
+  const modal = document.getElementById('modal-fin-transferir-caixa');
+  if (!modal) return;
+  const elAt = document.getElementById('fin-trf-saldo-atual');
+  if (elAt) elAt.textContent = fmtMoedaFin(Number(window._finCaixaSaldoAtual || 0));
+  const inpVal = document.getElementById('fin-trf-valor');
+  if (inpVal) inpVal.value = '';
+  const inpObs = document.getElementById('fin-trf-obs');
+  if (inpObs) inpObs.value = '';
+  const inpData = document.getElementById('fin-trf-data');
+  if (inpData) inpData.value = new Date().toISOString().split('T')[0];
+  const chk = document.getElementById('fin-trf-descontar');
+  if (chk) chk.checked = true;
+  popularSelectBancosFinanceiro('fin-trf-banco', obterBancoAtivoFinanceiro());
+  modal.style.display = 'flex';
+  finTrfSelecionarDestino(destinoPadrao);
+}
+
+function confirmarTransferenciaCaixaFin() {
+  const val = parseNum(document.getElementById('fin-trf-valor')?.value || '0');
+  if (val <= 0) {
+    alert('Informe um valor válido maior que zero para transferir.');
+    return;
+  }
+  const descontar = Boolean(document.getElementById('fin-trf-descontar')?.checked);
+  const data = document.getElementById('fin-trf-data')?.value || new Date().toISOString().slice(0, 10);
+  const obs = (document.getElementById('fin-trf-obs')?.value || '').trim();
+
+  let banco = '';
+  let formaDestino = 'Dinheiro Espécie';
+  let descDestino = 'Dinheiro Espécie';
+
+  if (_finTrfDestino === 'banco') {
+    banco = (document.getElementById('fin-trf-banco')?.value || '').trim();
+    if (!banco) {
+      alert('Selecione ou adicione um Banco cadastrado para transferir.');
+      return;
+    }
+    formaDestino = document.getElementById('fin-trf-forma-banco')?.value || 'PIX';
+    descDestino = `Banco ${banco} (${formaDestino})`;
+    localStorage.setItem('sdv_financeiro_banco_ativo', banco);
+  }
+
+  const lancs = obterLancamentosFinanceiros();
+  lancs.unshift({
+    id: 'trf_caixa_' + Date.now(),
+    tipo: 'transferencia_caixa',
+    destinoTipo: _finTrfDestino,
+    formaDestino,
+    forma: formaDestino,
+    banco,
+    descontarCaixa: descontar,
+    descricao: `Transferência do Caixa → ${descDestino}${obs ? ' · ' + obs : ''}`,
+    categoria: 'Transferência de Caixa',
+    valor: val,
+    data
+  });
+  salvarLancamentosFinanceiros(lancs);
+  document.getElementById('modal-fin-transferir-caixa').style.display = 'none';
+  renderFinanceiro();
+  const mContas = document.getElementById('modal-fin-contas-caixa');
+  if (mContas && mContas.style.display === 'flex') _finRenderizarModalContasCaixa();
+  if (typeof showToast === 'function') showToast(`✅ ${fmtMoedaFin(val)} transferido para ${descDestino}!`);
+}
+
 window.finSelecionarFormaCaixa = finSelecionarFormaCaixa;
 window.finSelecionarBancoAtivo = finSelecionarBancoAtivo;
 window.abrirAdicionarBancoModal = abrirAdicionarBancoModal;
 window.adicionarBancoPeloInput = adicionarBancoPeloInput;
 window.excluirBancoFinanceiro = excluirBancoFinanceiro;
 window.abrirModalContasCaixa = abrirModalContasCaixa;
+window.abrirModalTransferirCaixa = abrirModalTransferirCaixa;
+window.finTrfSelecionarDestino = finTrfSelecionarDestino;
+window.finTrfDefinirPct = finTrfDefinirPct;
+window.finTrfAtualizarPrevia = finTrfAtualizarPrevia;
+window.confirmarTransferenciaCaixaFin = confirmarTransferenciaCaixaFin;
 window.finPgcAoMudarForma = finPgcAoMudarForma;
 window.finNovoAoMudarForma = finNovoAoMudarForma;
 window.posAoMudarForma = posAoMudarForma;
@@ -29487,21 +29708,23 @@ function renderFinanceiro() {
     }
   });
 
-  // Calcular totais dos lançamentos manuais
+  // Calcular totais dos lançamentos manuais e transferências de caixa
   let receitasManuais = 0;
   let despesasManuais = 0;
+  let totalTransferidoCaixa = 0;
   lancamentos.forEach(l => {
     const v = parseNum(l.valor);
     if (l.tipo === 'receita') receitasManuais += v;
     else if (l.tipo === 'despesa') despesasManuais += v;
+    else if (l.tipo === 'transferencia_caixa' && l.descontarCaixa !== false) totalTransferidoCaixa += v;
   });
 
   const totalReceitas = faturadoOs + receitasManuais;
   const totalFaturamentoPago = faturadoPagoOs + receitasManuais;
   const totalFaturamentoPendente = faturadoPendenteOs;
   const totalDespesas = despesasManuais;
-  // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − Valores Direcionados/Confirmados
-  const saldoLiquidoTotal = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto;
+  // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − Valores Direcionados/Confirmados − Transferências
+  const saldoLiquidoTotal = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto - totalTransferidoCaixa;
   window._finCaixaSaldoAtual = saldoLiquidoTotal;
 
   // Resumo por Forma de Pagamento (Dinheiro Espécie, PIX, Cartão Débito, Cartão Crédito, Cheque) & Bancos
@@ -29530,8 +29753,23 @@ function renderFinanceiro() {
   });
   lancamentos.forEach(l => {
     const v = parseNum(l.valor);
+    if (v <= 0) return;
+    if (l.tipo === 'transferencia_caixa') {
+      if (l.destinoTipo === 'especie') {
+        mapFormas['Dinheiro Espécie'].entradas += v;
+        mapFormas['Dinheiro Espécie'].saldo = mapFormas['Dinheiro Espécie'].entradas - mapFormas['Dinheiro Espécie'].saidas;
+      } else if (l.destinoTipo === 'banco') {
+        const fDestNorm = _finNormalizarForma(l.formaDestino || l.forma);
+        addBankMove(l.banco, true, v, fDestNorm === 'Cartão Crédito');
+        if (fDestNorm && mapFormas[fDestNorm]) {
+          mapFormas[fDestNorm].entradas += v;
+          mapFormas[fDestNorm].saldo = mapFormas[fDestNorm].entradas - mapFormas[fDestNorm].saidas;
+        }
+      }
+      return;
+    }
     const fNorm = _finNormalizarForma(l.forma);
-    if (fNorm && mapFormas[fNorm] && v > 0) {
+    if (fNorm && mapFormas[fNorm]) {
       if (l.tipo === 'receita') mapFormas[fNorm].entradas += v;
       else if (l.tipo === 'despesa') mapFormas[fNorm].saidas += v;
       mapFormas[fNorm].saldo = mapFormas[fNorm].entradas - mapFormas[fNorm].saidas;
@@ -29542,19 +29780,27 @@ function renderFinanceiro() {
   window._finResumoBancosCache = mapBancos;
 
   popularSelectBancosFinanceiro('fin-caixa-banco-ativo', obterBancoAtivoFinanceiro());
+  const bancoAtivoAgora = obterBancoAtivoFinanceiro();
   const elEspecie = document.getElementById('fin-saldo-especie');
   if (elEspecie) {
     const sEsp = (mapFormas['Dinheiro Espécie'] || {}).saldo || 0;
     elEspecie.textContent = fmtMoedaFin(sEsp);
     elEspecie.style.color = sEsp >= 0 ? '#4ade80' : '#ef4444';
   }
+  const elBancoLbl = document.getElementById('fin-caixa-banco-nome-lbl');
+  if (elBancoLbl) elBancoLbl.textContent = bancoAtivoAgora || '-';
+  const elSaldoBanco = document.getElementById('fin-saldo-banco');
+  if (elSaldoBanco) {
+    const sBnc = (bancoAtivoAgora && mapBancos[bancoAtivoAgora]) ? mapBancos[bancoAtivoAgora].saldo : 0;
+    elSaldoBanco.textContent = fmtMoedaFin(sBnc);
+    elSaldoBanco.style.color = sBnc >= 0 ? '#93c5fd' : '#ef4444';
+  }
   const elCredito = document.getElementById('fin-saldo-credito');
   if (elCredito) {
-    const bancoAtv = obterBancoAtivoFinanceiro();
     const sCred = (mapFormas['Cartão Crédito'] || {}).saldo || 0;
-    const sCredBanco = (bancoAtv && mapBancos[bancoAtv]) ? mapBancos[bancoAtv].credito : null;
+    const sCredBanco = (bancoAtivoAgora && mapBancos[bancoAtivoAgora]) ? mapBancos[bancoAtivoAgora].credito : null;
     elCredito.textContent = (sCredBanco !== null && sCredBanco !== 0)
-      ? `${fmtMoedaFin(sCred)} (${bancoAtv}: ${fmtMoedaFin(sCredBanco)})`
+      ? `${fmtMoedaFin(sCred)} (${bancoAtivoAgora}: ${fmtMoedaFin(sCredBanco)})`
       : fmtMoedaFin(sCred);
   }
   document.querySelectorAll('.fin-caixa-forma-btn').forEach(btn => {
@@ -29595,7 +29841,7 @@ function renderFinanceiro() {
   if (elSaldoSub) {
     elSaldoSub.textContent = infoFormaAtiva
       ? `${_finCaixaFormaAtiva} · Ent: ${fmtMoedaFin(infoFormaAtiva.entradas)} − Saí: ${fmtMoedaFin(infoFormaAtiva.saidas)}`
-      : `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}`;
+      : `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}${totalTransferidoCaixa > 0 ? ' − Transf: ' + fmtMoedaFin(totalTransferidoCaixa) : ''}`;
   }
 
   // Calcular Total Almoço / Restaurante
@@ -29728,11 +29974,14 @@ function renderFinanceiro() {
 
   container.innerHTML = listaMista.map(m => {
     const isReceita = m.tipo === 'receita';
-    const sinal = isReceita ? '+' : '−';
-    const corVal = isReceita ? '#34d399' : '#f87171';
+    const isTransf = m.tipo === 'transferencia_caixa';
+    const sinal = isReceita ? '+' : (isTransf ? '⇄' : '−');
+    const corVal = isReceita ? '#34d399' : (isTransf ? '#818cf8' : '#f87171');
     const badgeOrigem = m.origem === 'os'
       ? `<span style="font-size:10px;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);color:var(--gold-light);padding:2px 7px;border-radius:999px;font-weight:700;">O.S. Sistema</span>`
-      : `<span style="font-size:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--muted);padding:2px 7px;border-radius:999px;font-weight:700;">Manual</span>`;
+      : (isTransf
+        ? `<span style="font-size:10px;background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.4);color:#c7d2fe;padding:2px 7px;border-radius:999px;font-weight:700;">Transferência</span>`
+        : `<span style="font-size:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--muted);padding:2px 7px;border-radius:999px;font-weight:700;">Manual</span>`);
 
     const infoFatStatus = (m.origem === 'os' && isReceita)
       ? `<div style="font-size:11px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;">
