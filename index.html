@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.143').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.144').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2052,7 +2052,6 @@
     <button type="button" id="tab-ferramentas" class="tab" data-tab="ferramentas" onclick="goTab('ferramentas')" title="Ferramentas de Obra"><span>🔧</span><span>Ferramentas</span></button>
     <button type="button" id="tab-veiculos" class="tab" data-tab="veiculos" onclick="goTab('veiculos')" title="SD Veículos - Controle de Veículos, Licenciamento e Abastecimento"><span>🚗</span><span>SD Veículos</span></button>
     <button type="button" id="tab-projetos" class="tab" data-tab="projetos" onclick="goTab('projetos')" title="Projetos - Pastas e Arquivos PDF"><span>📐</span><span>Projetos</span></button>
-    <button type="button" id="tab-catalogo" class="tab" data-tab="catalogo" onclick="goTab('catalogo')" title="Catálogo - Arquivos PDF de Catálogo"><span>📖</span><span>Catálogo</span></button>
     <button type="button" id="tab-catalogo-preco" class="tab" data-tab="catalogo-preco" onclick="goTab('catalogo-preco')" title="Catálogo de Preço e Mostruário por Fabricante"><span>🏷️</span><span>Catálogo de Preço</span></button>
     <button type="button" id="btn-central-mensagens" class="tab" onclick="abrirModalCentralMensagens()" title="Central de Mensagens com Clientes"><span>💬</span><span>Mensagens <span id="badge-msg-clientes" style="display:none;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;">0</span></span></button>
     <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários <span id="badge-msgs-funcs" style="display:none;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;">0</span></span></button>
@@ -2556,18 +2555,9 @@
         <div style="font-size:12px;color:var(--muted);margin-top:2px;">Gestão de receitas, faturamento de O.S. e controle de despesas</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="abrirModalNovoLancamentoFinanceiro()" style="font-size:12px;padding:8px 14px;">
-          ➕ Novo Lançamento
-        </button>
-        <button class="btn btn-sec btn-sm" onclick="abrirModalComissoesFinanceiro()" style="font-size:12px;padding:8px 14px;display:inline-flex;align-items:center;gap:6px;">
-          💰 Comissão de Funcionários
-        </button>
         <button class="btn btn-sec btn-sm" onclick="abrirRelatorioPagamentos()" style="font-size:12px;padding:8px 14px;display:inline-flex;align-items:center;gap:6px;border-color:rgba(99,102,241,0.55);color:#c7d2fe;font-weight:800;">
           📋 Relatório de Pagamentos
         </button>
-        <a href="https://sdfinanceiro.vercel.app" target="_blank" class="btn btn-gold btn-sm" style="font-size:12px;padding:8px 14px;text-decoration:none;">
-          🚀 SD Financeiro PRO ↗
-        </a>
       </div>
     </div>
 
@@ -2799,6 +2789,10 @@
           <button type="button" id="fin-det-btn-pago" onclick="finMudarFiltroDetalheStatus('pago')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#4ade80;font-size:11.5px;font-weight:800;cursor:pointer;">✅ Pago</button>
           <button type="button" id="fin-det-btn-pendente" onclick="finMudarFiltroDetalheStatus('pendente')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.12);color:#fde047;font-size:11.5px;font-weight:800;cursor:pointer;">⏳ Pendente</button>
           <button type="button" id="fin-det-btn-restaurante" onclick="finAlternarPainelRestaurantesDetalhe()" style="display:none;flex:1.25;padding:7px 8px;border-radius:8px;border:1px solid rgba(251,113,133,0.5);background:rgba(251,113,133,0.16);color:#fda4af;font-size:11.5px;font-weight:800;cursor:pointer;">🏪 Restaurante</button>
+        </div>
+        <div id="fin-det-busca-wrap" style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+          <input type="text" id="fin-det-busca-rest" oninput="finFiltrarBuscaDetalhe(this.value)" placeholder="🔍 Pesquisar por restaurante..." style="flex:1;background:#08080f;border:1.5px solid rgba(251,113,133,0.45);border-radius:10px;color:#fff;padding:8px 12px;font-size:12.5px;outline:none;box-sizing:border-box;" />
+          <button type="button" id="fin-det-busca-limpar" onclick="finLimparBuscaDetalhe()" style="display:none;padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;" title="Limpar pesquisa">✕</button>
         </div>
         <div id="fin-det-restaurantes-wrap" style="display:none;background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.35);border-radius:12px;padding:10px;margin-bottom:10px;max-height:200px;overflow-y:auto;"></div>
         <div id="fin-det-st-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
@@ -4599,6 +4593,7 @@
         </div>
       </div>
 
+      <div id="almoco-conteudo-oculto" style="display:none !important;" aria-hidden="true">
       <!-- Totalizadores Principais -->
       <div id="almoco-totais" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:10px;margin-bottom:14px;">
         <div style="background:rgba(34,197,94,0.12);border:1.5px solid rgba(34,197,94,0.35);border-radius:10px;padding:12px 14px;">
@@ -4662,6 +4657,7 @@
             <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">Nenhum registro de almoço encontrado.</td></tr>
           </tbody>
         </table>
+      </div>
       </div>
     </div>
 
@@ -29172,12 +29168,20 @@ let _finDetalheTipoAtual = 'almoco';
 let _finDetalheFiltroAtual = 'todos';
 let _finDetalheRestauranteFiltro = 'todos';
 let _finDetalheRestaurantesAberto = false;
+let _finDetalheBuscaTexto = '';
+
+function _finNormBuscaDetalhe(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
 
 function abrirModalFinDetalheStatus(tipo, filtro = 'todos') {
   _finDetalheTipoAtual = tipo || 'almoco';
   _finDetalheFiltroAtual = filtro || 'todos';
   _finDetalheRestauranteFiltro = 'todos';
   _finDetalheRestaurantesAberto = false;
+  _finDetalheBuscaTexto = '';
+  const inp = document.getElementById('fin-det-busca-rest');
+  if (inp) inp.value = '';
   const m = document.getElementById('modal-fin-detalhe-status');
   if (m) m.style.display = 'flex';
   finRenderizarModalDetalheStatus();
@@ -29185,6 +29189,21 @@ function abrirModalFinDetalheStatus(tipo, filtro = 'todos') {
 
 function finMudarFiltroDetalheStatus(filtro) {
   _finDetalheFiltroAtual = filtro || 'todos';
+  finRenderizarModalDetalheStatus();
+}
+
+function finFiltrarBuscaDetalhe(val) {
+  _finDetalheBuscaTexto = String(val || '');
+  if (_finDetalheRestauranteFiltro !== 'todos' && _finNormBuscaDetalhe(_finDetalheBuscaTexto)) {
+    _finDetalheRestauranteFiltro = 'todos';
+  }
+  finRenderizarModalDetalheStatus();
+}
+
+function finLimparBuscaDetalhe() {
+  _finDetalheBuscaTexto = '';
+  const inp = document.getElementById('fin-det-busca-rest');
+  if (inp) { inp.value = ''; inp.focus(); }
   finRenderizarModalDetalheStatus();
 }
 
@@ -29201,6 +29220,8 @@ function finSelecionarRestauranteDetalhe(nomeRest) {
 
 window.finAlternarPainelRestaurantesDetalhe = finAlternarPainelRestaurantesDetalhe;
 window.finSelecionarRestauranteDetalhe = finSelecionarRestauranteDetalhe;
+window.finFiltrarBuscaDetalhe = finFiltrarBuscaDetalhe;
+window.finLimparBuscaDetalhe = finLimparBuscaDetalhe;
 
 function finRenderizarModalDetalheStatus() {
   const tit = document.getElementById('fin-det-st-titulo');
@@ -29208,7 +29229,18 @@ function finRenderizarModalDetalheStatus() {
   const listaEl = document.getElementById('fin-det-st-lista');
   const restBtn = document.getElementById('fin-det-btn-restaurante');
   const restWrap = document.getElementById('fin-det-restaurantes-wrap');
+  const buscaInp = document.getElementById('fin-det-busca-rest');
+  const buscaLimpar = document.getElementById('fin-det-busca-limpar');
   if (!listaEl) return;
+
+  if (buscaInp) {
+    buscaInp.placeholder = _finDetalheTipoAtual === 'almoco'
+      ? '🔍 Pesquisar por restaurante...'
+      : '🔍 Pesquisar funcionário ou item...';
+  }
+  if (buscaLimpar) {
+    buscaLimpar.style.display = _finDetalheBuscaTexto.trim() ? 'inline-block' : 'none';
+  }
 
   ['todos', 'pago', 'pendente'].forEach(f => {
     const b = document.getElementById('fin-det-btn-' + f);
@@ -29310,12 +29342,17 @@ function finRenderizarModalDetalheStatus() {
     });
   }
 
+  const termoBuscaNorm = _finNormBuscaDetalhe(_finDetalheBuscaTexto);
+
   // Painel de Restaurantes (somente no modo Almoço / Restaurante)
   if (restWrap) {
     if (_finDetalheTipoAtual === 'almoco' && _finDetalheRestaurantesAberto) {
       const mapaRest = new Map();
       itens.forEach(it => {
+        if (_finDetalheFiltroAtual === 'pago' && !it.isPago) return;
+        if (_finDetalheFiltroAtual === 'pendente' && it.isPago) return;
         const rk = it.restaurante || 'Restaurante';
+        if (termoBuscaNorm && !_finNormBuscaDetalhe(rk).includes(termoBuscaNorm)) return;
         if (!mapaRest.has(rk)) mapaRest.set(rk, { nome: rk, total: 0, pago: 0, pendente: 0, qtd: 0 });
         const row = mapaRest.get(rk);
         row.total += it.valor;
@@ -29358,9 +29395,18 @@ function finRenderizarModalDetalheStatus() {
     }
   }
 
-  const baseRest = (_finDetalheTipoAtual === 'almoco' && _finDetalheRestauranteFiltro !== 'todos')
+  let baseRest = (_finDetalheTipoAtual === 'almoco' && _finDetalheRestauranteFiltro !== 'todos')
     ? itens.filter(i => (i.restaurante || '') === _finDetalheRestauranteFiltro)
     : itens;
+
+  if (termoBuscaNorm) {
+    baseRest = baseRest.filter(i => {
+      const alvo = _finDetalheTipoAtual === 'almoco'
+        ? ((i.restaurante || '') + ' ' + (i.titulo || ''))
+        : ((i.titulo || '') + ' ' + (i.forma || ''));
+      return _finNormBuscaDetalhe(alvo).includes(termoBuscaNorm);
+    });
+  }
 
   const totPago = baseRest.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
   const totPend = baseRest.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
@@ -37908,7 +37954,7 @@ function restaurarOrdemAbasPadrao() {
     'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
     'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
-    'tab-projetos', 'tab-catalogo', 'tab-catalogo-preco',
+    'tab-projetos', 'tab-catalogo-preco',
     'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa'
   ];
   const container = document.querySelector('.tabs');
