@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.146').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.147').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2696,6 +2696,47 @@
           <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('funcionarios', 'pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-func-pendente">R$ 0,00</span></button>
         </div>
       </div>
+      <!-- Escritório (Direcionamento das O.S. Aprovadas) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDirecionamentoCategoria('escritorio')" style="margin-bottom:0;padding:14px;border-left:4px solid #a855f7;background:linear-gradient(135deg, rgba(168,85,247,0.12), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o detalhamento de Escritório nas O.S. aprovadas">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#d8b4fe;text-transform:uppercase;letter-spacing:0.05em;">🏢 Escritório</div>
+          <span style="font-size:10.5px;color:#d8b4fe;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-dir-escritorio" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-dir-escritorio-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">Confirmado: R$ 0,00 · 0 O.S.</div>
+      </div>
+      <!-- Lucro da Empresa (Direcionamento das O.S. Aprovadas) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDirecionamentoCategoria('lucro_empresa')" style="margin-bottom:0;padding:14px;border-left:4px solid #22c55e;background:linear-gradient(135deg, rgba(34,197,94,0.12), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o detalhamento de Lucro da Empresa nas O.S. aprovadas">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#86efac;text-transform:uppercase;letter-spacing:0.05em;">📈 Lucro da Empresa</div>
+          <span style="font-size:10.5px;color:#86efac;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-dir-lucro-empresa" style="font-size:22px;font-weight:900;color:#4ade80;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-dir-lucro-empresa-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">Confirmado: R$ 0,00 · 0 O.S.</div>
+      </div>
+      <!-- Lucro Extra (Sobras das O.S. Aprovadas) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDirecionamentoCategoria('lucro_extra')" style="margin-bottom:0;padding:14px;border-left:4px solid #10b981;background:linear-gradient(135deg, rgba(16,185,129,0.14), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver as sobras acumuladas em Lucro Extra">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.05em;">💎 Lucro Extra</div>
+          <span style="font-size:10.5px;color:#6ee7b7;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-dir-lucro-extra" style="font-size:22px;font-weight:900;color:#34d399;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-dir-lucro-extra-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">Sobras direcionadas · 0 O.S.</div>
+      </div>
+    </div>
+
+    <!-- Modal: Detalhamento de Categoria do Direcionamento (Escritório, Lucro da Empresa, Lucro Extra) -->
+    <div id="modal-fin-dir-categoria" class="modal-overlay" style="display:none;z-index:100001;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:88vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid rgba(168,85,247,0.5);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div id="fin-dir-cat-titulo" style="font-size:15.5px;font-weight:900;color:#fff;">Direcionamento</div>
+            <div id="fin-dir-cat-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-dir-categoria').style.display='none'">✕</button>
+        </div>
+        <div id="fin-dir-cat-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
     </div>
 
     <!-- Botão: Movimentações & Extrato Financeiro -->
@@ -4472,8 +4513,8 @@
   <!-- ══════════════════════════════════════════ -->
   <div id="panel-relatorio" class="panel">
 
-    <!-- 📋 ATALHO RELATÓRIO COMPLETO DE PAGAMENTOS -->
-    <div class="card" id="card-rel-pagamentos" style="margin-bottom:16px;border:1.5px solid rgba(99,102,241,0.45);background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(15,15,28,0.85));">
+    <!-- 📋 ATALHO RELATÓRIO COMPLETO DE PAGAMENTOS (OCULTO CONFORME SOLICITADO) -->
+    <div class="card" id="card-rel-pagamentos" style="display:none !important;margin-bottom:16px;border:1.5px solid rgba(99,102,241,0.45);background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(15,15,28,0.85));" aria-hidden="true">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <div class="card-title" style="margin-bottom:2px;color:#c7d2fe;display:flex;align-items:center;gap:8px;">
@@ -9027,7 +9068,7 @@
 </div>
 
 <!-- ══ MODAL GESTÃO DO STATUS E GALERIA DO CLIENTE (PORTAL) ══ -->
-<div id="modal-portal-os" class="modal-overlay" style="display:none" onclick="fecharModalPortalOs(event)">
+<div id="modal-portal-os" class="modal-overlay" style="display:none;z-index:100002;" onclick="fecharModalPortalOs(event)">
   <div class="modal-box" onclick="event.stopPropagation()" style="max-width:680px;">
     <div class="modal-title">
       <span id="portal-os-modal-titulo">🚀 Portal do Cliente – Acompanhamento da O.S.</span>
@@ -29093,6 +29134,140 @@ function _finBuildDirecionamentoOsCardsHtml() {
   return { html, totalDescontado };
 }
 
+function _finCalcularResumoCategoriasDirecionamento() {
+  const aprovadas = (historico || []).filter(o => o && (o.status === 'aprovado' || o.status === 'modificacao_aprovada'));
+  const res = {
+    escritorio: { total: 0, confirmado: 0, itens: [] },
+    lucro_empresa: { total: 0, confirmado: 0, itens: [] },
+    lucro_extra: { total: 0, confirmado: 0, itens: [] }
+  };
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+  aprovadas.forEach(o => {
+    const dir = o.direcionamento;
+    if (!dir || !Array.isArray(dir.categorias) || !dir.categorias.length) return;
+    const numTxt = String(o.numero || ('#' + o.id));
+    const cliNome = String(o.cliente || o.nome || (o.dados && o.dados.nome) || 'Cliente');
+    const totalOsReal = (typeof obterTotalOsReal === 'function' ? obterTotalOsReal(o) : 0) ||
+      (typeof dir.valorTotal === 'number' && dir.valorTotal > 0 ? dir.valorTotal : parseNum(o.total || (o.dados && o.dados.total) || 0));
+
+    let escOs = 0, escConf = 0;
+    let lucroEmpOs = 0, lucroEmpConf = 0;
+
+    dir.categorias.forEach(c => {
+      if (!c) return;
+      const nm = norm(c.nome);
+      const valBase = Math.max(0, Number(c.valor) || (totalOsReal > 0 ? ((totalOsReal * (Number(c.porcentagem) || 0)) / 100) : 0));
+      const valConf = (c.confirmado && c.valorConfirmado != null && !isNaN(parseNum(c.valorConfirmado)))
+        ? Math.max(0, parseNum(c.valorConfirmado))
+        : valBase;
+      if (nm.includes('escritorio')) {
+        escOs += valConf;
+        if (c.confirmado) escConf += valConf;
+      } else if (nm.includes('lucro') && !nm.includes('extra')) {
+        lucroEmpOs += valConf;
+        if (c.confirmado) lucroEmpConf += valConf;
+      }
+    });
+
+    if (escOs > 0 || escConf > 0) {
+      res.escritorio.total += escOs;
+      res.escritorio.confirmado += escConf;
+      res.escritorio.itens.push({ id: o.id, numero: numTxt, cliente: cliNome, valor: escOs, confirmado: escConf });
+    }
+    if (lucroEmpOs > 0 || lucroEmpConf > 0) {
+      res.lucro_empresa.total += lucroEmpOs;
+      res.lucro_empresa.confirmado += lucroEmpConf;
+      res.lucro_empresa.itens.push({ id: o.id, numero: numTxt, cliente: cliNome, valor: lucroEmpOs, confirmado: lucroEmpConf });
+    }
+
+    let leObj = null;
+    if (typeof _calcularLucroExtraDirecionamento === 'function') {
+      leObj = _calcularLucroExtraDirecionamento(dir.categorias, totalOsReal, true);
+    } else if (dir.lucroExtra && typeof dir.lucroExtra.total === 'number') {
+      leObj = dir.lucroExtra;
+    }
+    const leVal = Math.max(0, Number((leObj && leObj.total) || 0));
+    if (leVal > 0.004) {
+      res.lucro_extra.total += leVal;
+      res.lucro_extra.confirmado += leVal;
+      res.lucro_extra.itens.push({
+        id: o.id,
+        numero: numTxt,
+        cliente: cliNome,
+        valor: leVal,
+        qtdSobras: (leObj && Array.isArray(leObj.itens)) ? leObj.itens.filter(x => x && x.ativo !== false).length : 0
+      });
+    }
+  });
+
+  return res;
+}
+
+function _finAtualizarKpisCategoriasDirecionamento() {
+  const res = _finCalcularResumoCategoriasDirecionamento();
+  window._finResumoCategoriasDir = res;
+
+  const elEsc = document.getElementById('fin-kpi-dir-escritorio');
+  const elEscSub = document.getElementById('fin-kpi-dir-escritorio-sub');
+  if (elEsc) elEsc.textContent = fmtMoedaFin(res.escritorio.total);
+  if (elEscSub) elEscSub.textContent = `Confirmado: ${fmtMoedaFin(res.escritorio.confirmado)} · ${res.escritorio.itens.length} O.S.`;
+
+  const elLuc = document.getElementById('fin-kpi-dir-lucro-empresa');
+  const elLucSub = document.getElementById('fin-kpi-dir-lucro-empresa-sub');
+  if (elLuc) elLuc.textContent = fmtMoedaFin(res.lucro_empresa.total);
+  if (elLucSub) elLucSub.textContent = `Confirmado: ${fmtMoedaFin(res.lucro_empresa.confirmado)} · ${res.lucro_empresa.itens.length} O.S.`;
+
+  const elExt = document.getElementById('fin-kpi-dir-lucro-extra');
+  const elExtSub = document.getElementById('fin-kpi-dir-lucro-extra-sub');
+  if (elExt) elExt.textContent = fmtMoedaFin(res.lucro_extra.total);
+  if (elExtSub) elExtSub.textContent = `Sobras de ${res.lucro_extra.itens.length} O.S. aprovadas`;
+}
+
+function abrirModalFinDirecionamentoCategoria(tipo) {
+  const res = _finCalcularResumoCategoriasDirecionamento();
+  const meta = {
+    escritorio: { titulo: '🏢 Escritório — O.S. Aprovadas', cor: '#d8b4fe', dados: res.escritorio },
+    lucro_empresa: { titulo: '📈 Lucro da Empresa — O.S. Aprovadas', cor: '#4ade80', dados: res.lucro_empresa },
+    lucro_extra: { titulo: '💎 Lucro Extra (Sobras) — O.S. Aprovadas', cor: '#34d399', dados: res.lucro_extra }
+  }[tipo] || { titulo: '🎯 Direcionamento', cor: '#fff', dados: res.escritorio };
+
+  const m = document.getElementById('modal-fin-dir-categoria');
+  const tit = document.getElementById('fin-dir-cat-titulo');
+  const sub = document.getElementById('fin-dir-cat-sub');
+  const listaEl = document.getElementById('fin-dir-cat-lista');
+  if (!m || !listaEl) return;
+
+  if (tit) tit.textContent = meta.titulo;
+  if (sub) {
+    sub.textContent = tipo === 'lucro_extra'
+      ? `Total acumulado em sobras: ${fmtMoedaFin(meta.dados.total)}`
+      : `Total: ${fmtMoedaFin(meta.dados.total)} · Confirmado: ${fmtMoedaFin(meta.dados.confirmado)}`;
+  }
+
+  if (!meta.dados.itens.length) {
+    listaEl.innerHTML = '<div class="empty">Nenhum valor registrado nesta categoria nas O.S. aprovadas.</div>';
+  } else {
+    listaEl.innerHTML = meta.dados.itens.map(it => `
+      <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#fff;"><strong style="color:#fcd34d;">${esc(it.numero)}</strong> · ${esc(it.cliente)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+            ${tipo === 'lucro_extra'
+              ? `${it.qtdSobras || 0} sobra(s) enviada(s) automaticamente`
+              : `Confirmado: ${fmtMoedaFin(it.confirmado)}`}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong style="font-size:14.5px;color:${meta.cor};">${fmtMoedaFin(it.valor)}</strong>
+          <button type="button" onclick="document.getElementById('modal-fin-dir-categoria').style.display='none';if(typeof abrirModalDirecionamentoOs==='function')abrirModalDirecionamentoOs('${esc(String(it.id))}');" style="padding:5px 10px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">🎯 Direcionamento</button>
+        </div>
+      </div>`).join('');
+  }
+  m.style.display = 'flex';
+}
+window.abrirModalFinDirecionamentoCategoria = abrirModalFinDirecionamentoCategoria;
+
 function _finRenderDirecionamentoOsLista() {
   const { html, totalDescontado } = _finBuildDirecionamentoOsCardsHtml();
   const wrap = document.getElementById('fin-direcionamento-os-lista');
@@ -29109,6 +29284,7 @@ function _finRenderDirecionamentoOsLista() {
   }
   const elTotDesc = document.getElementById('fin-dir-caixa-total-desc');
   if (elTotDesc) elTotDesc.textContent = fmtMoedaFin(totalDescontado);
+  try { _finAtualizarKpisCategoriasDirecionamento(); } catch(_) {}
 }
 
 function abrirDirecionamentoDoCaixa() {
@@ -30857,7 +31033,7 @@ function renderFinanceiro() {
       ? `<button class="item-del" onclick="excluirLancamentoFinanceiro('${m.id}')" title="Excluir lançamento" style="width:26px;height:26px;font-size:11px;">✕</button>`
       : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
            <button class="btn btn-sec btn-xs" onclick="if(typeof abrirModalPortalOs==='function')abrirModalPortalOs('${m.osId}')" title="Informar Valor Pago / Status" style="padding:4px 8px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">💰 Pago</button>
-           <button class="btn btn-gold btn-xs" onclick="carregarOrcamento(${m.osId});if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();goTab('orcamento');if(typeof garantirLinhasEmTodosAmbientes==='function')garantirLinhasEmTodosAmbientes();" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>
+           <button class="btn btn-gold btn-xs" onclick="fecharModalMovimentacoesFinanceiro();if(typeof editarOs==='function')editarOs('${esc(String(m.osId))}');else goTab('orcamento');" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>
          </div>`;
 
     return `
@@ -40046,6 +40222,7 @@ function sincronizarTodasOSAprovadasParaMateriais() {
   if (!Array.isArray(historico)) return;
   let totalNovos = 0;
   historico.forEach(os => {
+    if (!os || (os.status !== 'aprovado' && os.status !== 'modificacao_aprovada')) return;
     const nomeCliente = (os.nome || os.cliente || '').trim();
     const numOs = os.numero || '';
     const dados = os.dados || os;
@@ -40059,6 +40236,40 @@ function sincronizarTodasOSAprovadasParaMateriais() {
   }
 }
 window.sincronizarTodasOSAprovadasParaMateriais = sincronizarTodasOSAprovadasParaMateriais;
+
+function _obterOsAprovadasMaterial() {
+  if (typeof historico === 'undefined' || !Array.isArray(historico)) return [];
+  return historico.filter(os => os && (os.status === 'aprovado' || os.status === 'modificacao_aprovada'));
+}
+
+function _extrairClienteEOsItemMaterial(it) {
+  let c = (it && it.cliente ? it.cliente : '').trim();
+  let osNum = (it && it.os ? it.os : '').trim();
+  if ((!c || !osNum) && it && it.obs) {
+    const mObs = it.obs.match(/OS\s*#?([0-9a-zA-Z]+)?\s*\(([^)]+)\)/i);
+    if (mObs) {
+      if (!c && mObs[2]) c = mObs[2].trim();
+      if (!osNum && mObs[1]) osNum = '#' + mObs[1].trim();
+    }
+  }
+  return { c, osNum };
+}
+
+function _itemCombinaComOsAprovada(it, os) {
+  if (!it || !os) return false;
+  const { c, osNum } = _extrairClienteEOsItemMaterial(it);
+  const itemDigits = osNum.replace(/\D/g, '');
+  const osDigits = String(os.numero || os.id || '').replace(/\D/g, '');
+  if (itemDigits && osDigits) return itemDigits === osDigits;
+  const osNome = (os.nome || os.cliente || '').trim().toLowerCase();
+  return Boolean(c && osNome && c.toLowerCase() === osNome);
+}
+
+function _filtrarListaMateriaisOsAprovadas(lista) {
+  const aprovadas = _obterOsAprovadasMaterial();
+  if (!aprovadas.length) return [];
+  return (lista || []).filter(it => aprovadas.some(os => _itemCombinaComOsAprovada(it, os)));
+}
 
 function itemPertenceAoCliente(it, pastaAlvo) {
   if (!pastaAlvo || pastaAlvo === 'todos') return true;
@@ -40128,52 +40339,28 @@ function renderPastasClienteMaterial(lista) {
   const container = document.getElementById('material-pastas-lista');
   if (!container) return;
 
+  const aprovadas = _obterOsAprovadasMaterial();
+  const listaAprovada = _filtrarListaMateriaisOsAprovadas(lista || []);
   const mapaClientes = {};
-  let semClienteCount = 0;
 
-  // 1. Extrai clientes dos itens de materiais existentes
-  (lista || []).forEach(it => {
-    let c = (it.cliente || '').trim();
-    let osNum = (it.os || '').trim();
-    if (!c && it.obs) {
-      const mObs = it.obs.match(/OS\s*#?([0-9a-zA-Z]+)?\s*\(([^)]+)\)/i);
-      if (mObs) {
-        if (mObs[2]) c = mObs[2].trim();
-        if (mObs[1] && !osNum) osNum = '#' + mObs[1].trim();
-      }
-    }
-    if (c) {
-      const chave = c.toLowerCase();
-      if (!mapaClientes[chave]) {
-        mapaClientes[chave] = { nome: c, os: osNum, total: 0 };
-      }
-      mapaClientes[chave].total++;
-      if (osNum && !mapaClientes[chave].os) {
-        mapaClientes[chave].os = osNum;
-      }
+  aprovadas.forEach(os => {
+    const c = (os.nome || os.cliente || '').trim();
+    const num = String(os.numero || ('#' + os.id)).trim();
+    if (!c && !num) return;
+    const chave = num ? ('os_' + num.replace(/\D/g, '') + '_' + c.toLowerCase()) : c.toLowerCase();
+    const countItens = listaAprovada.filter(it => _itemCombinaComOsAprovada(it, os)).length;
+    if (!mapaClientes[chave]) {
+      mapaClientes[chave] = { nome: c || ('O.S. ' + num), os: num, total: countItens };
     } else {
-      semClienteCount++;
+      mapaClientes[chave].total += countItens;
     }
   });
 
-  // 2. Extrai clientes do histórico de ordens
-  if (Array.isArray(historico)) {
-    historico.forEach(os => {
-      const c = (os.nome || os.cliente || '').trim();
-      const num = os.numero || '';
-      if (c) {
-        const chave = c.toLowerCase();
-        if (!mapaClientes[chave]) {
-          mapaClientes[chave] = { nome: c, os: num, total: 0 };
-        } else if (num && !mapaClientes[chave].os) {
-          mapaClientes[chave].os = num;
-        }
-      }
-    });
-  }
-
   const clientesArray = Object.values(mapaClientes).sort((a, b) => a.nome.localeCompare(b.nome));
-  const totalGeral = (lista || []).length;
+  if (_materialClienteFolderAtivo !== 'todos' && !clientesArray.some(cli => cli.nome.toLowerCase() === _materialClienteFolderAtivo.toLowerCase())) {
+    _materialClienteFolderAtivo = 'todos';
+  }
+  const totalGeral = listaAprovada.length;
   const isTodosAtivo = _materialClienteFolderAtivo === 'todos';
 
   let html = `
@@ -40197,18 +40384,6 @@ function renderPastasClienteMaterial(lista) {
       </button>
     `;
   });
-
-  if (semClienteCount > 0) {
-    const isOutrosAtivo = _materialClienteFolderAtivo === 'outros';
-    html += `
-      <button type="button" onclick="selecionarPastaClienteMaterial('outros')"
-        style="display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:10px;font-size:12.5px;font-weight:900;white-space:nowrap;cursor:pointer;transition:all 0.2s;
-        ${isOutrosAtivo ? 'background:linear-gradient(135deg, rgba(201,168,76,0.38), rgba(234,179,8,0.28));border:1.5px solid #eab308;color:#fff;box-shadow:0 0 14px rgba(234,179,8,0.4);' : 'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#94a3af;'}">
-        <span>📁</span> <span>Outros / Geral</span>
-        <span style="background:${isOutrosAtivo ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.08)'};padding:2px 7px;border-radius:12px;font-size:11px;color:${isOutrosAtivo ? '#fde047' : '#cbd5e1'};">${semClienteCount}</span>
-      </button>
-    `;
-  }
 
   container.innerHTML = html;
 }
@@ -40383,11 +40558,11 @@ function renderPedidosMaterial() {
   if (typeof sincronizarTodasOSAprovadasParaMateriais === 'function') {
     sincronizarTodasOSAprovadasParaMateriais();
   }
-  const lista = carregarMateriais();
+  const lista = _filtrarListaMateriaisOsAprovadas(carregarMateriais());
   const busca = (document.getElementById('material-busca') || {}).value || '';
   const filtroStatus = (document.getElementById('material-filtro-status') || {}).value || 'todos';
 
-  // Renderiza botões de pastas por cliente
+  // Renderiza botões de pastas por cliente (apenas O.S. aprovadas)
   renderPastasClienteMaterial(lista);
 
   // Atualiza título da pasta aberta
