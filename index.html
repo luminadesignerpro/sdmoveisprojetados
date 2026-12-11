@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.144').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.145').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2546,18 +2546,13 @@
   <!-- PANEL: FINANCEIRO -->
   <!-- ══════════════════════════════════════════ -->
   <div id="panel-financeiro" class="panel">
-    <!-- Header de Ações Rápidas -->
+    <!-- Header -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
       <div>
         <h2 style="font-size:18px;font-weight:900;color:var(--gold-light);margin:0;display:flex;align-items:center;gap:8px;">
           💰 Painel Financeiro & Fluxo de Caixa
         </h2>
         <div style="font-size:12px;color:var(--muted);margin-top:2px;">Gestão de receitas, faturamento de O.S. e controle de despesas</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sec btn-sm" onclick="abrirRelatorioPagamentos()" style="font-size:12px;padding:8px 14px;display:inline-flex;align-items:center;gap:6px;border-color:rgba(99,102,241,0.55);color:#c7d2fe;font-weight:800;">
-          📋 Relatório de Pagamentos
-        </button>
       </div>
     </div>
 
@@ -2652,13 +2647,13 @@
         <div style="font-size:11px;color:var(--muted);margin-top:3px;">Orçamentos em aberto</div>
       </div>
       <!-- Despesas -->
-      <div class="card" role="button" tabindex="0" onclick="abrirModalOpcoesDespesasFinanceiro()" style="margin-bottom:0;padding:14px;border-left:4px solid #ef4444;background:linear-gradient(135deg, rgba(239,68,68,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Almoço por Restaurantes, Funcionários ou Adicionar">
+      <div class="card" role="button" tabindex="0" onclick="abrirModalMovimentacoesFinanceiro('despesa')" style="margin-bottom:0;padding:14px;border-left:4px solid #ef4444;background:linear-gradient(135deg, rgba(239,68,68,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Despesas / Custos">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:11px;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:0.05em;">Despesas / Custos</div>
-          <span style="font-size:10.5px;color:#f87171;font-weight:800;">⚙️ Opções ▾</span>
+          <span style="font-size:10.5px;color:#f87171;font-weight:800;">↗️ Ver</span>
         </div>
         <div id="fin-kpi-despesas" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Almoço Restaurantes · Funcionários · Adicionar</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Despesas &amp; custos lançados</div>
       </div>
       <!-- Comissões (Paga e Pendente) -->
       <div class="card" role="button" tabindex="0" onclick="direcionarCardFinanceiro('comissoes')" style="margin-bottom:0;padding:14px;border-left:4px solid #f59e0b;background:linear-gradient(135deg, rgba(245,158,11,0.10), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ir até Comissões por Funcionário">
@@ -2701,65 +2696,29 @@
       </div>
     </div>
 
-    <!-- Modal: Opções de Despesas / Custos -->
-    <div id="modal-fin-despesas-opcoes" class="modal-overlay" style="display:none;z-index:99999;" onclick="if(event.target===this) fecharModalOpcoesDespesasFinanceiro()">
-      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:540px;width:95%;max-height:90vh;overflow-y:auto;background:#0e1020;border:1.5px solid rgba(239,68,68,0.5);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,0.9);">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:12px;margin-bottom:14px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:24px;">💸</span>
-            <div>
-              <div style="font-size:16px;font-weight:900;color:#f87171;">Despesas / Custos</div>
-              <div style="font-size:11.5px;color:var(--muted);">Escolha o detalhamento ou adicione uma nova despesa</div>
-            </div>
-          </div>
-          <button type="button" class="modal-close" onclick="fecharModalOpcoesDespesasFinanceiro()">✕</button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <!-- Opção 1: Valores de Almoço por Restaurantes -->
-          <div style="background:rgba(201,168,76,0.08);border:1.5px solid rgba(201,168,76,0.35);border-radius:12px;padding:12px 14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <div style="font-size:13.5px;font-weight:900;color:var(--gold-light);display:flex;align-items:center;gap:6px;">
-                <span>🍽️</span> <span>Valores de Almoço por Restaurantes</span>
-              </div>
-              <button type="button" class="btn btn-gold btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();goTab('relatorio');setTimeout(function(){var el=document.getElementById('card-rel-almoco');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},80);" style="font-size:11px;padding:5px 10px;font-weight:800;">
-                ↗️ Abrir Relatório
-              </button>
-            </div>
-            <div id="fin-opcoes-restaurantes-lista" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
-          </div>
-
-          <!-- Opção 2: Valores Funcionários -->
-          <div style="background:rgba(56,189,248,0.08);border:1.5px solid rgba(56,189,248,0.35);border-radius:12px;padding:12px 14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <div style="font-size:13.5px;font-weight:900;color:#38bdf8;display:flex;align-items:center;gap:6px;">
-                <span>👷</span> <span>Valores Funcionários</span>
-              </div>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-sec btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();goTab('ponto');" style="font-size:11px;padding:5px 10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">
-                  👷 Ponto
-                </button>
-                <button type="button" class="btn btn-sec btn-sm" onclick="fecharModalOpcoesDespesasFinanceiro();if(typeof abrirPortalEmpresa==='function')abrirPortalEmpresa();" style="font-size:11px;padding:5px 10px;border-color:rgba(250,204,21,0.45);color:#fde047;">
-                  🏢 Vales
-                </button>
-              </div>
-            </div>
-            <div id="fin-opcoes-funcionarios-lista" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
-          </div>
-
-          <!-- Opção 3: Botão Adicionar Despesa -->
-          <button type="button" onclick="fecharModalOpcoesDespesasFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,#ef4444,#dc2626);border:none;color:#fff;font-size:14px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(239,68,68,0.35);">
-            <span>➕</span> <span>Adicionar Nova Despesa / Custo</span>
-          </button>
-        </div>
-      </div>
+    <!-- Botão: Movimentações & Extrato Financeiro -->
+    <div style="margin-bottom:14px;">
+      <button type="button" onclick="abrirModalMovimentacoesFinanceiro('todos')" style="width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid rgba(99,102,241,0.45);background:linear-gradient(135deg, rgba(99,102,241,0.14), rgba(20,20,35,0.85));color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,0.35);">
+        <span style="display:flex;align-items:center;gap:8px;">
+          <span>📋</span> <span>Movimentações &amp; Extrato Financeiro</span>
+        </span>
+        <span id="fin-btn-mov-badge" style="font-size:11px;font-weight:800;color:#c7d2fe;background:rgba(99,102,241,0.22);border:1px solid rgba(99,102,241,0.45);padding:3px 10px;border-radius:999px;">Ver extrato ↗</span>
+      </button>
     </div>
 
-    <!-- Extrato de Movimentações -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-        <div class="card-title" style="margin-bottom:0;">📋 Movimentações & Extrato Financeiro</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <!-- Modal: Movimentações & Extrato Financeiro -->
+    <div id="modal-fin-movimentacoes" class="modal-overlay" style="display:none;z-index:99999;" onclick="if(event.target===this) fecharModalMovimentacoesFinanceiro()">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:640px;width:95%;max-height:90vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid rgba(99,102,241,0.5);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div style="font-size:15.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:8px;">
+            <span>📋</span> <span>Movimentações &amp; Extrato Financeiro</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" onclick="fecharModalMovimentacoesFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.16);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;">➕ Despesa</button>
+            <button type="button" class="modal-close" onclick="fecharModalMovimentacoesFinanceiro()">✕</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" class="btn-filter-fin active" id="btn-fin-filtro-todos" onclick="filtrarFinTipo('todos')">Todos</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-receitas" onclick="filtrarFinTipo('receita')">Entradas</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-faturamento_pago" onclick="filtrarFinTipo('faturamento_pago')">✅ Pago</button>
@@ -2767,10 +2726,9 @@
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-despesas" onclick="filtrarFinTipo('despesa')">Saídas</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-os" onclick="filtrarFinTipo('os')">O.S. Sistema</button>
         </div>
-      </div>
-
-      <div id="fin-lista-movimentos">
-        <div class="empty">Nenhum lançamento registrado ainda.</div>
+        <div id="fin-lista-movimentos" style="overflow-y:auto;flex:1;">
+          <div class="empty">Nenhum lançamento registrado ainda.</div>
+        </div>
       </div>
     </div>
 
@@ -30844,6 +30802,11 @@ function renderFinanceiro() {
     return dB - dA;
   });
 
+  const btnMovBadge = document.getElementById('fin-btn-mov-badge');
+  if (btnMovBadge) {
+    btnMovBadge.textContent = listaMista.length + ' reg. ↗';
+  }
+
   // Filtrar
   if (finFiltroAtual === 'receita') {
     listaMista = listaMista.filter(x => x.tipo === 'receita');
@@ -30946,6 +30909,19 @@ function abrirModalNovoLancamentoFinanceiro(tipoPadrao = 'receita') {
   if (m) m.style.display = 'flex';
 }
 
+function abrirModalMovimentacoesFinanceiro(tipo = 'todos') {
+  filtrarFinTipo(tipo || 'todos');
+  const m = document.getElementById('modal-fin-movimentacoes');
+  if (m) m.style.display = 'flex';
+}
+window.abrirModalMovimentacoesFinanceiro = abrirModalMovimentacoesFinanceiro;
+
+function fecharModalMovimentacoesFinanceiro() {
+  const m = document.getElementById('modal-fin-movimentacoes');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalMovimentacoesFinanceiro = fecharModalMovimentacoesFinanceiro;
+
 function direcionarCardFinanceiro(destino) {
   if (destino === 'pendentes') {
     goTab('historico');
@@ -30955,9 +30931,7 @@ function direcionarCardFinanceiro(destino) {
     return;
   }
   if (destino === 'faturamento' || destino === 'faturamento_pago' || destino === 'faturamento_pendente') {
-    filtrarFinTipo(destino === 'faturamento' ? 'receita' : destino);
-    const sec = document.getElementById('fin-lista-movimentos');
-    if (sec && sec.parentElement) sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    abrirModalMovimentacoesFinanceiro(destino === 'faturamento' ? 'receita' : destino);
     return;
   }
   if (destino === 'almoco_restaurante') {
@@ -30969,13 +30943,15 @@ function direcionarCardFinanceiro(destino) {
     return;
   }
   if (destino === 'total_funcionarios') {
-    if (typeof abrirModalOpcoesDespesasFinanceiro === 'function') abrirModalOpcoesDespesasFinanceiro();
+    if (typeof abrirModalFinDetalheStatus === 'function') abrirModalFinDetalheStatus('funcionarios', 'todos');
     return;
   }
   if (destino === 'saldo') {
-    filtrarFinTipo('todos');
-    const sec = document.getElementById('fin-lista-movimentos');
-    if (sec && sec.parentElement) sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    abrirModalMovimentacoesFinanceiro('todos');
+    return;
+  }
+  if (destino === 'despesas') {
+    abrirModalMovimentacoesFinanceiro('despesa');
     return;
   }
   if (destino === 'comissoes') {
@@ -30990,105 +30966,12 @@ function direcionarCardFinanceiro(destino) {
 window.direcionarCardFinanceiro = direcionarCardFinanceiro;
 
 function abrirModalOpcoesDespesasFinanceiro() {
-  const m = document.getElementById('modal-fin-despesas-opcoes');
-  if (!m) return;
-
-  const fmt = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  // 1. Valores de Almoço por Restaurantes
-  const contRest = document.getElementById('fin-opcoes-restaurantes-lista');
-  if (contRest) {
-    let regs = [];
-    try { regs = typeof carregarRegistrosAlmocoCompletos === 'function' ? carregarRegistrosAlmocoCompletos() : []; } catch(_) {}
-    const mapaRest = new Map();
-    regs.forEach(r => {
-      const nomeR = (typeof _extrairNomeRestauranteLimpo === 'function' ? _extrairNomeRestauranteLimpo(r.restauranteNome || r.local) : (r.local || 'Restaurante')) || 'Restaurante';
-      const cur = mapaRest.get(nomeR) || { nome: nomeR, total: 0, pago: 0, pendente: 0, qtd: 0 };
-      const val = Number(r.valor || 0);
-      cur.total += val;
-      cur.qtd += 1;
-      if ((r.statusPagamento || '').toLowerCase().includes('pago')) cur.pago += val;
-      else cur.pendente += val;
-      mapaRest.set(nomeR, cur);
-    });
-    if (mapaRest.size === 0) {
-      contRest.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Nenhum almoço registrado por restaurante ainda.</div>';
-    } else {
-      contRest.innerHTML = Array.from(mapaRest.values()).sort((a, b) => b.total - a.total).map(it => `
-        <div onclick="fecharModalOpcoesDespesasFinanceiro();filtrarPorRestauranteAlmoco('${esc(it.nome).replace(/'/g, '')}', true);" style="background:rgba(0,0,0,0.35);border:1px solid rgba(201,168,76,0.28);border-radius:9px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:13px;font-weight:800;color:#fff;">🏪 ${esc(it.nome)} <span style="font-size:11px;color:#94a3b8;">(${it.qtd}x)</span></div>
-            <div style="font-size:10.5px;color:#cbd5e1;">Pago: <strong style="color:#4ade80;">${fmt(it.pago)}</strong> · Pendente: <strong style="color:#fbbf24;">${fmt(it.pendente)}</strong></div>
-          </div>
-          <strong style="font-size:14px;color:var(--gold-light);">${fmt(it.total)}</strong>
-        </div>
-      `).join('');
-    }
-  }
-
-  // 2. Valores Funcionários (Diárias + Almoço + Combustível + Vales)
-  const contFunc = document.getElementById('fin-opcoes-funcionarios-lista');
-  if (contFunc) {
-    const mapaFunc = new Map();
-    const parseVal = (s) => {
-      if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
-      return parseFloat(String(s || '0').replace(/\./g, '').replace(',', '.')) || 0;
-    };
-    const getOrCreate = (nome) => {
-      const k = String(nome || 'Colaborador').trim();
-      if (!mapaFunc.has(k)) mapaFunc.set(k, { nome: k, diarias: 0, diariasPend: 0, almoco: 0, comb: 0, vales: 0 });
-      return mapaFunc.get(k);
-    };
-    try {
-      const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
-      if (Array.isArray(bats)) {
-        bats.forEach(b => {
-          if (!b || b.jornada === 'falta') return;
-          const row = getOrCreate(b.funcionario || 'Colaborador');
-          const v = parseVal(b.valor);
-          row.diarias += v;
-          if (!(b.statusPagamento || '').toLowerCase().includes('pago')) row.diariasPend += v;
-          if (b.almoco && b.almoco.valor) row.almoco += parseVal(b.almoco.valor);
-          if (b.combustivel && b.combustivel.valor) row.comb += parseVal(b.combustivel.valor);
-        });
-      }
-    } catch(_) {}
-    try {
-      const vales = JSON.parse(localStorage.getItem('sdv_vales_funcionarios') || localStorage.getItem('sdv_vales') || '[]');
-      if (Array.isArray(vales)) {
-        vales.forEach(vl => {
-          if (!vl || vl.status === 'Recusado') return;
-          const row = getOrCreate(vl.funcionarioNome || vl.funcionario || 'Colaborador');
-          row.vales += parseVal(vl.valor);
-        });
-      }
-    } catch(_) {}
-
-    if (mapaFunc.size === 0) {
-      contFunc.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Nenhum valor de diária ou vale registrado ainda.</div>';
-    } else {
-      contFunc.innerHTML = Array.from(mapaFunc.values()).map(it => {
-        const totalGeral = it.diarias + it.almoco + it.comb;
-        return `
-          <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div>
-              <div style="font-size:13px;font-weight:800;color:#fff;">👤 ${esc(it.nome)}</div>
-              <div style="font-size:10.5px;color:#cbd5e1;">Diárias: <strong>${fmt(it.diarias)}</strong> (Pend: ${fmt(it.diariasPend)}) · Almoço: ${fmt(it.almoco)} · Comb: ${fmt(it.comb)}</div>
-            </div>
-            <strong style="font-size:14px;color:#38bdf8;">${fmt(totalGeral)}</strong>
-          </div>
-        `;
-      }).join('');
-    }
-  }
-
-  m.style.display = 'flex';
+  abrirModalMovimentacoesFinanceiro('despesa');
 }
 window.abrirModalOpcoesDespesasFinanceiro = abrirModalOpcoesDespesasFinanceiro;
 
 function fecharModalOpcoesDespesasFinanceiro() {
-  const m = document.getElementById('modal-fin-despesas-opcoes');
-  if (m) m.style.display = 'none';
+  fecharModalMovimentacoesFinanceiro();
 }
 window.fecharModalOpcoesDespesasFinanceiro = fecharModalOpcoesDespesasFinanceiro;
 
@@ -41623,12 +41506,40 @@ function fecharModalComissoes() {
   if (m) m.style.display = 'none';
 }
 
+function _obterTodosFuncionariosComissoes() {
+  if (typeof obterFuncionariosCadastrados === 'function') {
+    try {
+      const lst = obterFuncionariosCadastrados();
+      if (Array.isArray(lst) && lst.length > 0) return lst;
+    } catch(_) {}
+  }
+  const map = new Map();
+  const add = (f) => {
+    const nm = String((typeof f === 'string' ? f : (f && (f.nome || f.username))) || '').trim();
+    if (!nm || nm.toLowerCase() === 'admin') return;
+    const k = nm.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!map.has(k)) {
+      map.set(k, { id: (f && f.id) || nm, nome: nm, cargo: (f && f.cargo) || 'Colaborador' });
+    }
+  };
+  if (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista)) {
+    funcionariosLista.forEach(add);
+  }
+  try {
+    const u = typeof load === 'function' ? load(K.users, []) : JSON.parse(localStorage.getItem('sdv_users') || '[]');
+    if (Array.isArray(u)) u.forEach(add);
+  } catch(_) {}
+  return Array.from(map.values()).sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
 function popularSelectComissoesFuncionarios() {
   const sel = document.getElementById('comissao-filtro-func');
   if (!sel) return;
-  const lista = (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista)) ? funcionariosLista : [];
+  const atual = sel.value || 'todos';
+  const lista = _obterTodosFuncionariosComissoes();
   sel.innerHTML = '<option value="todos">👷 Todos os Funcionários</option>' +
-    lista.map(f => `<option value="${f.id}">${esc(f.nome||'')}</option>`).join('');
+    lista.map(f => `<option value="${esc(String(f.id))}">${esc(f.nome || '')}</option>`).join('');
+  if (atual && Array.from(sel.options).some(o => o.value === atual)) sel.value = atual;
 }
 
 function renderComissoes() {
@@ -41661,7 +41572,15 @@ function renderComissoes() {
   }
 
   let filtrado = lista;
-  if (filtroFunc !== 'todos') filtrado = filtrado.filter(c => String(c.funcId) === String(filtroFunc));
+  if (filtroFunc !== 'todos') {
+    const todosFuncs = _obterTodosFuncionariosComissoes();
+    const selObj = todosFuncs.find(f => String(f.id) === String(filtroFunc));
+    const selNomeLow = selObj ? String(selObj.nome || '').toLowerCase().trim() : '';
+    filtrado = filtrado.filter(c =>
+      String(c.funcId) === String(filtroFunc) ||
+      (selNomeLow && String(c.funcNome || '').toLowerCase().trim() === selNomeLow)
+    );
+  }
   if (filtroStatus !== 'todos') filtrado = filtrado.filter(c => c.status === filtroStatus);
   filtrado = filtrado.sort((a,b) => (a.dataServico||'').localeCompare(b.dataServico||''));
 
@@ -41679,16 +41598,17 @@ function renderComissoes() {
     pago: { label: '✅ Pago', color: '#34d399', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.35)' }
   };
 
+  const todosFuncsRender = _obterTodosFuncionariosComissoes();
   cont.innerHTML = filtrado.map(c => {
     const st = stInfo[c.status] || stInfo.pendente;
-    const func = (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista))
-      ? funcionariosLista.find(f => String(f.id) === String(c.funcId)) : null;
+    const func = todosFuncsRender.find(f => String(f.id) === String(c.funcId) || String(f.nome || '').toLowerCase().trim() === String(c.funcNome || '').toLowerCase().trim()) || null;
+    const nomeFuncExibir = (func && func.nome) || c.funcNome || '';
     return `<div style="background:rgba(255,255,255,0.03);border:1.5px solid ${st.border};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
         <div style="flex:1;min-width:0;">
           <div style="font-weight:900;font-size:13.5px;color:#fff;">💰 ${esc(c.descricao || 'Comissão')}</div>
           <div style="font-size:11px;color:var(--muted);margin-top:3px;">
-            ${func ? `👷 ${esc(func.nome)} · ` : ''}
+            ${nomeFuncExibir ? `👷 ${esc(nomeFuncExibir)} · ` : ''}
             ${c.dataServico ? `📅 Serviço: ${formatDataBR(c.dataServico)}` : ''}
           </div>
           ${c.dataRecebimento ? `<div style="font-size:11px;color:#38bdf8;margin-top:2px;">📅 Receber em: <strong>${formatDataBR(c.dataRecebimento)}</strong></div>` : ''}
@@ -41737,9 +41657,9 @@ function abrirModalNovaComissao(c) {
   // Popula select de funcionários
   const selFunc = document.getElementById('comissao-form-func');
   if (selFunc) {
-    const lista = (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista)) ? funcionariosLista : [];
+    const lista = _obterTodosFuncionariosComissoes();
     selFunc.innerHTML = '<option value="">-- Selecione o Funcionário --</option>' +
-      lista.map(f => `<option value="${f.id}">${esc(f.nome||'')}</option>`).join('');
+      lista.map(f => `<option value="${esc(String(f.id))}">${esc(f.nome || '')}</option>`).join('');
   }
 
   document.getElementById('comissao-edit-id').value = c ? c.id : '';
@@ -41771,8 +41691,7 @@ function salvarComissao() {
   if (!descricao) { alert('Informe a descrição do serviço.'); return; }
   if (!valor || isNaN(parseFloat(valor))) { alert('Informe o valor da comissão.'); return; }
 
-  const func = (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista))
-    ? funcionariosLista.find(f => String(f.id) === String(funcId)) : null;
+  const func = _obterTodosFuncionariosComissoes().find(f => String(f.id) === String(funcId)) || null;
   const funcNome = func ? func.nome : funcId;
 
   const lista = carregarComissoes();
@@ -41807,9 +41726,7 @@ function salvarComissao() {
 
   // Notifica se houver data de recebimento agendada
   if (obj.dataRecebimento) {
-    const func = (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista))
-      ? funcionariosLista.find(f => String(f.id) === String(funcId)) : null;
-    const nomeFunc = func ? func.nome : 'Funcionário';
+    const nomeFunc = funcNome || 'Funcionário';
     try {
       const notifs = JSON.parse(localStorage.getItem('sdv_registro_notificacoes') || '[]');
       notifs.unshift({
