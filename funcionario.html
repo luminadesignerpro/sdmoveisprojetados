@@ -15506,11 +15506,42 @@
         return { idx: idx, nome: nomes[idx] || '', curto: curtos[idx] || '' };
       }
 
+      function obterChaveDataOrdenacaoPonto(rawData, fallbackCriado) {
+        var s = String(rawData || '').trim();
+        var mIso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (mIso) return mIso[1] + '-' + mIso[2] + '-' + mIso[3];
+        var mBr = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (mBr) return mBr[3] + '-' + mBr[2] + '-' + mBr[1];
+        var fb = String(fallbackCriado || '').trim().match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (fb) return fb[1] + '-' + fb[2] + '-' + fb[3];
+        return '0000-00-00';
+      }
+
+      function compararBatidasSequencia(a, b) {
+        var dA = obterChaveDataOrdenacaoPonto((a && (a.data || a.dataFormatada)), a && a.criadoEm);
+        var dB = obterChaveDataOrdenacaoPonto((b && (b.data || b.dataFormatada)), b && b.criadoEm);
+        if (dB !== dA) return dB.localeCompare(dA);
+        var rankTurno = function (it) {
+          var j = String((it && it.jornada) || '').toLowerCase();
+          var jt = String((it && it.jornadaTexto) || '').toLowerCase();
+          if (j === 'hora_extra' || jt.includes('hora extra')) return 4;
+          if (j === 'meio_tarde' || jt.includes('tarde')) return 3;
+          if (j === 'integral' || jt.includes('integral')) return 2;
+          if (j === 'meio_manha' || jt.includes('manhã') || jt.includes('manha')) return 1;
+          return 2;
+        };
+        var rDiff = rankTurno(b) - rankTurno(a);
+        if (rDiff !== 0) return rDiff;
+        return String((b && b.criadoEm) || '').localeCompare(String((a && a.criadoEm) || ''));
+      }
+
       function filtrarExtratoBatidasDiaSemana(dia) {
         _extratoDiaSemanaFiltro = (dia === 'todos' || dia === '' || dia === null || dia === undefined) ? 'todos' : Number(dia);
         renderizarMeuSetorFinanceiro();
       }
       window.obterInfoDiaSemanaPonto = obterInfoDiaSemanaPonto;
+      window.obterChaveDataOrdenacaoPonto = obterChaveDataOrdenacaoPonto;
+      window.compararBatidasSequencia = compararBatidasSequencia;
       window.filtrarExtratoBatidasDiaSemana = filtrarExtratoBatidasDiaSemana;
 
       function renderizarMeuSetorFinanceiro() {
@@ -15576,6 +15607,7 @@
           var func = (b.funcionario || '').toLowerCase().trim();
           return func === cNome || func.includes(cNome) || cNome.includes(func) || !func;
         });
+        batidasColab.sort(compararBatidasSequencia);
 
         var totalGanhosPontos = 0;
         var totalPontosPagos = 0;
@@ -21322,7 +21354,7 @@
         });
 
         const colab = r.colab;
-        const batidas = (r.batidasColab || []).slice().sort((a, b) => String(b.criadoEm || b.data || '').localeCompare(String(a.criadoEm || a.data || '')));
+        const batidas = (r.batidasColab || []).slice().sort(compararBatidasSequencia);
 
         const metaTitulos = {
           total_diarias: { t: '💵 Relatório de Total Diárias', s: `${colab.nome} · ${r.countIntegrais} dia(s) integral(is), ${r.countMeioDia} meio dia, ${r.countFaltas} falta(s) · Total: ${_fpixFmtBRL(r.totalGanhosPontos)}`, escopoPg: 'diarias' },
