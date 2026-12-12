@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.148').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.149').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2059,6 +2059,7 @@
     <button type="button" id="btn-central-mensagens" class="tab" onclick="abrirModalCentralMensagens()" title="Central de Mensagens com Clientes"><span>💬</span><span>Mensagens</span><span id="badge-msg-clientes" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
     <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários</span><span id="badge-msgs-funcs" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
     <button type="button" id="tab-minha-casa" class="tab" data-tab="minha-casa" onclick="goTab('minha-casa')" title="Minha Casa - Gestão Financeira da Casa"><span>🏠</span><span>Minha Casa</span></button>
+    <button type="button" id="tab-entrada-saida-material" class="tab" onclick="abrirAbaEntradaSaidaMaterial()" title="Entrada e Saída de Material (Estoque de Materiais)"><span>📦🔄</span><span>Entrada e Saída de Material</span></button>
   </div>
 
   <!-- ══════════════════════════════════════════ -->
@@ -6991,26 +6992,32 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));gap:10px;margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
           <label>Tipo *</label>
-          <select id="mc-tipo" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
-            <option value="despesa">💸 Despesa / Conta</option>
-            <option value="entrada">💵 Entrada / Receita</option>
-          </select>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="mc-tipo" style="flex:1;min-width:0;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
+              <option value="despesa">💸 Despesa / Conta</option>
+              <option value="entrada">💵 Entrada / Receita</option>
+            </select>
+            <button type="button" onclick="mcAdicionarTipoCustom()" title="Adicionar novo Tipo" style="height:36px;min-width:36px;padding:0 10px;border-radius:8px;border:1px solid rgba(201,168,76,0.48);background:rgba(201,168,76,0.16);color:var(--gold-light);font-size:14px;font-weight:900;cursor:pointer;flex-shrink:0;">➕</button>
+          </div>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label>Categoria</label>
-          <select id="mc-categoria" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
-            <option value="💡 Energia / Água / Gás">💡 Energia / Água / Gás</option>
-            <option value="🛒 Mercado / Alimentação">🛒 Mercado / Alimentação</option>
-            <option value="🏡 Aluguel / Moradia / IPTU">🏡 Aluguel / Moradia / IPTU</option>
-            <option value="📶 Internet / Celular / TV">📶 Internet / Celular / TV</option>
-            <option value="💊 Saúde / Farmácia">💊 Saúde / Farmácia</option>
-            <option value="⛽ Transporte / Combustível">⛽ Transporte / Combustível</option>
-            <option value="👨‍👩‍👧 Família / Educação / Lazer">👨‍👩‍👧 Família / Educação / Lazer</option>
-            <option value="🔨 Manutenção da Casa">🔨 Manutenção da Casa</option>
-            <option value="💳 Cartão / Parcelas">💳 Cartão / Parcelas</option>
-            <option value="💵 Retirada / Salário / Renda">💵 Retirada / Salário / Renda</option>
-            <option value="📦 Outros">📦 Outros</option>
-          </select>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="mc-categoria" style="flex:1;min-width:0;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
+              <option value="💡 Energia / Água / Gás">💡 Energia / Água / Gás</option>
+              <option value="🛒 Mercado / Alimentação">🛒 Mercado / Alimentação</option>
+              <option value="🏡 Aluguel / Moradia / IPTU">🏡 Aluguel / Moradia / IPTU</option>
+              <option value="📶 Internet / Celular / TV">📶 Internet / Celular / TV</option>
+              <option value="💊 Saúde / Farmácia">💊 Saúde / Farmácia</option>
+              <option value="⛽ Transporte / Combustível">⛽ Transporte / Combustível</option>
+              <option value="👨‍👩‍👧 Família / Educação / Lazer">👨‍👩‍👧 Família / Educação / Lazer</option>
+              <option value="🔨 Manutenção da Casa">🔨 Manutenção da Casa</option>
+              <option value="💳 Cartão / Parcelas">💳 Cartão / Parcelas</option>
+              <option value="💵 Retirada / Salário / Renda">💵 Retirada / Salário / Renda</option>
+              <option value="📦 Outros">📦 Outros</option>
+            </select>
+            <button type="button" onclick="mcAdicionarCategoriaCustom()" title="Adicionar nova Categoria" style="height:36px;min-width:36px;padding:0 10px;border-radius:8px;border:1px solid rgba(201,168,76,0.48);background:rgba(201,168,76,0.16);color:var(--gold-light);font-size:14px;font-weight:900;cursor:pointer;flex-shrink:0;">➕</button>
+          </div>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label>Data *</label>
@@ -7059,6 +7066,7 @@
         <input type="file" id="mc-inp-foto-galeria" accept="image/*" style="display:none;" onchange="aoSelecionarAnexoMinhaCasa(this, 'imagem')" />
         <input type="file" id="mc-inp-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="aoSelecionarAnexoMinhaCasa(this, 'pdf')" />
         <div id="mc-anexo-preview" style="display:none;margin-top:10px;"></div>
+        <div id="mc-ocr-status" style="display:none;margin-top:8px;font-size:11.5px;font-weight:800;padding:8px 10px;border-radius:8px;"></div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -12323,6 +12331,15 @@ function goTab(t, bypassAuth = false) {
   }
 
 }
+
+function abrirAbaEntradaSaidaMaterial() {
+  if (typeof goTab === 'function') goTab('estoque');
+  if (typeof mudarSubAbaEstoque === 'function') mudarSubAbaEstoque('materiais');
+  document.querySelectorAll('.tabs .tab').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tab-entrada-saida-material');
+  if (btn) btn.classList.add('active');
+}
+window.abrirAbaEntradaSaidaMaterial = abrirAbaEntradaSaidaMaterial;
 
 // ══════════════════════════════════════════════
 //  PAYMENT CHIPS
@@ -19394,7 +19411,7 @@ function renderRateioInline() {
           </button>
 
           <!-- Centro: Saldo Restante em destaque (NUNCA mostra a soma dos itens, apenas o SALDO) -->
-          <div style="display:inline-flex;align-items:center;gap:4px;background:${saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)'};border:1px solid ${saldo < 0 ? '#ef4444' : '#10b981'};padding:3px 7px;border-radius:6px;font-size:11px;font-weight:900;color:${saldo < 0 ? '#f87171' : '#34d399'};white-space:nowrap;flex-shrink:0;" title="Saldo restante após descontar os itens">
+          <div class="dir-inline-cat-saldo" data-idx="${idx}" style="display:inline-flex;align-items:center;gap:4px;background:${saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)'};border:1px solid ${saldo < 0 ? '#ef4444' : '#10b981'};padding:3px 7px;border-radius:6px;font-size:11px;font-weight:900;color:${saldo < 0 ? '#f87171' : '#34d399'};white-space:nowrap;flex-shrink:0;" title="Saldo restante após descontar os itens">
             <span style="font-size:9.5px;opacity:0.85;color:#94a3b8;">Saldo:</span>
             <span>R$ ${saldoFmt}</span>
           </div>
@@ -19403,15 +19420,15 @@ function renderRateioInline() {
           <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;margin-left:auto;">
             <span style="color:#cbd5e1;font-weight:700;font-size:11px;">R$</span>
             <input type="text" class="inp-dir-cat-val" data-idx="${idx}" value="${valFmt}" inputmode="decimal"
-              onfocus="if(!this.dataset.oldVal) this.dataset.oldVal = this.value; this.value = '';"
-              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0,00'; aoDigitarValorCategoriaInline(${idx}, this.value); } else { aoDigitarValorCategoriaInline(${idx}, this.value); }"
+              onfocus="this.dataset.oldVal = this.value; this.value = '';"
+              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0,00'; } else { aoDigitarValorCategoriaInline(${idx}, this.value); const n = typeof parseNum==='function'?parseNum(this.value):0; this.value = typeof formatarValorPtBr==='function'?formatarValorPtBr(n):n.toFixed(2).replace('.',','); }"
               oninput="aoDigitarValorCategoriaInline(${idx}, this.value)"
               style="width:66px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:6px;color:#fff;font-size:11.5px;font-weight:800;text-align:right;padding:3px 5px;outline:none;" />
 
             <span style="color:#94a3b8;font-weight:600;font-size:11px;margin-left:1px;">(</span>
             <input type="number" step="0.1" min="0" max="100" class="inp-dir-cat-pct" data-idx="${idx}" value="${pct.toFixed(1).replace('.0','')}"
-              onfocus="if(!this.dataset.oldVal) this.dataset.oldVal = this.value; this.value = '';"
-              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0'; aoDigitarPctCategoriaInline(${idx}, this.value); } else { aoDigitarPctCategoriaInline(${idx}, this.value); }"
+              onfocus="this.dataset.oldVal = this.value; this.value = '';"
+              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0'; } else { aoDigitarPctCategoriaInline(${idx}, this.value); }"
               oninput="aoDigitarPctCategoriaInline(${idx}, this.value)"
               style="width:42px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:6px;color:#c4b5fd;font-size:11.5px;font-weight:800;text-align:right;padding:3px 4px;outline:none;" />
             <span style="color:#94a3b8;font-weight:600;font-size:11px;">%)</span>
@@ -19657,22 +19674,37 @@ window.toggleCategoriaLucroExtra = toggleCategoriaLucroExtra;
 window._atualizarUiLucroExtra = _atualizarUiLucroExtra;
 window._calcularLucroExtraDirecionamento = _calcularLucroExtraDirecionamento;
 
+function _atualizarSaldoBadgeInline(idx, cat) {
+  if (!cat) return;
+  const gasto = typeof _finCalcGastoCategoriaDir === 'function' ? _finCalcGastoCategoriaDir(cat) : 0;
+  const saldo = (Number(cat.valor) || 0) - gasto;
+  const saldoFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(saldo) : saldo.toFixed(2).replace('.', ',');
+  document.querySelectorAll(`.dir-inline-cat-saldo[data-idx="${idx}"]`).forEach(el => {
+    el.style.background = saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)';
+    el.style.borderColor = saldo < 0 ? '#ef4444' : '#10b981';
+    el.style.color = saldo < 0 ? '#f87171' : '#34d399';
+    const spans = el.querySelectorAll('span');
+    if (spans[1]) spans[1].textContent = 'R$ ' + saldoFmt;
+  });
+}
+
 function aoDigitarPctCategoriaInline(idx, valStr) {
   const cats = obterCategoriasRateioInline();
   if (!cats[idx]) return;
-  const pct = parseFloat(String(valStr).replace(',', '.')) || 0;
+  const pct = Math.max(0, Math.min(100, parseFloat(String(valStr).replace(',', '.')) || 0));
   cats[idx].porcentagem = pct;
 
   const elTotal = document.getElementById('total');
   const totalNum = elTotal ? (typeof parseNum === 'function' ? parseNum(elTotal.textContent) : 0) : 0;
-  const val = totalNum > 0 ? (totalNum * pct) / 100 : 0;
+  const val = totalNum > 0 ? Math.round(((totalNum * pct) / 100) * 100) / 100 : 0;
   cats[idx].valor = val;
 
-  // Atualiza input de valor correspondente no DOM sem recriar elementos (mantém foco e digitação fluida)
-  const valInp = document.querySelector(`.inp-dir-cat-val[data-idx="${idx}"]`);
-  if (valInp) {
-    valInp.value = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(val) : val.toFixed(2).replace('.', ',');
-  }
+  document.querySelectorAll(`.inp-dir-cat-val[data-idx="${idx}"]`).forEach(inp => {
+    if (document.activeElement !== inp) {
+      inp.value = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(val) : val.toFixed(2).replace('.', ',');
+    }
+  });
+  _atualizarSaldoBadgeInline(idx, cats[idx]);
 
   atualizarBarraEBadgeRateioInline();
   salvarRateioInlineParaOrcamento();
@@ -19681,19 +19713,20 @@ function aoDigitarPctCategoriaInline(idx, valStr) {
 function aoDigitarValorCategoriaInline(idx, valStr) {
   const cats = obterCategoriasRateioInline();
   if (!cats[idx]) return;
-  const val = typeof parseNum === 'function' ? parseNum(valStr) : parseFloat(String(valStr).replace(/[^\d,\.]/g,'').replace(',','.')) || 0;
+  const val = Math.max(0, typeof parseNum === 'function' ? parseNum(valStr) : (parseFloat(String(valStr).replace(/[^\d,\.]/g,'').replace(',','.')) || 0));
   cats[idx].valor = val;
 
   const elTotal = document.getElementById('total');
   const totalNum = elTotal ? (typeof parseNum === 'function' ? parseNum(elTotal.textContent) : 0) : 0;
   const pct = totalNum > 0 ? (val / totalNum) * 100 : 0;
-  cats[idx].porcentagem = Math.round(pct * 10) / 10;
+  cats[idx].porcentagem = pct;
 
-  // Atualiza input de % correspondente no DOM sem recriar elementos
-  const pctInp = document.querySelector(`.inp-dir-cat-pct[data-idx="${idx}"]`);
-  if (pctInp) {
-    pctInp.value = cats[idx].porcentagem.toFixed(1).replace('.0', '');
-  }
+  document.querySelectorAll(`.inp-dir-cat-pct[data-idx="${idx}"]`).forEach(inp => {
+    if (document.activeElement !== inp) {
+      inp.value = pct.toFixed(1).replace('.0', '');
+    }
+  });
+  _atualizarSaldoBadgeInline(idx, cats[idx]);
 
   atualizarBarraEBadgeRateioInline();
   salvarRateioInlineParaOrcamento();
@@ -29250,21 +29283,58 @@ function _finCalcGastoCategoriaDir(c) {
 
 function _finCalcDescontoDirecionamentoOs(o) {
   if (!o || !o.direcionamento || !Array.isArray(o.direcionamento.categorias)) {
-    return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: 0, usandoConfirmados: false };
+    return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: 0, usandoConfirmados: false, usandoConfigurados: false };
   }
-  const cats = o.direcionamento.categorias;
+  const dir = o.direcionamento;
+  const cats = dir.categorias;
+  const totalOsReal = (typeof obterTotalOsReal === 'function' ? obterTotalOsReal(o) : 0) ||
+    (typeof dir.valorTotal === 'number' && dir.valorTotal > 0 ? dir.valorTotal : (typeof parseNum === 'function' ? parseNum(o.total || (o.dados && o.dados.total) || 0) : 0));
+
+  const calcValorCat = (c, preferirConfirmado = true) => {
+    if (!c) return 0;
+    const vc = (c.valorConfirmado != null && c.valorConfirmado !== '')
+      ? (typeof c.valorConfirmado === 'number' && !isNaN(c.valorConfirmado) ? c.valorConfirmado : (typeof parseNum === 'function' ? parseNum(c.valorConfirmado) : 0))
+      : null;
+    if (preferirConfirmado && vc != null && vc > 0) return Math.max(0, vc);
+    const gasto = typeof _finCalcGastoCategoriaDir === 'function' ? _finCalcGastoCategoriaDir(c) : 0;
+    if (gasto > 0) return Math.max(0, gasto);
+    const valBase = Math.max(0, Number(c.valor) || (totalOsReal > 0 ? ((totalOsReal * (Number(c.porcentagem) || 0)) / 100) : 0));
+    return valBase;
+  };
+
   const confirmadas = cats.filter(c => c && c.confirmado === true);
   if (confirmadas.length > 0) {
     const soma = confirmadas.reduce((acc, c) => {
       const vc = (typeof c.valorConfirmado === 'number' && !isNaN(c.valorConfirmado))
         ? c.valorConfirmado
-        : (parseNum(c.valorConfirmado || 0) || Number(c.valor || 0));
+        : (c.valorConfirmado != null && c.valorConfirmado !== '' ? parseNum(c.valorConfirmado) : calcValorCat(c, false));
       return acc + Math.max(0, vc);
     }, 0);
-    return { totalDesconto: soma, qtdConfirmadas: confirmadas.length, qtdTotal: cats.length, usandoConfirmados: true };
+    return { totalDesconto: soma, qtdConfirmadas: confirmadas.length, qtdTotal: cats.length, usandoConfirmados: true, usandoConfigurados: false };
   }
-  // Desconto automático no Caixa acontece somente após confirmar os valores na tela de Rateio/Direcionamento
-  return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false };
+
+  // Se a O.S. tem direcionamento configurado (ex: salvo no Direcionamento ou com valores definidos),
+  // calcula o desconto no Caixa somando as categorias de saída/custo configuradas (exceto Lucro)
+  const foiConfigurado = Boolean(dir.atualizado_em || !dir.geradoAutomaticamente || cats.some(c => c && parseNum(c.valorConfirmado || 0) > 0));
+  if (foiConfigurado) {
+    let somaCfg = 0;
+    let qtdAtivas = 0;
+    cats.forEach(c => {
+      if (!c) return;
+      const nm = String(c.nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (nm.includes('lucro')) return;
+      const v = calcValorCat(c, true);
+      if (v > 0) {
+        somaCfg += v;
+        qtdAtivas++;
+      }
+    });
+    if (somaCfg > 0) {
+      return { totalDesconto: somaCfg, qtdConfirmadas: qtdAtivas, qtdTotal: cats.length, usandoConfirmados: false, usandoConfigurados: true };
+    }
+  }
+
+  return { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: cats.length, usandoConfirmados: false, usandoConfigurados: false };
 }
 
 function _finBuildDirecionamentoOsCardsHtml() {
@@ -38405,6 +38475,11 @@ function restaurarOrdemAbasSalva() {
       else saved.push('tab-veiculos');
     }
 
+    // Garantir que tab-entrada-saida-material fique no canto vazio (última posição) se ainda não estiver na lista
+    if (!saved.includes('tab-entrada-saida-material')) {
+      saved.push('tab-entrada-saida-material');
+    }
+
     saved.forEach(id => {
       const el = document.getElementById(id);
       if (el && el.parentNode === container) {
@@ -38442,7 +38517,9 @@ const ABAS_PADRAO_INFO = {
   'tab-ferramentas': { icone: '🔧', nome: 'Ferramentas' },
   'tab-veiculos': { icone: '🚗', nome: 'SD Veículos' },
   'btn-central-mensagens': { icone: '💬', nome: 'Mensagens' },
-  'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' }
+  'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' },
+  'tab-minha-casa': { icone: '🏠', nome: 'Minha Casa' },
+  'tab-entrada-saida-material': { icone: '📦🔄', nome: 'Entrada e Saída de Material' }
 };
 
 function getCustomLabelsAbas() {
@@ -38670,7 +38747,8 @@ function restaurarOrdemAbasPadrao() {
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
     'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
     'tab-projetos', 'tab-catalogo-preco',
-    'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa'
+    'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa',
+    'tab-entrada-saida-material'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
@@ -51710,6 +51788,372 @@ function _comprimirImagemFile(file) {
   });
 }
 
+const K_MC_TIPOS_CUSTOM = 'sdv_mc_tipos_custom';
+const K_MC_CATEGORIAS_CUSTOM = 'sdv_mc_categorias_custom';
+
+const MC_TIPOS_PADRAO = [
+  { value: 'despesa', label: '💸 Despesa / Conta', natureza: 'despesa' },
+  { value: 'entrada', label: '💵 Entrada / Receita', natureza: 'entrada' }
+];
+
+const MC_CATEGORIAS_PADRAO = [
+  '💡 Energia / Água / Gás',
+  '🛒 Mercado / Alimentação',
+  '🏡 Aluguel / Moradia / IPTU',
+  '📶 Internet / Celular / TV',
+  '💊 Saúde / Farmácia',
+  '⛽ Transporte / Combustível',
+  '👨‍👩‍👧 Família / Educação / Lazer',
+  '🔨 Manutenção da Casa',
+  '💳 Cartão / Parcelas',
+  '💵 Retirada / Salário / Renda',
+  '📦 Outros'
+];
+
+function _mcCarregarTiposCustom() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_MC_TIPOS_CUSTOM) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function _mcCarregarCategoriasCustom() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_MC_CATEGORIAS_CUSTOM) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function _mcObterTodosTipos() {
+  return [...MC_TIPOS_PADRAO, ..._mcCarregarTiposCustom()];
+}
+
+function _mcObterTodasCategorias() {
+  const todos = [...MC_CATEGORIAS_PADRAO];
+  _mcCarregarCategoriasCustom().forEach(c => {
+    const s = String(c || '').trim();
+    if (s && !todos.includes(s)) todos.push(s);
+  });
+  return todos;
+}
+
+function _mcObterInfoTipo(tipoVal) {
+  const found = _mcObterTodosTipos().find(t => String(t.value) === String(tipoVal));
+  if (found) return found;
+  return {
+    value: String(tipoVal || 'despesa'),
+    label: String(tipoVal || '💸 Despesa / Conta'),
+    natureza: String(tipoVal) === 'entrada' ? 'entrada' : 'despesa'
+  };
+}
+
+function _mcEhEntrada(x) {
+  if (!x) return false;
+  if (x.tipo === 'entrada') return true;
+  if (x.tipoNatureza === 'entrada') return true;
+  const info = _mcObterInfoTipo(x.tipo);
+  return info.natureza === 'entrada';
+}
+
+function mcPopularSelectsPersonalizados(selTipoOverride, selCatOverride) {
+  const elTipo = document.getElementById('mc-tipo');
+  const elFiltroTipo = document.getElementById('mc-filtro-tipo');
+  const elCat = document.getElementById('mc-categoria');
+  const todosTipos = _mcObterTodosTipos();
+  const todasCats = _mcObterTodasCategorias();
+
+  if (elTipo) {
+    const curT = selTipoOverride !== undefined ? selTipoOverride : (elTipo.value || 'despesa');
+    elTipo.innerHTML = todosTipos.map(t => `<option value="${esc(t.value)}">${esc(t.label)}</option>`).join('');
+    if (curT && !todosTipos.some(t => t.value === curT)) {
+      elTipo.insertAdjacentHTML('beforeend', `<option value="${esc(curT)}">${esc(curT)}</option>`);
+    }
+    elTipo.value = curT || 'despesa';
+  }
+
+  if (elFiltroTipo) {
+    const curFT = elFiltroTipo.value || 'todos';
+    const customTipos = _mcCarregarTiposCustom();
+    elFiltroTipo.innerHTML = [
+      '<option value="todos">Todos os Lançamentos</option>',
+      '<option value="despesa">💸 Só Despesas</option>',
+      '<option value="entrada">💵 Só Entradas</option>',
+      ...customTipos.map(t => `<option value="${esc(t.value)}">${esc(t.label)}</option>`)
+    ].join('');
+    if (Array.from(elFiltroTipo.options).some(o => o.value === curFT)) elFiltroTipo.value = curFT;
+    else elFiltroTipo.value = 'todos';
+  }
+
+  if (elCat) {
+    const curC = selCatOverride !== undefined ? selCatOverride : (elCat.value || MC_CATEGORIAS_PADRAO[0]);
+    elCat.innerHTML = todasCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if (curC && !todasCats.includes(curC)) {
+      elCat.insertAdjacentHTML('beforeend', `<option value="${esc(curC)}">${esc(curC)}</option>`);
+    }
+    elCat.value = curC || MC_CATEGORIAS_PADRAO[0];
+  }
+}
+
+function mcAdicionarTipoCustom() {
+  const nome = prompt('Digite o nome do novo Tipo (ex: Investimento, Cartão Crédito, Vale, Freelance):');
+  if (!nome || !nome.trim()) return;
+  const limpo = nome.trim();
+  const existente = _mcObterTodosTipos().find(t => t.label.toLowerCase().includes(limpo.toLowerCase()) || t.value.toLowerCase() === limpo.toLowerCase());
+  if (existente) {
+    mcPopularSelectsPersonalizados(existente.value);
+    return;
+  }
+  const ehEntrada = confirm(`O tipo "${limpo}" é uma ENTRADA / RECEITA?\n\n• OK = Sim (soma em Entradas/Saldo positivo)\n• Cancelar = Não (conta como Despesa/Saída)`);
+  const slug = 'custom_' + limpo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + Date.now().toString().slice(-4);
+  const icone = ehEntrada ? '💵' : '💸';
+  const novo = { value: slug, label: `${icone} ${limpo}`, natureza: ehEntrada ? 'entrada' : 'despesa' };
+  const lista = _mcCarregarTiposCustom();
+  lista.push(novo);
+  try { localStorage.setItem(K_MC_TIPOS_CUSTOM, JSON.stringify(lista)); } catch(_) {}
+  mcPopularSelectsPersonalizados(novo.value);
+  if (typeof showToast === 'function') showToast(`✅ Tipo "${limpo}" adicionado!`, 'success');
+}
+window.mcAdicionarTipoCustom = mcAdicionarTipoCustom;
+
+function mcAdicionarCategoriaCustom() {
+  const nome = prompt('Digite o nome da nova Categoria (ex: Lazer, Pet, Reforma, Escola):');
+  if (!nome || !nome.trim()) return;
+  const limpo = nome.trim();
+  const jaTem = _mcObterTodasCategorias().find(c => c.toLowerCase().includes(limpo.toLowerCase()));
+  if (jaTem) {
+    mcPopularSelectsPersonalizados(undefined, jaTem);
+    return;
+  }
+  const novaCat = /^[📌🏷️💡🛒🏡📶💊⛽👨‍👩‍👧🔨💳💵📦]/.test(limpo) ? limpo : ('🏷️ ' + limpo);
+  const lista = _mcCarregarCategoriasCustom();
+  lista.push(novaCat);
+  try { localStorage.setItem(K_MC_CATEGORIAS_CUSTOM, JSON.stringify(lista)); } catch(_) {}
+  mcPopularSelectsPersonalizados(undefined, novaCat);
+  if (typeof showToast === 'function') showToast(`✅ Categoria "${limpo}" adicionada!`, 'success');
+}
+window.mcAdicionarCategoriaCustom = mcAdicionarCategoriaCustom;
+
+let _mcTesseractLoadPromise = null;
+function _mcCarregarTesseract() {
+  if (typeof window.Tesseract !== 'undefined' && typeof window.Tesseract.recognize === 'function') {
+    return Promise.resolve(window.Tesseract);
+  }
+  if (_mcTesseractLoadPromise) return _mcTesseractLoadPromise;
+  _mcTesseractLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.async = true;
+    s.onload = () => {
+      if (typeof window.Tesseract !== 'undefined') resolve(window.Tesseract);
+      else reject(new Error('Tesseract não disponível'));
+    };
+    s.onerror = () => {
+      _mcTesseractLoadPromise = null;
+      reject(new Error('Falha ao carregar leitor OCR'));
+    };
+    document.head.appendChild(s);
+  });
+  return _mcTesseractLoadPromise;
+}
+
+function _mcSetOcrStatus(tipo, msg) {
+  const el = document.getElementById('mc-ocr-status');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  el.style.display = 'block';
+  if (tipo === 'loading') {
+    el.style.background = 'rgba(56,189,248,0.12)';
+    el.style.border = '1px solid rgba(56,189,248,0.35)';
+    el.style.color = '#7dd3fc';
+  } else if (tipo === 'ok') {
+    el.style.background = 'rgba(34,197,94,0.14)';
+    el.style.border = '1px solid rgba(34,197,94,0.45)';
+    el.style.color = '#4ade80';
+  } else {
+    el.style.background = 'rgba(245,158,11,0.12)';
+    el.style.border = '1px solid rgba(245,158,11,0.35)';
+    el.style.color = '#fde68a';
+  }
+  el.textContent = msg;
+}
+
+function _mcExtrairMelhorValorTexto(textoBruto) {
+  if (!textoBruto || typeof textoBruto !== 'string') return 0;
+  const linhas = textoBruto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const candidatos = [];
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  linhas.forEach((linha, i) => {
+    const ctxLinha = norm((linhas[i - 1] || '') + ' ' + linha);
+    // Padrão monetário brasileiro (ex: 1.234,56 ou 45,90 ou R$ 45.90)
+    const rx = /(?:r\$\s*|rs\s*)?(\d{1,3}(?:[.\s]\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?!\d)/gi;
+    let m;
+    while ((m = rx.exec(linha)) !== null) {
+      let rawNum = m[1].replace(/\s/g, '');
+      // Trata ponto decimal de OCR quando não há vírgula
+      if (rawNum.includes(',') && rawNum.includes('.')) {
+        rawNum = rawNum.replace(/\./g, '').replace(',', '.');
+      } else if (rawNum.includes(',')) {
+        rawNum = rawNum.replace(',', '.');
+      } else if ((rawNum.match(/\./g) || []).length > 1) {
+        const parts = rawNum.split('.');
+        const dec = parts.pop();
+        rawNum = parts.join('') + '.' + dec;
+      }
+      const val = parseFloat(rawNum);
+      if (!val || isNaN(val) || val <= 0 || val > 500000) continue;
+
+      let score = 10;
+      const linhaNorm = norm(linha);
+      if (/valor\s*(pago|a\s*pagar|total|cobrado|do\s*documento|liquido|pix|transferido)/.test(ctxLinha)) score += 120;
+      else if (/total\s*(a\s*pagar|geral|nota|cupom|r\$|rs)/.test(ctxLinha)) score += 105;
+      else if (/\btotal\b/.test(linhaNorm)) score += 85;
+      else if (/\btotal\b/.test(ctxLinha)) score += 60;
+      else if (/\bvalor\b|\bpagamento\b|\bboleto\b|\bpix\b/.test(ctxLinha)) score += 55;
+      if (/r\$/.test(linhaNorm)) score += 25;
+
+      if (/\btroco\b|\bdesconto\b|\btributo|\bicms\b|\bcnpj\b|\bcpf\b|\bcep\b|\bqtd\b|\bquantidade\b|\bautenticacao\b|\bnsu\b|\btaxa\b|\bmulta\b|\bjuros\b/.test(linhaNorm)) {
+        score -= 90;
+      }
+      if (/subtotal/.test(linhaNorm) && !/valor\s*a\s*pagar/.test(linhaNorm)) score -= 15;
+
+      candidatos.push({ val, score, linhaIdx: i });
+    }
+  });
+
+  if (!candidatos.length) return 0;
+  candidatos.sort((a, b) => (b.score - a.score) || (b.val - a.val));
+  return candidatos[0].val;
+}
+
+async function _mcPrepararImagemParaOcr(fileOrDataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.width || 800;
+        let h = img.height || 800;
+        const maxDim = 1800;
+        const minDim = 1100;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        } else if (Math.max(w, h) < minDim) {
+          const r = Math.min(2.2, minDim / Math.max(w, h));
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        // Realce de contraste em escala de cinza para melhorar leitura de cupons fiscais
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const adj = Math.max(0, Math.min(255, ((lum - 128) * 1.45) + 128));
+          d[i] = d[i + 1] = d[i + 2] = adj;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch(_) {
+        resolve(typeof fileOrDataUrl === 'string' ? fileOrDataUrl : null);
+      }
+    };
+    img.onerror = () => resolve(typeof fileOrDataUrl === 'string' ? fileOrDataUrl : null);
+    if (typeof fileOrDataUrl === 'string') {
+      img.src = fileOrDataUrl;
+    } else {
+      const r = new FileReader();
+      r.onload = (ev) => { img.src = ev.target.result; };
+      r.onerror = () => resolve(null);
+      r.readAsDataURL(fileOrDataUrl);
+    }
+  });
+}
+
+async function _mcLerValorComprovanteAuto(file, dataUrl, isPdf) {
+  _mcSetOcrStatus('loading', '🔍 Lendo comprovante automaticamente para identificar o valor...');
+  try {
+    let textoExtraido = '';
+    let valor = 0;
+
+    if (isPdf) {
+      if (typeof pdfjsLib !== 'undefined') {
+        if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+        }
+        const ab = file ? await file.arrayBuffer() : Uint8Array.from(atob((dataUrl.split(',')[1] || '')), c => c.charCodeAt(0)).buffer;
+        const pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
+        const paginas = Math.min(pdfDoc.numPages || 1, 3);
+        for (let p = 1; p <= paginas; p++) {
+          const page = await pdfDoc.getPage(p);
+          const tc = await page.getTextContent();
+          const linesMap = {};
+          (tc.items || []).forEach(it => {
+            const y = Math.round((it.transform && it.transform[5]) || 0);
+            if (!linesMap[y]) linesMap[y] = [];
+            linesMap[y].push({ x: (it.transform && it.transform[4]) || 0, str: it.str || '' });
+          });
+          const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+          textoExtraido += sortedYs.map(y => linesMap[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ')).join('\n') + '\n';
+        }
+        valor = _mcExtrairMelhorValorTexto(textoExtraido);
+
+        // Fallback OCR na página 1 caso o PDF seja escaneado/imagem
+        if (!valor && pdfDoc.numPages >= 1) {
+          const page1 = await pdfDoc.getPage(1);
+          const vp = page1.getViewport({ scale: 2.0 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          const Tess = await _mcCarregarTesseract();
+          const res = await Tess.recognize(canvas.toDataURL('image/png'), 'por');
+          textoExtraido = (res && res.data && res.data.text) || '';
+          valor = _mcExtrairMelhorValorTexto(textoExtraido);
+        }
+      }
+    } else {
+      const imgOcrUrl = await _mcPrepararImagemParaOcr(file || dataUrl);
+      if (imgOcrUrl) {
+        const Tess = await _mcCarregarTesseract();
+        const res = await Tess.recognize(imgOcrUrl, 'por');
+        textoExtraido = (res && res.data && res.data.text) || '';
+        valor = _mcExtrairMelhorValorTexto(textoExtraido);
+      }
+    }
+
+    if (valor > 0) {
+      const valFmt = valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const inpVal = document.getElementById('mc-valor');
+      if (inpVal) {
+        inpVal.value = valFmt;
+        inpVal.style.boxShadow = '0 0 0 2px rgba(34,197,94,0.65)';
+        setTimeout(() => { if (inpVal) inpVal.style.boxShadow = ''; }, 2400);
+      }
+      _mcSetOcrStatus('ok', `✅ Valor identificado no comprovante: R$ ${valFmt} (preenchido automaticamente)`);
+      if (typeof showToast === 'function') showToast(`✅ Valor R$ ${valFmt} lido do comprovante!`, 'success');
+    } else {
+      _mcSetOcrStatus('warn', '⚠️ Comprovante anexado, mas não foi possível identificar o valor automaticamente. Digite o valor manualmente.');
+    }
+  } catch (err) {
+    console.warn('OCR Minha Casa:', err);
+    _mcSetOcrStatus('warn', '⚠️ Não foi possível ler o valor automaticamente neste comprovante. Digite manualmente.');
+  }
+}
+window.mcRelerValorComprovante = async function() {
+  if (!_mcAnexoAtual || !_mcAnexoAtual.dataUrl) return;
+  await _mcLerValorComprovanteAuto(null, _mcAnexoAtual.dataUrl, _mcAnexoAtual.tipo === 'pdf');
+};
+
 async function aoSelecionarAnexoMinhaCasa(input, tipoForcado) {
   const file = input && input.files && input.files[0];
   if (!file) return;
@@ -51737,6 +52181,8 @@ async function aoSelecionarAnexoMinhaCasa(input, tipoForcado) {
       nome: file.name || (isPdf ? 'Comprovante.pdf' : 'Comprovante.jpg')
     };
     renderPreviewAnexoMinhaCasa();
+    // Faz leitura automática do valor do comprovante (imagem ou PDF)
+    await _mcLerValorComprovanteAuto(file, dataUrl, isPdf);
   } catch(e) {
     alert('Não foi possível ler o arquivo selecionado.');
   }
@@ -51746,6 +52192,7 @@ window.aoSelecionarAnexoMinhaCasa = aoSelecionarAnexoMinhaCasa;
 
 function removerAnexoMinhaCasa() {
   _mcAnexoAtual = null;
+  _mcSetOcrStatus('', '');
   renderPreviewAnexoMinhaCasa();
 }
 window.removerAnexoMinhaCasa = removerAnexoMinhaCasa;
@@ -51767,6 +52214,7 @@ function renderPreviewAnexoMinhaCasa() {
           <span style="font-size:12px;font-weight:800;color:#fecaca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(_mcAnexoAtual.nome || 'Documento.pdf')}</span>
         </div>
         <div style="display:flex;gap:6px;">
+          <button type="button" onclick="mcRelerValorComprovante()" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);" title="Ler valor do comprovante novamente">🔍 Ler Valor</button>
           <button type="button" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;">👁️ Ver PDF</button>
           <button type="button" onclick="removerAnexoMinhaCasa()" class="btn btn-danger btn-sm" style="padding:4px 9px;font-size:11px;">✕</button>
         </div>
@@ -51778,7 +52226,10 @@ function renderPreviewAnexoMinhaCasa() {
           <img src="${_mcAnexoAtual.dataUrl}" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" style="width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid #22d3ee;cursor:pointer;" />
           <div>
             <div style="font-size:12px;font-weight:800;color:#fff;">📸 ${esc(_mcAnexoAtual.nome || 'Comprovante')}</div>
-            <button type="button" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" style="background:none;border:none;color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;padding:0;">👁️ Ampliar Foto</button>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="button" onclick="abrirAnexoMinhaCasaModal(_mcAnexoAtual)" style="background:none;border:none;color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;padding:0;">👁️ Ampliar Foto</button>
+              <button type="button" onclick="mcRelerValorComprovante()" style="background:none;border:none;color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;padding:0;">🔍 Ler Valor</button>
+            </div>
           </div>
         </div>
         <button type="button" onclick="removerAnexoMinhaCasa()" class="btn btn-danger btn-sm" style="padding:5px 10px;font-size:11px;">🗑️ Remover</button>
@@ -51885,6 +52336,7 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
   const box = document.getElementById('mc-form-box');
   if (!box) return;
   if (abrir) {
+    mcPopularSelectsPersonalizados();
     if (limpar) {
       document.getElementById('mc-edit-id').value = '';
       document.getElementById('mc-form-titulo').textContent = '➕ Novo Lançamento — Minha Casa';
@@ -51896,6 +52348,7 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
       document.getElementById('mc-valor').value = '';
       document.getElementById('mc-obs').value = '';
       _mcAnexoAtual = null;
+      _mcSetOcrStatus('', '');
       renderPreviewAnexoMinhaCasa();
     }
     box.style.display = 'block';
@@ -51905,6 +52358,7 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
     }, 60);
   } else {
     _mcAnexoAtual = null;
+    _mcSetOcrStatus('', '');
     renderPreviewAnexoMinhaCasa();
     box.style.display = 'none';
   }
@@ -51912,6 +52366,7 @@ function toggleFormMinhaCasa(abrir, limpar = true) {
 
 async function salvarLancamentoMinhaCasa() {
   const tipo = (document.getElementById('mc-tipo') || {}).value || 'despesa';
+  const infoTipo = _mcObterInfoTipo(tipo);
   const cat = (document.getElementById('mc-categoria') || {}).value || '📦 Outros';
   const data = (document.getElementById('mc-data') || {}).value || new Date().toISOString().split('T')[0];
   const status = (document.getElementById('mc-status') || {}).value || 'pago';
@@ -51936,6 +52391,8 @@ async function salvarLancamentoMinhaCasa() {
   const reg = {
     id: regId,
     tipo,
+    tipoLabel: infoTipo.label,
+    tipoNatureza: infoTipo.natureza,
     categoria: cat,
     data,
     status,
@@ -51966,6 +52423,7 @@ async function editarLancamentoMinhaCasa(id) {
   const item = lista.find(x => String(x.id) === String(id));
   if (!item) return;
   toggleFormMinhaCasa(true, false);
+  mcPopularSelectsPersonalizados(item.tipo || 'despesa', item.categoria || '📦 Outros');
   document.getElementById('mc-edit-id').value = item.id;
   document.getElementById('mc-form-titulo').textContent = '✏️ Editar Lançamento — Minha Casa';
   document.getElementById('mc-tipo').value = item.tipo || 'despesa';
@@ -51976,6 +52434,7 @@ async function editarLancamentoMinhaCasa(id) {
   document.getElementById('mc-valor').value = Number(item.valor || 0).toFixed(2).replace('.', ',');
   document.getElementById('mc-obs').value = item.obs || '';
   _mcAnexoAtual = item.temAnexo ? (await _carregarAnexoMinhaCasaIDB(item.id)) : null;
+  _mcSetOcrStatus('', '');
   renderPreviewAnexoMinhaCasa();
 }
 
@@ -52059,6 +52518,7 @@ function renderModalMeuSalarioMinhaCasa() {
 }
 
 function renderMinhaCasa() {
+  mcPopularSelectsPersonalizados();
   const todosLancMc = carregarLancamentosMinhaCasa();
   const totalMeuSalarioGeral = todosLancMc.filter(_mcEhMeuSalario).reduce((s, x) => s + Number(x.valor || 0), 0);
   const elSalBadge = document.getElementById('mc-btn-salario-badge');
@@ -52081,20 +52541,23 @@ function renderMinhaCasa() {
 
   let lista = carregarLancamentosMinhaCasa();
   if (mes) lista = lista.filter(x => x.data && String(x.data).startsWith(mes));
-  if (tipoF !== 'todos') lista = lista.filter(x => x.tipo === tipoF);
+  if (tipoF === 'entrada') lista = lista.filter(x => _mcEhEntrada(x));
+  else if (tipoF === 'despesa') lista = lista.filter(x => !_mcEhEntrada(x));
+  else if (tipoF !== 'todos') lista = lista.filter(x => x.tipo === tipoF);
   if (statF !== 'todos') lista = lista.filter(x => x.status === statF);
   if (busca) {
     lista = lista.filter(x =>
       (x.desc || '').toLowerCase().includes(busca) ||
       (x.categoria || '').toLowerCase().includes(busca) ||
+      (x.tipoLabel || '').toLowerCase().includes(busca) ||
       (x.obs || '').toLowerCase().includes(busca)
     );
   }
   lista.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
 
-  const totalEntradas = lista.filter(x => x.tipo === 'entrada').reduce((s, x) => s + Number(x.valor || 0), 0);
-  const totalDespesas = lista.filter(x => x.tipo !== 'entrada').reduce((s, x) => s + Number(x.valor || 0), 0);
-  const totalPendentes = lista.filter(x => x.tipo !== 'entrada' && x.status === 'pendente').reduce((s, x) => s + Number(x.valor || 0), 0);
+  const totalEntradas = lista.filter(x => _mcEhEntrada(x)).reduce((s, x) => s + Number(x.valor || 0), 0);
+  const totalDespesas = lista.filter(x => !_mcEhEntrada(x)).reduce((s, x) => s + Number(x.valor || 0), 0);
+  const totalPendentes = lista.filter(x => !_mcEhEntrada(x) && x.status === 'pendente').reduce((s, x) => s + Number(x.valor || 0), 0);
   const saldo = totalEntradas - totalDespesas;
 
   const fmt = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -52112,7 +52575,7 @@ function renderMinhaCasa() {
 
   // Resumo categorias
   const catMap = new Map();
-  lista.filter(x => x.tipo !== 'entrada').forEach(x => {
+  lista.filter(x => !_mcEhEntrada(x)).forEach(x => {
     const k = x.categoria || '📦 Outros';
     catMap.set(k, (catMap.get(k) || 0) + Number(x.valor || 0));
   });
@@ -52141,15 +52604,19 @@ function renderMinhaCasa() {
   }
 
   cont.innerHTML = lista.map(x => {
-    const isEntrada = x.tipo === 'entrada';
+    const isEntrada = _mcEhEntrada(x);
     const isPago = x.status === 'pago';
     const dataBr = x.data && x.data.includes('-') ? x.data.split('-').reverse().join('/') : (x.data || '—');
+    const tipoBadge = (x.tipo !== 'entrada' && x.tipo !== 'despesa' && x.tipoLabel)
+      ? `<span style="font-size:10.5px;padding:2px 8px;border-radius:6px;background:rgba(139,92,246,0.16);border:1px solid rgba(139,92,246,0.35);color:#ddd6fe;font-weight:700;">${esc(x.tipoLabel)}</span>`
+      : '';
     return `
       <div style="background:rgba(255,255,255,0.03);border:1px solid ${isEntrada ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.09)'};border-left:4px solid ${isEntrada ? '#22c55e' : '#ef4444'};border-radius:12px;padding:12px 14px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
           <div style="min-width:180px;flex:1;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
               <span style="font-size:11px;color:#94a3b8;font-weight:700;">📅 ${esc(dataBr)}</span>
+              ${tipoBadge}
               <span style="font-size:10.5px;padding:2px 8px;border-radius:6px;background:rgba(201,168,76,0.14);border:1px solid rgba(201,168,76,0.3);color:var(--gold-light);font-weight:700;">${esc(x.categoria || 'Outros')}</span>
             </div>
             <div style="font-size:14px;font-weight:800;color:#fff;">${esc(x.desc || '')}</div>
@@ -52177,8 +52644,8 @@ function imprimirMinhaCasa() {
   let lista = carregarLancamentosMinhaCasa();
   if (mes) lista = lista.filter(x => x.data && String(x.data).startsWith(mes));
   lista.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  const ent = lista.filter(x => x.tipo === 'entrada').reduce((s, x) => s + Number(x.valor || 0), 0);
-  const desp = lista.filter(x => x.tipo !== 'entrada').reduce((s, x) => s + Number(x.valor || 0), 0);
+  const ent = lista.filter(x => _mcEhEntrada(x)).reduce((s, x) => s + Number(x.valor || 0), 0);
+  const desp = lista.filter(x => !_mcEhEntrada(x)).reduce((s, x) => s + Number(x.valor || 0), 0);
   const fmt = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
   const w = window.open('', '_blank');
   if (!w) return;
@@ -52186,7 +52653,7 @@ function imprimirMinhaCasa() {
   w.document.write('<h2>🏠 Minha Casa · Gestão Financeira</h2>');
   w.document.write('<p>Período: ' + (mes || 'Todo o período') + ' | Entradas: <strong>' + fmt(ent) + '</strong> | Despesas: <strong>' + fmt(desp) + '</strong> | Saldo: <strong>' + fmt(ent - desp) + '</strong></p>');
   w.document.write('<table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th>Status</th><th style="text-align:right;">Valor</th></tr></thead><tbody>');
-  w.document.write(lista.map(x => '<tr><td>' + (x.data ? x.data.split('-').reverse().join('/') : '—') + '</td><td>' + (x.tipo === 'entrada' ? 'Entrada' : 'Despesa') + '</td><td>' + (x.categoria || '') + '</td><td>' + (x.desc || '') + '</td><td>' + (x.status === 'pago' ? 'Pago' : 'Pendente') + '</td><td style="text-align:right;">' + fmt(x.valor) + '</td></tr>').join(''));
+  w.document.write(lista.map(x => '<tr><td>' + (x.data ? x.data.split('-').reverse().join('/') : '—') + '</td><td>' + (x.tipoLabel || (_mcEhEntrada(x) ? 'Entrada' : 'Despesa')) + '</td><td>' + (x.categoria || '') + '</td><td>' + (x.desc || '') + '</td><td>' + (x.status === 'pago' ? 'Pago' : 'Pendente') + '</td><td style="text-align:right;">' + fmt(x.valor) + '</td></tr>').join(''));
   w.document.write('</tbody></table></body></html>');
   w.document.close();
   setTimeout(() => w.print(), 400);
@@ -52688,11 +53155,18 @@ function abrirModalDirecionamentoOs(id) {
     ];
   }
 
-  // Sempre recalcula os valores em R$ das categorias com base no valor total da O.S. e suas porcentagens
+  // Normaliza valorConfirmado e recalcula valores em R$ na abertura apenas se valor não tiver sido definido manualmente
   if (dirOsValorTotal > 0) {
     dirOsCategorias.forEach(c => {
+      if (!c) return;
       const pct = Number(c.porcentagem) || 0;
-      c.valor = Math.round(((dirOsValorTotal * pct) / 100) * 100) / 100;
+      const valCalc = Math.round(((dirOsValorTotal * pct) / 100) * 100) / 100;
+      if (!c.valor || Math.abs((Number(c.valor) || 0) - valCalc) > 0.05) {
+        c.valor = valCalc;
+      }
+      if (c.valorConfirmado != null && c.valorConfirmado !== '' && typeof c.valorConfirmado !== 'number') {
+        c.valorConfirmado = parseNum(c.valorConfirmado);
+      }
     });
   }
 
@@ -52718,16 +53192,62 @@ function _atualizarResumoCaixaDirOs() {
   const elTot = document.getElementById('dir-os-total-desconto-caixa');
   const elInf = document.getElementById('dir-os-confirmados-info');
   if (!elTot) return;
-  const fakeOs = { direcionamento: { categorias: dirOsCategorias } };
+  const fakeOs = { direcionamento: { categorias: dirOsCategorias, valorTotal: dirOsValorTotal, atualizado_em: 'live' } };
   const res = typeof _finCalcDescontoDirecionamentoOs === 'function'
     ? _finCalcDescontoDirecionamentoOs(fakeOs)
-    : { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: dirOsCategorias.length, usandoConfirmados: false };
+    : { totalDesconto: 0, qtdConfirmadas: 0, qtdTotal: dirOsCategorias.length, usandoConfirmados: false, usandoConfigurados: false };
   const fmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(res.totalDesconto) : res.totalDesconto.toFixed(2).replace('.', ',');
   elTot.textContent = 'R$ ' + fmt;
   if (elInf) {
-    elInf.textContent = res.usandoConfirmados
-      ? `${res.qtdConfirmadas} de ${res.qtdTotal} categoria(s) confirmada(s) — será descontado do Caixa`
-      : 'Nenhuma categoria confirmada ainda — marque "☑️ Confirmar Valor" para descontar do Caixa';
+    if (res.usandoConfirmados) {
+      elInf.textContent = `${res.qtdConfirmadas} de ${res.qtdTotal} categoria(s) confirmada(s) — será descontado do Caixa`;
+    } else if (res.usandoConfigurados && res.totalDesconto > 0) {
+      elInf.textContent = `Calculado sobre ${res.qtdConfirmadas} categoria(s) configurada(s) (ao salvar será descontado do Caixa)`;
+    } else {
+      elInf.textContent = 'Nenhuma categoria com valor definido ainda — defina os valores ou marque "☑️ Confirmar Valor"';
+    }
+  }
+}
+
+function _atualizarDomLinhaDirOs(idx) {
+  const c = dirOsCategorias[idx];
+  const row = document.querySelector('.dir-os-cat-row[data-idx="' + idx + '"]');
+  if (!c || !row) return;
+  const val = Number(c.valor) || 0;
+  const gasto = typeof _finCalcGastoCategoriaDir === 'function' ? _finCalcGastoCategoriaDir(c) : 0;
+  const saldo = val - gasto;
+  const saldoFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(saldo) : saldo.toFixed(2).replace('.', ',');
+
+  const elSaldo = row.querySelector('.dir-os-cat-saldo');
+  if (elSaldo) {
+    elSaldo.style.background = saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)';
+    elSaldo.style.borderColor = saldo < 0 ? '#ef4444' : '#10b981';
+    elSaldo.style.color = saldo < 0 ? '#f87171' : '#34d399';
+    const valSpan = elSaldo.querySelector('.dir-os-cat-saldo-val');
+    if (valSpan) valSpan.textContent = 'R$ ' + saldoFmt;
+  }
+
+  const isConf = Boolean(c.confirmado);
+  const btnConf = row.querySelector('.btn-dir-os-conf');
+  if (btnConf) {
+    btnConf.style.borderColor = isConf ? '#22c55e' : 'rgba(255,255,255,0.16)';
+    btnConf.style.background = isConf ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)';
+    btnConf.style.color = isConf ? '#4ade80' : '#94a3b8';
+    btnConf.textContent = isConf ? '✅ Valor Confirmado' : '☑️ Confirmar Valor';
+  }
+
+  const lblConf = row.querySelector('.lbl-dir-os-conf');
+  if (lblConf) lblConf.style.color = isConf ? '#86efac' : '#64748b';
+
+  const inpConf = row.querySelector('.inp-dir-os-conf');
+  if (inpConf) {
+    inpConf.style.background = isConf ? 'rgba(34,197,94,0.12)' : 'rgba(255,255,255,0.04)';
+    inpConf.style.borderColor = isConf ? '#22c55e' : 'rgba(255,255,255,0.12)';
+    inpConf.style.color = isConf ? '#4ade80' : '#cbd5e1';
+    if (!isConf && document.activeElement !== inpConf) {
+      const sug = gasto > 0 ? gasto : val;
+      inpConf.value = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(sug) : sug.toFixed(2).replace('.', ',');
+    }
   }
 }
 
@@ -52735,11 +53255,12 @@ function renderizarRateioVisualOs() {
   const container = document.getElementById('modal-os-lista-categorias');
   if (!container) return;
 
-  // Atualiza valores R$ com base nas porcentagens e total
+  // Mantém valores existentes quando válidos e calcula a partir da % quando necessário
   dirOsCategorias.forEach(c => {
+    if (!c) return;
     const pct = Number(c.porcentagem) || 0;
-    if (dirOsValorTotal > 0) {
-      c.valor = (dirOsValorTotal * pct) / 100;
+    if (dirOsValorTotal > 0 && (typeof c.valor !== 'number' || isNaN(c.valor) || (c.valor === 0 && pct > 0))) {
+      c.valor = Math.round(((dirOsValorTotal * pct) / 100) * 100) / 100;
     }
   });
 
@@ -52764,8 +53285,9 @@ function renderizarRateioVisualOs() {
     const saldoFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(saldo) : saldo.toFixed(2).replace('.', ',');
 
     const isConf = Boolean(c.confirmado);
-    const valConfNum = (typeof c.valorConfirmado === 'number' && !isNaN(c.valorConfirmado))
-      ? c.valorConfirmado
+    const vcParsed = (c.valorConfirmado != null && c.valorConfirmado !== '') ? (typeof parseNum === 'function' ? parseNum(c.valorConfirmado) : Number(c.valorConfirmado)) : NaN;
+    const valConfNum = (!isNaN(vcParsed) && (isConf || vcParsed > 0))
+      ? vcParsed
       : (totalGasto > 0 ? totalGasto : val);
     const valConfFmt = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(valConfNum) : valConfNum.toFixed(2).replace('.', ',');
 
@@ -52783,24 +53305,24 @@ function renderizarRateioVisualOs() {
           </button>
 
           <!-- Centro: Saldo Restante em destaque -->
-          <div style="display:inline-flex;align-items:center;gap:4px;background:${saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)'};border:1px solid ${saldo < 0 ? '#ef4444' : '#10b981'};padding:3px 7px;border-radius:6px;font-size:11px;font-weight:900;color:${saldo < 0 ? '#f87171' : '#34d399'};white-space:nowrap;flex-shrink:0;" title="Saldo restante após descontar os itens">
+          <div class="dir-os-cat-saldo" style="display:inline-flex;align-items:center;gap:4px;background:${saldo < 0 ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.14)'};border:1px solid ${saldo < 0 ? '#ef4444' : '#10b981'};padding:3px 7px;border-radius:6px;font-size:11px;font-weight:900;color:${saldo < 0 ? '#f87171' : '#34d399'};white-space:nowrap;flex-shrink:0;" title="Saldo restante após descontar os itens">
             <span style="font-size:9.5px;opacity:0.85;color:#94a3b8;">Saldo:</span>
-            <span>R$ ${saldoFmt}</span>
+            <span class="dir-os-cat-saldo-val">R$ ${saldoFmt}</span>
           </div>
 
           <!-- Lado direito: R$ [valor previsto] ( [%] % ) + Botão Excluir -->
           <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;margin-left:auto;">
             <span style="color:#cbd5e1;font-weight:700;font-size:11px;">R$</span>
             <input type="text" class="inp-dir-os-val" data-idx="${idx}" value="${valFmt}" inputmode="decimal"
-              onfocus="if(!this.dataset.oldVal) this.dataset.oldVal = this.value; this.value = '';"
-              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0,00'; aoDigitarValorCategoriaDirOs(${idx}, this.value); } else { aoDigitarValorCategoriaDirOs(${idx}, this.value); }"
+              onfocus="this.dataset.oldVal = this.value; this.value = '';"
+              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0,00'; } else { aoDigitarValorCategoriaDirOs(${idx}, this.value); const n = typeof parseNum==='function'?parseNum(this.value):0; this.value = typeof formatarValorPtBr==='function'?formatarValorPtBr(n):n.toFixed(2).replace('.',','); }"
               oninput="aoDigitarValorCategoriaDirOs(${idx}, this.value)"
               style="width:66px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:6px;color:#fff;font-size:11.5px;font-weight:800;text-align:right;padding:3px 5px;outline:none;" />
 
             <span style="color:#94a3b8;font-weight:600;font-size:11px;margin-left:1px;">(</span>
             <input type="number" step="0.1" min="0" max="100" class="inp-dir-os-pct" data-idx="${idx}" value="${pct.toFixed(1).replace('.0','')}"
-              onfocus="if(!this.dataset.oldVal) this.dataset.oldVal = this.value; this.value = '';"
-              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0'; aoDigitarPctCategoriaDirOs(${idx}, this.value); } else { aoDigitarPctCategoriaDirOs(${idx}, this.value); }"
+              onfocus="this.dataset.oldVal = this.value; this.value = '';"
+              onblur="if(!this.value.trim()){ this.value = this.dataset.oldVal || '0'; } else { aoDigitarPctCategoriaDirOs(${idx}, this.value); }"
               oninput="aoDigitarPctCategoriaDirOs(${idx}, this.value)"
               style="width:42px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:6px;color:#c4b5fd;font-size:11.5px;font-weight:800;text-align:right;padding:3px 4px;outline:none;" />
             <span style="color:#94a3b8;font-weight:600;font-size:11px;">%)</span>
@@ -52813,14 +53335,15 @@ function renderizarRateioVisualOs() {
 
         <!-- Linha de Confirmação do Valor (Desconto automático no Caixa) -->
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-left:4px;flex-wrap:wrap;">
-          <button type="button" onclick="toggleConfirmarCategoriaDirOs(${idx})"
+          <button type="button" class="btn-dir-os-conf" onclick="toggleConfirmarCategoriaDirOs(${idx})"
             style="padding:3px 9px;border-radius:6px;border:1px solid ${isConf ? '#22c55e' : 'rgba(255,255,255,0.16)'};background:${isConf ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)'};color:${isConf ? '#4ade80' : '#94a3b8'};font-size:10.5px;font-weight:800;cursor:pointer;">
             ${isConf ? '✅ Valor Confirmado' : '☑️ Confirmar Valor'}
           </button>
           <div style="display:flex;align-items:center;gap:4px;">
-            <span style="font-size:10.5px;color:${isConf ? '#86efac' : '#64748b'};font-weight:700;">Confirmado R$</span>
-            <input type="text" inputmode="decimal" value="${valConfFmt}"
+            <span class="lbl-dir-os-conf" style="font-size:10.5px;color:${isConf ? '#86efac' : '#64748b'};font-weight:700;">Confirmado R$</span>
+            <input type="text" class="inp-dir-os-conf" inputmode="decimal" value="${valConfFmt}"
               oninput="aoMudarValorConfirmadoDirOs(${idx}, this.value)"
+              onblur="const n = typeof parseNum==='function'?parseNum(this.value):0; this.value = typeof formatarValorPtBr==='function'?formatarValorPtBr(n):n.toFixed(2).replace('.',',');"
               style="width:76px;background:${isConf ? 'rgba(34,197,94,0.12)' : 'rgba(255,255,255,0.04)'};border:1px solid ${isConf ? '#22c55e' : 'rgba(255,255,255,0.12)'};border-radius:6px;color:${isConf ? '#4ade80' : '#cbd5e1'};font-size:11px;font-weight:800;text-align:right;padding:3px 6px;outline:none;" />
           </div>
         </div>
@@ -52837,8 +53360,8 @@ function toggleConfirmarCategoriaDirOs(idx) {
   if (!c.confirmado) {
     c.confirmado = true;
     const gasto = _finCalcGastoCategoriaDir(c);
-    if (typeof c.valorConfirmado !== 'number' || isNaN(c.valorConfirmado)) {
-      c.valorConfirmado = gasto > 0 ? gasto : Number(c.valor || 0);
+    if (typeof c.valorConfirmado !== 'number' || isNaN(c.valorConfirmado) || c.valorConfirmado <= 0) {
+      c.valorConfirmado = gasto > 0 ? gasto : Math.max(0, Number(c.valor || 0));
     }
   } else {
     c.confirmado = false;
@@ -52851,7 +53374,8 @@ function aoMudarValorConfirmadoDirOs(idx, valStr) {
   if (!c) return;
   const num = typeof parseNum === 'function' ? parseNum(valStr) : parseFloat(String(valStr || '0').replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
   c.valorConfirmado = Math.max(0, num);
-  if (num > 0) c.confirmado = true;
+  c.confirmado = num > 0;
+  _atualizarDomLinhaDirOs(idx);
   _atualizarResumoCaixaDirOs();
   if (typeof _atualizarUiLucroExtra === 'function') _atualizarUiLucroExtra('os');
 }
@@ -52929,34 +53453,51 @@ function aoDigitarPctCategoriaDirOs(idx, valStr) {
   const num = parseFloat(String(valStr).replace(',', '.')) || 0;
   dirOsCategorias[idx].porcentagem = Math.max(0, Math.min(100, num));
   if (dirOsValorTotal > 0) {
-    dirOsCategorias[idx].valor = (dirOsValorTotal * dirOsCategorias[idx].porcentagem) / 100;
+    dirOsCategorias[idx].valor = Math.round(((dirOsValorTotal * dirOsCategorias[idx].porcentagem) / 100) * 100) / 100;
+  } else {
+    dirOsCategorias[idx].valor = 0;
   }
   const row = document.querySelector('.dir-os-cat-row[data-idx="' + idx + '"]');
   if (row) {
     const inpVal = row.querySelector('.inp-dir-os-val');
-    if (inpVal) inpVal.value = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(dirOsCategorias[idx].valor) : dirOsCategorias[idx].valor.toFixed(2).replace('.', ',');
+    if (inpVal && document.activeElement !== inpVal) {
+      inpVal.value = typeof formatarValorPtBr === 'function' ? formatarValorPtBr(dirOsCategorias[idx].valor) : dirOsCategorias[idx].valor.toFixed(2).replace('.', ',');
+    }
   }
+  _atualizarDomLinhaDirOs(idx);
   atualizarBarraEBadgeRateioOs();
+  _atualizarResumoCaixaDirOs();
 }
 
 function aoDigitarValorCategoriaDirOs(idx, valStr) {
   if (!dirOsCategorias[idx]) return;
-  const num = parseFloat(String(valStr).replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
+  const num = Math.max(0, typeof parseNum === 'function' ? parseNum(valStr) : (parseFloat(String(valStr).replace(/[^0-9,.]/g, '').replace(',', '.')) || 0));
   dirOsCategorias[idx].valor = num;
   if (dirOsValorTotal > 0) {
     dirOsCategorias[idx].porcentagem = (num / dirOsValorTotal) * 100;
+  } else {
+    dirOsCategorias[idx].porcentagem = 0;
   }
   const row = document.querySelector('.dir-os-cat-row[data-idx="' + idx + '"]');
   if (row) {
     const inpPct = row.querySelector('.inp-dir-os-pct');
-    if (inpPct) inpPct.value = dirOsCategorias[idx].porcentagem.toFixed(1).replace('.0', '');
+    if (inpPct && document.activeElement !== inpPct) {
+      inpPct.value = dirOsCategorias[idx].porcentagem.toFixed(1).replace('.0', '');
+    }
   }
+  _atualizarDomLinhaDirOs(idx);
   atualizarBarraEBadgeRateioOs();
+  _atualizarResumoCaixaDirOs();
 }
 
 function aoMudarTotalDirOs(valStr) {
   const num = typeof parseNum === 'function' ? parseNum(valStr) : parseFloat(String(valStr).replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
-  dirOsValorTotal = num;
+  dirOsValorTotal = Math.max(0, num);
+  dirOsCategorias.forEach(c => {
+    if (!c) return;
+    const pct = Number(c.porcentagem) || 0;
+    c.valor = dirOsValorTotal > 0 ? Math.round(((dirOsValorTotal * pct) / 100) * 100) / 100 : 0;
+  });
   renderizarRateioVisualOs();
 }
 
