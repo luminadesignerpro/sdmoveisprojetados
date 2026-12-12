@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.147').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.148').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -439,6 +439,7 @@
     .status-pill.modificacao_aprovada { background: rgba(16,185,129,0.22); color: #34d399; border-color: #10b981; font-weight:800; }
     .status-pill.recusado { background: rgba(224,68,68,0.15); color: #ff8585; border-color: rgba(224,68,68,0.35); }
     .status-pill.concluido { background: rgba(100,116,139,0.18); color: #94a3b8; border-color: rgba(148,163,184,0.35); }
+.status-pill.sem_resposta { background: rgba(148,163,184,0.18); color: #e2e8f0; border-color: rgba(148,163,184,0.45); }
 
     /* ── OPÇÕES DE STATUS NA EDIÇÃO DE O.S. ── */
     .btn-status-choice {
@@ -2527,6 +2528,7 @@
         <button id="hist-btn-pendente" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('pendente')" style="border-color:#eab308;color:#fbbf24;">🟡 Pendentes</button>
         <button id="hist-btn-aprovado" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('aprovado')" style="border-color:#10b981;color:#34d399;">🟢 Aprovados</button>
         <button id="hist-btn-recusado" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('recusado')" style="border-color:#ef4444;color:#f87171;">🔴 Histórico</button>
+        <button id="hist-btn-sem_resposta" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('sem_resposta')" style="border-color:#94a3b8;color:#cbd5e1;">🔕 Sem Resposta <span id="hist-badge-sem_resposta" style="background:rgba(148,163,184,0.22);color:#f1f5f9;padding:1px 6px;border-radius:999px;font-size:10.5px;margin-left:3px;">0</span></button>
       </div>
       <!-- Opções de Busca: Nº Cliente, Nº Único, Nº O.S., Todos -->
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
@@ -2696,6 +2698,19 @@
           <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheStatus('funcionarios', 'pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-func-pendente">R$ 0,00</span></button>
         </div>
       </div>
+      <!-- Pagamentos do Pedido de Material (Pago e Pendente das O.S. Aprovadas) -->
+      <div class="card" role="button" tabindex="0" onclick="abrirModalFinDetalheMaterial('todos')" style="margin-bottom:0;padding:14px;border-left:4px solid #eab308;background:linear-gradient(135deg, rgba(234,179,8,0.12), rgba(20,20,30,0.75));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver Pagamentos do Pedido de Material por Cliente / O.S.">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:#fde047;text-transform:uppercase;letter-spacing:0.05em;">📦 Pagamentos Pedido Material</div>
+          <span style="font-size:10.5px;color:#fde047;font-weight:800;">↗️ Ver</span>
+        </div>
+        <div id="fin-kpi-material-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
+        <div id="fin-kpi-material-sub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">0 item(ns) · O.S. aprovadas</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheMaterial('pago')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.14);color:#4ade80;font-size:10.5px;font-weight:800;cursor:pointer;">✅ Pago: <span id="fin-kpi-material-pago">R$ 0,00</span></button>
+          <button type="button" onclick="event.stopPropagation();abrirModalFinDetalheMaterial('pendente')" style="flex:1;min-width:92px;padding:4px 7px;border-radius:7px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">⏳ Pend: <span id="fin-kpi-material-pendente">R$ 0,00</span></button>
+        </div>
+      </div>
       <!-- Escritório (Direcionamento das O.S. Aprovadas) -->
       <div class="card" role="button" tabindex="0" onclick="abrirModalFinDirecionamentoCategoria('escritorio')" style="margin-bottom:0;padding:14px;border-left:4px solid #a855f7;background:linear-gradient(135deg, rgba(168,85,247,0.12), rgba(20,20,30,0.7));cursor:pointer;transition:transform 0.15s, border-color 0.15s;" title="Clique para ver o detalhamento de Escritório nas O.S. aprovadas">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -2736,6 +2751,29 @@
           <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-dir-categoria').style.display='none'">✕</button>
         </div>
         <div id="fin-dir-cat-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Pagamentos do Pedido de Material (O.S. Aprovadas) -->
+    <div id="modal-fin-pagamentos-material" class="modal-overlay" style="display:none;z-index:100001;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:580px;width:95%;max-height:90vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid rgba(234,179,8,0.55);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:15px;font-weight:900;color:#fde047;">📦 Pagamentos do Pedido de Material</div>
+            <div id="fin-mat-det-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" onclick="document.getElementById('modal-fin-pagamentos-material').style.display='none';if(typeof abrirModalPagarDoCaixa==='function')abrirModalPagarDoCaixa('material');" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(234,179,8,0.5);background:rgba(234,179,8,0.18);color:#fde047;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">💳 Pagar Caixa</button>
+            <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-pagamentos-material').style.display='none'">✕</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" id="fin-mat-btn-todos" onclick="finMudarFiltroDetalheMaterial('todos')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Todos</button>
+          <button type="button" id="fin-mat-btn-pago" onclick="finMudarFiltroDetalheMaterial('pago')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.12);color:#4ade80;font-size:11.5px;font-weight:800;cursor:pointer;">✅ Pago</button>
+          <button type="button" id="fin-mat-btn-pendente" onclick="finMudarFiltroDetalheMaterial('pendente')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.12);color:#fde047;font-size:11.5px;font-weight:800;cursor:pointer;">⏳ Pendente</button>
+        </div>
+        <div id="fin-mat-pastas-bar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch;"></div>
+        <div id="fin-mat-det-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
 
@@ -2802,7 +2840,7 @@
 
     <!-- ── MODAL: PAGAR DO SALDO LÍQUIDO / CAIXA (COMISSÕES, ALMOÇO, FUNCIONÁRIOS) ── -->
     <div id="modal-fin-pagar-do-caixa" class="modal-overlay" style="display:none;z-index:100001;" onclick="if(event.target===this)this.style.display='none'">
-      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #6366f1;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #6366f1;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
           <div>
             <div style="font-size:16px;font-weight:900;color:#fff;">💸 Pagar com Saldo Líquido / Caixa</div>
@@ -2821,6 +2859,44 @@
         <div id="fin-pgc-mat-pasta-wrap" style="display:none;margin-bottom:8px;">
           <label style="display:block;font-size:10.5px;color:#cbd5e1;font-weight:700;margin-bottom:4px;">📁 Pasta / Cliente (Pedido de Material):</label>
           <select id="fin-pgc-mat-pasta" onchange="finPgcMudarPastaMaterial(this.value)" style="width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(234,179,8,0.4);background:#15182b;color:#fff;font-size:12px;font-weight:700;"></select>
+        </div>
+
+        <!-- Filtros Específicos de Funcionários: Funcionário + Período (Todos / Semana / Quinzena / Mês) + Modo Total -->
+        <div id="fin-pgc-func-controls-wrap" style="display:none;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:10px;margin-bottom:8px;">
+          <label style="display:block;font-size:10.5px;color:#7dd3fc;font-weight:800;margin-bottom:4px;">👷 Selecionar Funcionário Cadastrado:</label>
+          <select id="fin-pgc-func-filtro" onchange="finPgcMudarFuncionarioFiltro(this.value)" style="width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(56,189,248,0.4);background:#15182b;color:#fff;font-size:12px;font-weight:700;margin-bottom:7px;"></select>
+          <div id="fin-pgc-func-chips" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;"></div>
+
+          <div style="font-size:10.5px;color:#a7f3d0;font-weight:800;margin-bottom:5px;">📅 Período para Pagamento (conforme Setor Financeiro):</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px;">
+            <button type="button" id="fin-pgc-per-todos" onclick="finPgcSelecionarPeriodoFunc('todos',0)" style="padding:6px 4px;border-radius:8px;border:1px solid rgba(34,197,94,0.6);background:rgba(34,197,94,0.2);color:#86efac;font-size:10.5px;font-weight:900;cursor:pointer;">🌐 Todos</button>
+            <button type="button" id="fin-pgc-per-semana" onclick="finPgcSelecionarPeriodoFunc('semana',0)" style="padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:10.5px;font-weight:800;cursor:pointer;">📆 Semana</button>
+            <button type="button" id="fin-pgc-per-quinzena" onclick="finPgcSelecionarPeriodoFunc('quinzena',0)" style="padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:10.5px;font-weight:800;cursor:pointer;">🗓️ Quinzena</button>
+            <button type="button" id="fin-pgc-per-mes" onclick="finPgcSelecionarPeriodoFunc('mes',0)" style="padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:10.5px;font-weight:800;cursor:pointer;">📅 Mês</button>
+          </div>
+          <div id="fin-pgc-per-nav" style="display:none;align-items:center;justify-content:space-between;gap:6px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:5px 8px;margin-bottom:7px;">
+            <button type="button" onclick="finPgcMoverPeriodoFunc(-1)" style="padding:3px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:11px;font-weight:900;cursor:pointer;">◀</button>
+            <span id="fin-pgc-per-label" style="font-size:11px;font-weight:800;color:#fde047;text-align:center;">Todos</span>
+            <button type="button" onclick="finPgcMoverPeriodoFunc(1)" style="padding:3px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:11px;font-weight:900;cursor:pointer;">▶</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button type="button" id="fin-pgc-modo-resumo" onclick="finPgcMudarModoFunc('resumo')" style="padding:6px 6px;border-radius:8px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.2);color:#fff;font-size:11px;font-weight:900;cursor:pointer;">💰 Total a Pagar</button>
+            <button type="button" id="fin-pgc-modo-itens" onclick="finPgcMudarModoFunc('itens')" style="padding:6px 6px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">📋 Detalhar Itens</button>
+          </div>
+
+          <!-- Opção exclusiva para Samuel David: Enviar para Minha Casa -> Meu Salário -->
+          <div id="fin-pgc-samuel-meu-salario-box" style="display:none;flex-direction:column;gap:7px;margin-top:9px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(52,211,153,0.55);background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(201,168,76,0.14));">
+            <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:900;color:#6ee7b7;cursor:pointer;">
+              <input type="checkbox" id="fin-pgc-chk-meu-salario" onchange="finPgcAtualizarTotais()" style="accent-color:#10b981;width:16px;height:16px;flex-shrink:0;" />
+              <span>🏠 Enviar para Minha Casa → 💵 Meu Salário (Samuel David)</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;color:#cbd5e1;font-weight:700;">Valor p/ Meu Salário (R$):</span>
+              <input type="text" id="fin-pgc-salario-valor-custom" oninput="finPgcAtualizarTotais()" placeholder="Opcional (usa o total)" inputmode="decimal" style="flex:1;min-width:130px;padding:6px 9px;border-radius:8px;border:1px solid rgba(52,211,153,0.45);background:#080811;color:#4ade80;font-size:12px;font-weight:800;box-sizing:border-box;" />
+            </div>
+            <div style="font-size:10px;color:#cbd5e1;">Ao confirmar com esta opção marcada, o valor entra automaticamente em <strong>🏠 Minha Casa → Meu Salário</strong>.</div>
+          </div>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -6858,9 +6934,30 @@
         <button type="button" class="btn btn-primary btn-sm" onclick="toggleFormMinhaCasa(true)" style="font-weight:900;padding:8px 14px;">
           ➕ Novo Lançamento
         </button>
+        <button type="button" class="btn btn-sm" id="btn-mc-meu-salario" onclick="abrirModalMeuSalarioMinhaCasa()" style="font-weight:900;padding:8px 13px;background:linear-gradient(135deg,rgba(16,185,129,0.25),rgba(201,168,76,0.22));border:1.5px solid #34d399;color:#6ee7b7;border-radius:10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          💵 Meu Salário <span id="mc-btn-salario-badge" style="background:rgba(0,0,0,0.35);color:#fde047;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:900;">R$ 0,00</span>
+        </button>
         <button type="button" class="btn btn-sec btn-sm" onclick="imprimirMinhaCasa()" style="font-weight:700;padding:8px 12px;">
           🖨️ Imprimir
         </button>
+      </div>
+    </div>
+
+    <!-- Modal: Meu Salário (Minha Casa) -->
+    <div id="modal-mc-meu-salario" class="modal-overlay" style="display:none;z-index:100001;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:88vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #34d399;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#6ee7b7;">💵 Meu Salário — Minha Casa</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Total recebido: <strong id="mc-salario-total" style="color:#4ade80;font-size:13px;">R$ 0,00</strong></div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-mc-meu-salario').style.display='none'">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" onclick="mcAbrirFormMeuSalario()" style="flex:1;min-width:140px;padding:9px 10px;border-radius:10px;border:1px solid #34d399;background:rgba(16,185,129,0.2);color:#4ade80;font-size:12px;font-weight:900;cursor:pointer;">➕ Lançar Meu Salário</button>
+          <button type="button" onclick="document.getElementById('modal-mc-meu-salario').style.display='none';if(typeof goTab==='function')goTab('financeiro');if(typeof abrirModalPagarDoCaixa==='function')abrirModalPagarDoCaixa('funcionarios','Samuel David');" style="flex:1;min-width:160px;padding:9px 10px;border-radius:10px;border:1px solid rgba(201,168,76,0.55);background:rgba(201,168,76,0.18);color:var(--gold-light);font-size:12px;font-weight:900;cursor:pointer;">💸 Pagar do Caixa (Samuel David)</button>
+        </div>
+        <div id="mc-salario-lista" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
 
@@ -18185,11 +18282,87 @@ function enviarWhatsOs(id) {
 // ════════════════════════════════════════════════════════════
 let _histFiltroStatus = 'todos';
 
+function _extrairDataOsParaSemResposta(o) {
+  if (!o) return null;
+  const candidatos = [
+    o.data_reativado,
+    o.data_orc,
+    o.data,
+    o.dados && o.dados.data,
+    o.enviado_assinatura_em,
+    o.criadoEm
+  ];
+  for (let i = 0; i < candidatos.length; i++) {
+    const raw = String(candidatos[i] || '').trim();
+    if (!raw) continue;
+    const mBr = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (mBr) return new Date(Number(mBr[3]), Number(mBr[2]) - 1, Number(mBr[1]));
+    const mIso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (mIso) return new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+  }
+  const numId = Number(o.id);
+  if (numId > 1000000000000) {
+    const d = new Date(numId);
+    if (!isNaN(d.getTime())) return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  return null;
+}
+
+function _calcularDiasPendenteOs(o) {
+  const dt = _extrairDataOsParaSemResposta(o);
+  if (!dt || isNaN(dt.getTime())) return 0;
+  const now = new Date();
+  const hojeZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.floor((hojeZero.getTime() - dt.getTime()) / 86400000));
+}
+
+function processarOsSemRespostaAutomatico() {
+  if (typeof historico === 'undefined' || !Array.isArray(historico)) return 0;
+  let alterou = false;
+  let totalSemResp = 0;
+  historico.forEach(o => {
+    if (!o) return;
+    const st = o.status || 'pendente';
+    const assinada = !!(o.assinado_por || o.assinatura_digital);
+    if (st === 'pendente' && !assinada) {
+      const dias = _calcularDiasPendenteOs(o);
+      if (dias >= 15) {
+        o.status = 'sem_resposta';
+        o.semRespostaAuto = true;
+        o.semRespostaEm = o.semRespostaEm || new Date().toISOString();
+        o.semRespostaDias = dias;
+        alterou = true;
+      }
+    }
+    if ((o.status || '') === 'sem_resposta') totalSemResp++;
+  });
+  if (alterou && typeof save === 'function' && typeof K !== 'undefined' && K.orders) {
+    save(K.orders, historico);
+  }
+  const badgeSemResp = document.getElementById('hist-badge-sem_resposta');
+  if (badgeSemResp) badgeSemResp.textContent = totalSemResp;
+  return totalSemResp;
+}
+window.processarOsSemRespostaAutomatico = processarOsSemRespostaAutomatico;
+
+function reabrirOsSemRespostaParaPendente(id) {
+  const o = (historico || []).find(x => String(x.id) === String(id));
+  if (!o) return;
+  o.status = 'pendente';
+  o.data_reativado = new Date().toISOString();
+  delete o.semRespostaAuto;
+  if (typeof save === 'function' && typeof K !== 'undefined' && K.orders) save(K.orders, historico);
+  renderHistFiltrado();
+  if (typeof renderFinanceiro === 'function') try { renderFinanceiro(); } catch(_) {}
+}
+window.reabrirOsSemRespostaParaPendente = reabrirOsSemRespostaParaPendente;
+
 function filtrarHistStatus(status) {
+  processarOsSemRespostaAutomatico();
   if (status !== undefined) {
     _histFiltroStatus = status;
     // Atualizar botões ativos
-    ['todos','pendente','aprovado','recusado'].forEach(s => {
+    ['todos','pendente','aprovado','recusado','sem_resposta'].forEach(s => {
       const btn = document.getElementById('hist-btn-' + s);
       if (btn) btn.classList.toggle('hist-filtro-ativo', s === status);
     });
@@ -18198,6 +18371,7 @@ function filtrarHistStatus(status) {
 }
 
 function renderHistFiltrado() {
+  processarOsSemRespostaAutomatico();
   const el = document.getElementById('hist-lista');
   const badge = document.getElementById('hist-count');
   if (!el) return;
@@ -18273,7 +18447,8 @@ function renderHistFiltrado() {
     aprovado: '🟢 Aprovado',
     reajustar: '🟠 Reajustar Detalhes',
     modificacao_aprovada: '🟢 Modificação Aprovada',
-    recusado: '🔴 Não Aprovado'
+    recusado: '🔴 Não Aprovado',
+    sem_resposta: '🔕 Sem Resposta (+15d)'
   };
 
   el.innerHTML = lista.map(o => {
@@ -18353,6 +18528,7 @@ function renderHistFiltrado() {
         <button class="btn btn-sm" onclick="reenviarAssinaturaOs('${o.id}')" style="background:rgba(99,102,241,0.18);border:1.5px solid #818cf8;color:#c4b5fd;font-weight:800;" title="Reenviar link de assinatura">🔄 Reenviar Assinatura</button>
         ${btnStatusEnvio}
         ${btnAcaoAprovacao}
+        ${st === 'sem_resposta' ? `<button class="btn btn-sec btn-sm" onclick="reabrirOsSemRespostaParaPendente('${o.id}')" style="border-color:rgba(234,179,8,0.5);color:#fbbf24;">🔄 Voltar p/ Pendentes</button>` : ''}
         <button class="btn btn-danger btn-sm" onclick="deletarOs('${o.id}')">✕</button>
       </div>
     </div>`;
@@ -18377,7 +18553,7 @@ function imprimirListaOs() {
       return nome.includes(buscaLower) || num.includes(buscaLower);
     });
   }
-  const statusLabel = { pendente:'Aguardando', aprovado:'Aprovado', recusado:'Não Aprovado', modificacao_aprovada:'Mod. Aprovada', reajustar:'Reajustar' };
+  const statusLabel = { pendente:'Aguardando', aprovado:'Aprovado', recusado:'Não Aprovado', modificacao_aprovada:'Mod. Aprovada', reajustar:'Reajustar', sem_resposta:'Sem Resposta (+15d)' };
   const linhas = lista.map(o => `<tr>
     <td>${esc(o.numero||'-')}</td>
     <td>${esc(o.nome||'-')}</td>
@@ -18407,7 +18583,8 @@ function renderHist() {
     aprovado: '🟢 Aprovado',
     reajustar: '🟠 Reajustar Detalhes',
     modificacao_aprovada: '🟢 Modificação Aprovada',
-    recusado: '🔴 Não Aprovado'
+    recusado: '🔴 Não Aprovado',
+    sem_resposta: '🔕 Sem Resposta (+15d)'
   };
 
   el.innerHTML = historico.slice().reverse().map(o => {
@@ -30334,14 +30511,115 @@ window.relatorioPagamentosImprimir = relatorioPagamentosImprimir;
 let _finPgcTipo = 'comissoes';
 let _finPgcItens = [];
 let _finPgcMatPasta = 'todos';
+let _finPgcFuncFiltro = 'todos';
+let _finPgcFuncPeriodo = 'todos';
+let _finPgcFuncPeriodoOffset = 0;
+let _finPgcFuncModo = 'resumo';
+
+function _finPgcNormNome(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function _finPgcEhSamuelDavid(nome) {
+  const n = _finPgcNormNome(nome);
+  return n === 'samuel david' || n.includes('samuel david');
+}
+
+function _finPgcParseDateObj(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().split('T')[0];
+  const mBr = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (mBr) return new Date(Number(mBr[3]), Number(mBr[2]) - 1, Number(mBr[1]), 12, 0, 0, 0);
+  const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (mIso) return new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), 12, 0, 0, 0);
+  const dt = new Date(raw);
+  return isNaN(dt.getTime()) ? null : new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12, 0, 0, 0);
+}
+
+function _finPgcFmtDataBr(dt) {
+  if (!dt) return '';
+  return String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + '/' + dt.getFullYear();
+}
+
+function _finPgcObterIntervaloPeriodo(modo = _finPgcFuncPeriodo, offset = _finPgcFuncPeriodoOffset) {
+  const m = modo || 'todos';
+  const off = Number(offset || 0);
+  if (m === 'todos') return { modo: 'todos', offset: 0, inicio: null, fim: null, label: 'Todos os períodos' };
+  const hoje = new Date();
+  const base = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 12, 0, 0, 0);
+  if (m === 'semana') {
+    const dow = base.getDay();
+    const diffSeg = (dow === 0 ? -6 : 1 - dow) + (off * 7);
+    const ini = new Date(base.getFullYear(), base.getMonth(), base.getDate() + diffSeg, 0, 0, 0, 0);
+    const fim = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 6, 23, 59, 59, 999);
+    return { modo: 'semana', offset: off, inicio: ini, fim, label: `📆 Semana: ${_finPgcFmtDataBr(ini)} a ${_finPgcFmtDataBr(fim)}` };
+  }
+  if (m === 'quinzena') {
+    const qAtual = base.getDate() <= 15 ? 0 : 1;
+    const totalQ = (base.getFullYear() * 12 + base.getMonth()) * 2 + qAtual + off;
+    const mesTotal = Math.floor(totalQ / 2);
+    const q = ((totalQ % 2) + 2) % 2;
+    const ano = Math.floor(mesTotal / 12);
+    const mes = ((mesTotal % 12) + 12) % 12;
+    const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    const dIni = q === 0 ? 1 : 16;
+    const dFim = q === 0 ? 15 : ultimoDia;
+    const ini = new Date(ano, mes, dIni, 0, 0, 0, 0);
+    const fim = new Date(ano, mes, dFim, 23, 59, 59, 999);
+    return { modo: 'quinzena', offset: off, inicio: ini, fim, label: `🗓️ ${q === 0 ? '1ª' : '2ª'} Quinzena: ${_finPgcFmtDataBr(ini)} a ${_finPgcFmtDataBr(fim)}` };
+  }
+  const alvoMes = new Date(base.getFullYear(), base.getMonth() + off, 1);
+  const ini = new Date(alvoMes.getFullYear(), alvoMes.getMonth(), 1, 0, 0, 0, 0);
+  const fim = new Date(alvoMes.getFullYear(), alvoMes.getMonth() + 1, 0, 23, 59, 59, 999);
+  const nomesMes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  return { modo: 'mes', offset: off, inicio: ini, fim, label: `📅 Mês ${nomesMes[ini.getMonth()]}/${ini.getFullYear()} (${_finPgcFmtDataBr(ini)} a ${_finPgcFmtDataBr(fim)})` };
+}
+
+function _finPgcItemNoPeriodo(raw1, raw2, periodoInfo) {
+  if (!periodoInfo || periodoInfo.modo === 'todos' || !periodoInfo.inicio || !periodoInfo.fim) return true;
+  const dt = _finPgcParseDateObj(raw1) || _finPgcParseDateObj(raw2);
+  if (!dt) return false;
+  return dt >= periodoInfo.inicio && dt <= periodoInfo.fim;
+}
+
+function finPgcMudarFuncionarioFiltro(nomeFunc) {
+  _finPgcFuncFiltro = nomeFunc || 'todos';
+  const chkSal = document.getElementById('fin-pgc-chk-meu-salario');
+  const inpSal = document.getElementById('fin-pgc-salario-valor-custom');
+  if (!_finPgcEhSamuelDavid(_finPgcFuncFiltro)) {
+    if (chkSal) chkSal.checked = false;
+    if (inpSal) inpSal.value = '';
+  }
+  _finPgcRenderizar();
+}
+
+function finPgcSelecionarPeriodoFunc(modo, offset) {
+  _finPgcFuncPeriodo = modo || 'todos';
+  _finPgcFuncPeriodoOffset = Number(offset || 0);
+  _finPgcRenderizar();
+}
+
+function finPgcMoverPeriodoFunc(delta) {
+  if (_finPgcFuncPeriodo === 'todos') return;
+  _finPgcFuncPeriodoOffset = Number(_finPgcFuncPeriodoOffset || 0) + Number(delta || 0);
+  _finPgcRenderizar();
+}
+
+function finPgcMudarModoFunc(modo) {
+  _finPgcFuncModo = modo === 'itens' ? 'itens' : 'resumo';
+  _finPgcRenderizar();
+}
 
 function finPgcMudarPastaMaterial(pasta) {
   _finPgcMatPasta = pasta || 'todos';
   _finPgcRenderizar();
 }
 
-function abrirModalPagarDoCaixa(tipo = 'comissoes') {
+function abrirModalPagarDoCaixa(tipo = 'comissoes', funcPreSel) {
   _finPgcTipo = tipo || 'comissoes';
+  if (funcPreSel) {
+    _finPgcFuncFiltro = funcPreSel;
+  }
   const modal = document.getElementById('modal-fin-pagar-do-caixa');
   if (!modal) return;
   const formaSel = document.getElementById('fin-pgc-forma');
@@ -30396,6 +30674,9 @@ function _finPgcRenderizar() {
 
   const matWrap = document.getElementById('fin-pgc-mat-pasta-wrap');
   if (matWrap) matWrap.style.display = _finPgcTipo === 'material' ? 'block' : 'none';
+
+  const funcCtrlWrap = document.getElementById('fin-pgc-func-controls-wrap');
+  if (funcCtrlWrap) funcCtrlWrap.style.display = _finPgcTipo === 'funcionarios' ? 'block' : 'none';
 
   const parseMoedaPonto = (s) => {
     if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
@@ -30483,55 +30764,210 @@ function _finPgcRenderizar() {
       bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
       if (!Array.isArray(bats)) bats = [];
     } catch(_) {}
-    bats.forEach((b, idx) => {
-      if (!b || b.jornada === 'falta') return;
-      const vDiaria = parseMoedaPonto(b.valor);
-      if (vDiaria > 0 && !String(b.statusPagamento || '').toLowerCase().includes('pago')) {
-        itens.push({
-          key: `f_dia_${idx}_${b.id || b.criadoEm || ''}`,
-          origem: 'batida',
-          campo: 'diaria',
-          id: b.id || '',
-          criadoEm: b.criadoEm || '',
-          titulo: `${b.funcionario || 'Colaborador'} · ${b.jornadaTexto || 'Diária'}`,
-          sub: `📅 ${b.dataFormatada || b.data || ''} · 👤 ${b.cliente || 'Obra'}`,
-          valor: vDiaria,
-          checked: true
-        });
+
+    let valesStorage = [];
+    try {
+      const empIdV = localStorage.getItem('sdv_licenca_ativa') || '';
+      const rawV1 = localStorage.getItem(empIdV ? ('sdv_vales_funcionarios_' + empIdV) : 'sdv_vales_funcionarios');
+      const rawV2 = localStorage.getItem('sdv_vales_funcionarios') || localStorage.getItem('sdv_vales');
+      const v1 = rawV1 ? JSON.parse(rawV1) : [];
+      const v2 = rawV2 ? JSON.parse(rawV2) : [];
+      valesStorage = [].concat(Array.isArray(v1) ? v1 : [], Array.isArray(v2) ? v2 : []);
+    } catch(_) {}
+
+    const periodoInfo = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
+    ['todos', 'semana', 'quinzena', 'mes'].forEach(pm => {
+      const bPer = document.getElementById('fin-pgc-per-' + pm);
+      if (!bPer) return;
+      const at = pm === _finPgcFuncPeriodo;
+      bPer.style.border = at ? '1.5px solid #22c55e' : '1px solid rgba(255,255,255,0.14)';
+      bPer.style.background = at ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)';
+      bPer.style.color = at ? '#86efac' : '#cbd5e1';
+      bPer.style.fontWeight = at ? '900' : '800';
+    });
+    const perNav = document.getElementById('fin-pgc-per-nav');
+    if (perNav) perNav.style.display = _finPgcFuncPeriodo === 'todos' ? 'none' : 'flex';
+    const perLbl = document.getElementById('fin-pgc-per-label');
+    if (perLbl) perLbl.textContent = periodoInfo.label;
+
+    const btnRes = document.getElementById('fin-pgc-modo-resumo');
+    const btnIt = document.getElementById('fin-pgc-modo-itens');
+    if (btnRes) {
+      btnRes.style.border = _finPgcFuncModo === 'resumo' ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.14)';
+      btnRes.style.background = _finPgcFuncModo === 'resumo' ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.05)';
+      btnRes.style.color = _finPgcFuncModo === 'resumo' ? '#fff' : '#cbd5e1';
+    }
+    if (btnIt) {
+      btnIt.style.border = _finPgcFuncModo === 'itens' ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.14)';
+      btnIt.style.background = _finPgcFuncModo === 'itens' ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.05)';
+      btnIt.style.color = _finPgcFuncModo === 'itens' ? '#fff' : '#cbd5e1';
+    }
+
+    // Coletar lista única de funcionários cadastrados + nomes com batidas
+    const mapaFuncs = new Map();
+    const regFunc = (nome) => {
+      const nm = String(nome || '').trim();
+      const kn = _finPgcNormNome(nm);
+      if (!kn || kn === 'admin') return;
+      if (!mapaFuncs.has(kn)) {
+        mapaFuncs.set(kn, { nome: nm, norm: kn, diariasPend: 0, combPend: 0, almPend: 0, vales: 0, batidasRefs: [] });
       }
-      if (b.almoco && b.almoco.valor && !String(b.almoco.status || '').toLowerCase().includes('pago')) {
-        const av = parseMoedaPonto(b.almoco.valor);
-        if (av > 0) {
-          itens.push({
-            key: `f_alm_${idx}_${b.id || b.criadoEm || ''}`,
-            origem: 'batida',
-            campo: 'almoco',
-            id: b.id || '',
-            criadoEm: b.criadoEm || '',
-            titulo: `${b.funcionario || 'Colaborador'} · 🍛 Almoço (${b.almoco.restaurante || 'Restaurante'})`,
-            sub: `📅 ${b.dataFormatada || b.data || ''}`,
-            valor: av,
-            checked: true
-          });
+    };
+    if (typeof _obterTodosFuncionariosComissoes === 'function') {
+      _obterTodosFuncionariosComissoes().forEach(f => regFunc(f && f.nome));
+    }
+    regFunc('Samuel David');
+    bats.forEach(b => { if (b && b.funcionario) regFunc(b.funcionario); });
+
+    bats.forEach(b => {
+      if (!b || b.jornada === 'falta') return;
+      if (!_finPgcItemNoPeriodo(b.dataFormatada || b.data, b.criadoEm, periodoInfo)) return;
+      const bNorm = _finPgcNormNome(b.funcionario || 'Colaborador');
+      let entry = mapaFuncs.get(bNorm);
+      if (!entry) {
+        for (const v of mapaFuncs.values()) {
+          if (bNorm && (v.norm.includes(bNorm) || bNorm.includes(v.norm))) { entry = v; break; }
         }
       }
-      if (b.combustivel && b.combustivel.valor && !String(b.combustivel.status || '').toLowerCase().includes('pago')) {
-        const cv = parseMoedaPonto(b.combustivel.valor);
-        if (cv > 0) {
-          itens.push({
-            key: `f_comb_${idx}_${b.id || b.criadoEm || ''}`,
-            origem: 'batida',
-            campo: 'combustivel',
-            id: b.id || '',
-            criadoEm: b.criadoEm || '',
-            titulo: `${b.funcionario || 'Colaborador'} · ⛽ Combustível`,
-            sub: `📅 ${b.dataFormatada || b.data || ''}`,
-            valor: cv,
-            checked: true
-          });
+      if (!entry) {
+        regFunc(b.funcionario || 'Colaborador');
+        entry = mapaFuncs.get(bNorm);
+      }
+      if (!entry) return;
+      const vDiaria = parseMoedaPonto(b.valor);
+      const diaPend = vDiaria > 0 && !String(b.statusPagamento || '').toLowerCase().includes('pago');
+      const cv = (b.combustivel && b.combustivel.valor) ? parseMoedaPonto(b.combustivel.valor) : 0;
+      const combPend = cv > 0 && !String(b.combustivel.status || '').toLowerCase().includes('pago');
+      const av = (b.almoco && b.almoco.valor) ? parseMoedaPonto(b.almoco.valor) : 0;
+      const almPend = av > 0 && !String(b.almoco.status || '').toLowerCase().includes('pago');
+
+      if (diaPend) entry.diariasPend += vDiaria;
+      if (combPend) entry.combPend += cv;
+      if (almPend) entry.almPend += av;
+      if (diaPend || combPend) {
+        entry.batidasRefs.push({ id: b.id || '', criadoEm: b.criadoEm || '', pagDiaria: diaPend, pagComb: combPend });
+      }
+    });
+
+    valesStorage.forEach(v => {
+      if (!v || v.status === 'Recusado' || v.status === 'Cancelado') return;
+      if (!_finPgcItemNoPeriodo(v.dataDesejadaFmt || v.dataPedido, v.criadoEm, periodoInfo)) return;
+      const vn = _finPgcNormNome(v.colaboradorNome || v.funcionarioNome || v.funcionario || '');
+      if (!vn) return;
+      for (const entry of mapaFuncs.values()) {
+        if (entry.norm === vn || entry.norm.includes(vn) || vn.includes(entry.norm)) {
+          entry.vales += parseMoedaPonto(v.valor);
+          break;
         }
       }
     });
+
+    const funcsArr = Array.from(mapaFuncs.values()).sort((a, b) => a.nome.localeCompare(b.nome));
+    const selFunc = document.getElementById('fin-pgc-func-filtro');
+    if (selFunc) {
+      selFunc.innerHTML = '<option value="todos">👷 Todos os Funcionários</option>' +
+        funcsArr.map(f => {
+          const liq = Math.max(0, f.diariasPend + f.combPend - f.vales);
+          return `<option value="${esc(f.nome)}" ${_finPgcNormNome(_finPgcFuncFiltro) === f.norm ? 'selected' : ''}>👷 ${esc(f.nome)} (A pagar: ${fmtMoedaFin(liq)})</option>`;
+        }).join('');
+    }
+    const chipsEl = document.getElementById('fin-pgc-func-chips');
+    if (chipsEl) {
+      const todosAt = _finPgcFuncFiltro === 'todos';
+      chipsEl.innerHTML = `<button type="button" onclick="finPgcMudarFuncionarioFiltro('todos')" style="padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;border:1px solid ${todosAt ? '#38bdf8' : 'rgba(255,255,255,0.16)'};background:${todosAt ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.05)'};color:${todosAt ? '#fff' : '#cbd5e1'};">Todos</button>` +
+        funcsArr.map(f => {
+          const at = _finPgcNormNome(_finPgcFuncFiltro) === f.norm;
+          return `<button type="button" onclick="finPgcMudarFuncionarioFiltro('${esc(f.nome).replace(/'/g, "\\'")}')" style="padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;border:1px solid ${at ? '#22c55e' : 'rgba(255,255,255,0.16)'};background:${at ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)'};color:${at ? '#86efac' : '#cbd5e1'};">👷 ${esc(f.nome)}</button>`;
+        }).join('');
+    }
+
+    // Exibir opção de Meu Salário SOMENTE quando Samuel David estiver selecionado
+    const samuelBox = document.getElementById('fin-pgc-samuel-meu-salario-box');
+    if (samuelBox) {
+      samuelBox.style.display = _finPgcEhSamuelDavid(_finPgcFuncFiltro) ? 'flex' : 'none';
+    }
+
+    const filtroNorm = _finPgcNormNome(_finPgcFuncFiltro);
+    const matchFunc = (nome) => {
+      if (_finPgcFuncFiltro === 'todos') return true;
+      const n = _finPgcNormNome(nome);
+      return n === filtroNorm || (n && filtroNorm && (n.includes(filtroNorm) || filtroNorm.includes(n)));
+    };
+
+    if (_finPgcFuncModo === 'resumo') {
+      funcsArr.forEach((f, idx) => {
+        if (!matchFunc(f.nome)) return;
+        const liq = Math.max(0, f.diariasPend + f.combPend - f.vales);
+        if (liq <= 0 && !f.batidasRefs.length) return;
+        const detPartes = [];
+        if (f.diariasPend > 0) detPartes.push('Diárias: ' + fmtMoedaFin(f.diariasPend));
+        if (f.combPend > 0) detPartes.push('Comb: ' + fmtMoedaFin(f.combPend));
+        if (f.vales > 0) detPartes.push('Vales: -' + fmtMoedaFin(f.vales));
+        if (!detPartes.length) detPartes.push(periodoInfo.label);
+        itens.push({
+          key: `f_res_${idx}_${f.norm}`,
+          origem: 'func_resumo',
+          funcNome: f.nome,
+          batidasRefs: f.batidasRefs,
+          titulo: `👷 ${f.nome} · Total Líquido a Pagar`,
+          sub: `${detPartes.join(' · ')} (${periodoInfo.modo === 'todos' ? 'Geral' : periodoInfo.label})`,
+          valor: liq,
+          checked: true
+        });
+      });
+    } else {
+      bats.forEach((b, idx) => {
+        if (!b || b.jornada === 'falta') return;
+        if (!matchFunc(b.funcionario || 'Colaborador')) return;
+        if (!_finPgcItemNoPeriodo(b.dataFormatada || b.data, b.criadoEm, periodoInfo)) return;
+        const vDiaria = parseMoedaPonto(b.valor);
+        if (vDiaria > 0 && !String(b.statusPagamento || '').toLowerCase().includes('pago')) {
+          itens.push({
+            key: `f_dia_${idx}_${b.id || b.criadoEm || ''}`,
+            origem: 'batida',
+            campo: 'diaria',
+            id: b.id || '',
+            criadoEm: b.criadoEm || '',
+            titulo: `${b.funcionario || 'Colaborador'} · ${b.jornadaTexto || 'Diária'}`,
+            sub: `📅 ${b.dataFormatada || b.data || ''} · 👤 ${b.cliente || 'Obra'}`,
+            valor: vDiaria,
+            checked: true
+          });
+        }
+        if (b.almoco && b.almoco.valor && !String(b.almoco.status || '').toLowerCase().includes('pago')) {
+          const av = parseMoedaPonto(b.almoco.valor);
+          if (av > 0) {
+            itens.push({
+              key: `f_alm_${idx}_${b.id || b.criadoEm || ''}`,
+              origem: 'batida',
+              campo: 'almoco',
+              id: b.id || '',
+              criadoEm: b.criadoEm || '',
+              titulo: `${b.funcionario || 'Colaborador'} · 🍛 Almoço (${b.almoco.restaurante || 'Restaurante'})`,
+              sub: `📅 ${b.dataFormatada || b.data || ''}`,
+              valor: av,
+              checked: true
+            });
+          }
+        }
+        if (b.combustivel && b.combustivel.valor && !String(b.combustivel.status || '').toLowerCase().includes('pago')) {
+          const cv = parseMoedaPonto(b.combustivel.valor);
+          if (cv > 0) {
+            itens.push({
+              key: `f_comb_${idx}_${b.id || b.criadoEm || ''}`,
+              origem: 'batida',
+              campo: 'combustivel',
+              id: b.id || '',
+              criadoEm: b.criadoEm || '',
+              titulo: `${b.funcionario || 'Colaborador'} · ⛽ Combustível`,
+              sub: `📅 ${b.dataFormatada || b.data || ''}`,
+              valor: cv,
+              checked: true
+            });
+          }
+        }
+      });
+    }
   }
 
   _finPgcItens = itens;
@@ -30575,10 +31011,19 @@ function finPgcAtualizarTotais() {
     const idx = Number(c.dataset.idx);
     if (c.checked && _finPgcItens[idx]) totalSel += Number(_finPgcItens[idx].valor || 0);
   });
-  const depois = saldoAtual - totalSel;
+  let totalExibir = totalSel;
+  if (_finPgcTipo === 'funcionarios' && _finPgcEhSamuelDavid(_finPgcFuncFiltro)) {
+    const chkSal = document.getElementById('fin-pgc-chk-meu-salario');
+    const inpSal = document.getElementById('fin-pgc-salario-valor-custom');
+    const customVal = (inpSal && inpSal.value.trim()) ? (typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(inpSal.value) : parseNum(inpSal.value)) : 0;
+    if (chkSal && chkSal.checked && customVal > 0) {
+      totalExibir = totalSel > 0 ? totalSel : customVal;
+    }
+  }
+  const depois = saldoAtual - totalExibir;
   const elTot = document.getElementById('fin-pgc-total-sel');
   const elDep = document.getElementById('fin-pgc-caixa-depois');
-  if (elTot) elTot.textContent = fmtMoedaFin(totalSel);
+  if (elTot) elTot.textContent = fmtMoedaFin(totalExibir);
   if (elDep) {
     elDep.textContent = fmtMoedaFin(depois);
     elDep.style.color = depois >= 0 ? '#4ade80' : '#ef4444';
@@ -30592,12 +31037,20 @@ function confirmarPagarDoCaixaFin() {
     const idx = Number(c.dataset.idx);
     if (c.checked && _finPgcItens[idx]) selecionados.push(_finPgcItens[idx]);
   });
-  if (!selecionados.length) {
+
+  const isSamuelSalario = (_finPgcTipo === 'funcionarios' && _finPgcEhSamuelDavid(_finPgcFuncFiltro) && Boolean(document.getElementById('fin-pgc-chk-meu-salario')?.checked));
+  const rawSalCustom = (document.getElementById('fin-pgc-salario-valor-custom')?.value || '').trim();
+  const valSalCustom = rawSalCustom ? (typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(rawSalCustom) : parseNum(rawSalCustom)) : 0;
+
+  if (!selecionados.length && !(isSamuelSalario && valSalCustom > 0)) {
     alert('Selecione pelo menos 1 item pendente para pagar.');
     return;
   }
 
-  const totalPago = selecionados.reduce((s, it) => s + Number(it.valor || 0), 0);
+  let totalPago = selecionados.reduce((s, it) => s + Number(it.valor || 0), 0);
+  if (totalPago <= 0 && isSamuelSalario && valSalCustom > 0) {
+    totalPago = valSalCustom;
+  }
   const descontarCaixa = Boolean(document.getElementById('fin-pgc-descontar-caixa')?.checked);
   const formaEscolhida = document.getElementById('fin-pgc-forma')?.value || 'PIX';
   const bancoEscolhido = (formaEscolhida === 'Dinheiro Espécie') ? '' : (document.getElementById('fin-pgc-banco')?.value || '');
@@ -30657,8 +31110,25 @@ function confirmarPagarDoCaixaFin() {
     else localStorage.setItem('sdv_pedidos_material', JSON.stringify(listaMat));
   } else {
     const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
-    if (Array.isArray(bats)) {
+    if (Array.isArray(bats) && selecionados.length) {
       selecionados.forEach(it => {
+        if (it.origem === 'func_resumo' && Array.isArray(it.batidasRefs)) {
+          it.batidasRefs.forEach(ref => {
+            const b = bats.find(x => (ref.id && String(x.id || '') === String(ref.id)) || (ref.criadoEm && String(x.criadoEm || '') === String(ref.criadoEm)));
+            if (!b) return;
+            if (ref.pagDiaria) {
+              b.statusPagamento = 'Pago';
+              b.formaPagamento = formaEscolhida;
+              if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
+            }
+            if (ref.pagComb && b.combustivel) {
+              b.combustivel.status = 'Pago';
+              b.combustivel.formaPagamento = formaEscolhida;
+              if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
+            }
+          });
+          return;
+        }
         const b = bats.find(x => (it.id && String(x.id || '') === String(it.id)) || (it.criadoEm && String(x.criadoEm || '') === String(it.criadoEm)));
         if (!b) return;
         if (it.campo === 'almoco' && b.almoco) {
@@ -30677,15 +31147,41 @@ function confirmarPagarDoCaixaFin() {
       });
       localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
     }
+
+    // Envio exclusivo de Samuel David para Minha Casa -> Meu Salário
+    if (isSamuelSalario) {
+      const valorSalario = (valSalCustom > 0 && selecionados.length === 0) ? valSalCustom : (valSalCustom > 0 ? valSalCustom : totalPago);
+      if (valorSalario > 0 && typeof carregarLancamentosMinhaCasa === 'function' && typeof salvarLancamentosMinhaCasaStorage === 'function') {
+        const listaMc = carregarLancamentosMinhaCasa();
+        const perInfoSal = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
+        const descSal = perInfoSal.modo === 'todos' ? 'Meu salário (Samuel David)' : ('Meu salário · ' + perInfoSal.label.replace(/^[^\wÀ-ú]+/u, ''));
+        listaMc.unshift({
+          id: 'mc_sal_' + Date.now(),
+          tipo: 'entrada',
+          categoria: '💵 Retirada / Salário / Renda',
+          data: new Date().toISOString().slice(0, 10),
+          status: 'pago',
+          desc: descSal,
+          valor: valorSalario,
+          obs: `Enviado do Financeiro · ${formaEscolhida}${bancoEscolhido ? ' · ' + bancoEscolhido : ''}`,
+          origemSalarioFinanceiro: true,
+          temAnexo: false,
+          criadoEm: new Date().toISOString()
+        });
+        salvarLancamentosMinhaCasaStorage(listaMc);
+        if (typeof renderMinhaCasa === 'function') { try { renderMinhaCasa(); } catch(_) {} }
+      }
+    }
   }
 
   if (descontarCaixa && totalPago > 0) {
     const labelsTipo = { comissoes: 'Comissões', almoco: 'Almoço / Restaurante', funcionarios: 'Funcionários', material: 'Pedido de Material' };
     const lancs = obterLancamentosFinanceiros();
+    const descExtra = isSamuelSalario ? ' · Meu Salário (Samuel David)' : ` (${selecionados.length}x)`;
     lancs.unshift({
       id: 'lanc_caixa_' + Date.now(),
       tipo: 'despesa',
-      descricao: `Pagamento do Caixa — ${labelsTipo[_finPgcTipo] || _finPgcTipo} (${selecionados.length}x)`,
+      descricao: `Pagamento do Caixa — ${labelsTipo[_finPgcTipo] || _finPgcTipo}${descExtra}`,
       categoria: labelsTipo[_finPgcTipo] || 'Despesa',
       valor: totalPago,
       data: new Date().toISOString().slice(0, 10),
@@ -30701,11 +31197,17 @@ function confirmarPagarDoCaixaFin() {
   if (typeof renderRelatorioAlmoco === 'function') { try { renderRelatorioAlmoco(); } catch(_) {} }
   if (typeof renderComissoes === 'function') { try { renderComissoes(); } catch(_) {} }
   if (typeof renderPedidosMaterial === 'function') { try { renderPedidosMaterial(); } catch(_) {} }
-  if (typeof showToast === 'function') showToast(`✅ Pagamento de ${fmtMoedaFin(totalPago)} confirmado!`);
+  if (typeof showToast === 'function') {
+    showToast(isSamuelSalario ? `✅ Pagamento de ${fmtMoedaFin(totalPago)} enviado para Meu Salário (Minha Casa)!` : `✅ Pagamento de ${fmtMoedaFin(totalPago)} confirmado!`);
+  }
 }
 
 window.abrirModalPagarDoCaixa = abrirModalPagarDoCaixa;
 window.finPgcMudarPastaMaterial = finPgcMudarPastaMaterial;
+window.finPgcMudarFuncionarioFiltro = finPgcMudarFuncionarioFiltro;
+window.finPgcSelecionarPeriodoFunc = finPgcSelecionarPeriodoFunc;
+window.finPgcMoverPeriodoFunc = finPgcMoverPeriodoFunc;
+window.finPgcMudarModoFunc = finPgcMudarModoFunc;
 window.finPgcMarcarTodos = finPgcMarcarTodos;
 window.finPgcAtualizarTotais = finPgcAtualizarTotais;
 window.confirmarPagarDoCaixaFin = confirmarPagarDoCaixaFin;
@@ -30934,6 +31436,8 @@ function renderFinanceiro() {
   const elFuncPend = document.getElementById('fin-kpi-func-pendente');
   if (elFuncPend) elFuncPend.textContent = fmtMoedaFin(funcPend);
 
+  try { _finAtualizarKpiMaterial(); } catch(_) {}
+
   if (typeof renderFinComissoesPorFuncionario === 'function') {
     try { renderFinComissoesPorFuncionario(); } catch(_) {}
   }
@@ -31085,6 +31589,156 @@ function abrirModalNovoLancamentoFinanceiro(tipoPadrao = 'receita') {
   finNovoAoMudarForma();
   const m = document.getElementById('modal-fin-lancamento');
   if (m) m.style.display = 'flex';
+}
+
+function _finColetarItensMaterialAprovado() {
+  if (typeof sincronizarTodasOSAprovadasParaMateriais === 'function') {
+    try { sincronizarTodasOSAprovadasParaMateriais(); } catch(_) {}
+  }
+  const matsBruto = (typeof carregarMateriais === 'function') ? carregarMateriais() : [];
+  const mats = (typeof _filtrarListaMateriaisOsAprovadas === 'function') ? _filtrarListaMateriaisOsAprovadas(matsBruto) : matsBruto;
+  const comparisons = (typeof obterComparacoesArmazenadas === 'function') ? obterComparacoesArmazenadas() : [];
+  let total = 0, pago = 0, pendente = 0;
+  const itens = mats.map((m, idx) => {
+    const info = _finPgcResolverInfoMaterial(m, comparisons);
+    const isPago = m.status === 'comprado';
+    total += info.total;
+    if (isPago) pago += info.total;
+    else pendente += info.total;
+    return {
+      id: m.id || ('mat_' + idx),
+      nome: m.nome || 'Material',
+      qtd: info.qtd,
+      unidade: m.unidade || 'un',
+      unit: info.unit,
+      valor: info.total,
+      pasta: info.pasta,
+      osNum: info.osNum,
+      fornecedor: info.fornecedor,
+      statusRaw: m.status || 'a_comprar',
+      isPago
+    };
+  });
+  return { itens, total, pago, pendente };
+}
+
+function _finAtualizarKpiMaterial() {
+  const dados = _finColetarItensMaterialAprovado();
+  const elTot = document.getElementById('fin-kpi-material-total');
+  const elSub = document.getElementById('fin-kpi-material-sub');
+  const elPg = document.getElementById('fin-kpi-material-pago');
+  const elPd = document.getElementById('fin-kpi-material-pendente');
+  if (elTot) elTot.textContent = fmtMoedaFin(dados.total);
+  if (elSub) elSub.textContent = `${dados.itens.length} item(ns) · O.S. aprovadas`;
+  if (elPg) elPg.textContent = fmtMoedaFin(dados.pago);
+  if (elPd) elPd.textContent = fmtMoedaFin(dados.pendente);
+}
+
+let _finMatDetFiltro = 'todos';
+let _finMatDetPasta = 'todos';
+
+function abrirModalFinDetalheMaterial(filtro = 'todos', pasta = 'todos') {
+  _finMatDetFiltro = filtro || 'todos';
+  _finMatDetPasta = pasta || 'todos';
+  const m = document.getElementById('modal-fin-pagamentos-material');
+  if (m) m.style.display = 'flex';
+  finRenderizarModalDetalheMaterial();
+}
+window.abrirModalFinDetalheMaterial = abrirModalFinDetalheMaterial;
+
+function finMudarFiltroDetalheMaterial(filtro) {
+  _finMatDetFiltro = filtro || 'todos';
+  finRenderizarModalDetalheMaterial();
+}
+window.finMudarFiltroDetalheMaterial = finMudarFiltroDetalheMaterial;
+
+function finMudarPastaDetalheMaterial(pasta) {
+  _finMatDetPasta = pasta || 'todos';
+  finRenderizarModalDetalheMaterial();
+}
+window.finMudarPastaDetalheMaterial = finMudarPastaDetalheMaterial;
+
+function finAlternarPagoMaterial(id) {
+  const lista = (typeof carregarMateriais === 'function') ? carregarMateriais() : [];
+  const idx = lista.findIndex(x => String(x.id) === String(id));
+  if (idx >= 0) {
+    lista[idx].status = lista[idx].status === 'comprado' ? 'a_comprar' : 'comprado';
+    if (typeof salvarMateriais === 'function') salvarMateriais(lista);
+  }
+  if (typeof renderPedidosMaterial === 'function') try { renderPedidosMaterial(); } catch(_) {}
+  renderFinanceiro();
+  finRenderizarModalDetalheMaterial();
+}
+window.finAlternarPagoMaterial = finAlternarPagoMaterial;
+
+function finRenderizarModalDetalheMaterial() {
+  const dados = _finColetarItensMaterialAprovado();
+  const sub = document.getElementById('fin-mat-det-sub');
+  const pastasBar = document.getElementById('fin-mat-pastas-bar');
+  const listaEl = document.getElementById('fin-mat-det-lista');
+  if (!listaEl) return;
+
+  ['todos', 'pago', 'pendente'].forEach(f => {
+    const b = document.getElementById('fin-mat-btn-' + f);
+    if (!b) return;
+    b.style.outline = f === _finMatDetFiltro ? '2px solid #fff' : 'none';
+    b.style.opacity = f === _finMatDetFiltro ? '1' : '0.7';
+  });
+
+  const pastasMap = new Map();
+  dados.itens.forEach(it => {
+    const pk = (it.pasta || 'Outros').toLowerCase();
+    if (!pastasMap.has(pk)) pastasMap.set(pk, { nome: it.pasta, os: it.osNum, count: 0 });
+    const row = pastasMap.get(pk);
+    row.count++;
+    if (it.osNum && !row.os) row.os = it.osNum;
+  });
+
+  if (pastasBar) {
+    const pastasArr = Array.from(pastasMap.values()).sort((a, b) => a.nome.localeCompare(b.nome));
+    if (_finMatDetPasta !== 'todos' && !pastasMap.has(_finMatDetPasta.toLowerCase())) {
+      _finMatDetPasta = 'todos';
+    }
+    const allAtivo = _finMatDetPasta === 'todos';
+    pastasBar.innerHTML = `<button type="button" onclick="finMudarPastaDetalheMaterial('todos')" style="padding:5px 10px;border-radius:8px;white-space:nowrap;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ${allAtivo ? '#eab308' : 'rgba(255,255,255,0.14)'};background:${allAtivo ? 'rgba(234,179,8,0.22)' : 'rgba(255,255,255,0.05)'};color:${allAtivo ? '#fde047' : '#cbd5e1'};">📋 Todos (${dados.itens.length})</button>` +
+      pastasArr.map(p => {
+        const at = _finMatDetPasta.toLowerCase() === p.nome.toLowerCase();
+        return `<button type="button" onclick="finMudarPastaDetalheMaterial('${esc(p.nome).replace(/'/g, "\\'")}')" style="padding:5px 10px;border-radius:8px;white-space:nowrap;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ${at ? '#eab308' : 'rgba(255,255,255,0.14)'};background:${at ? 'rgba(234,179,8,0.22)' : 'rgba(255,255,255,0.05)'};color:${at ? '#fde047' : '#cbd5e1'};">📁 ${esc(p.nome)}${p.os ? ' (' + esc(p.os) + ')' : ''} · ${p.count}</button>`;
+      }).join('');
+  }
+
+  let base = _finMatDetPasta === 'todos'
+    ? dados.itens
+    : dados.itens.filter(it => (it.pasta || '').toLowerCase() === _finMatDetPasta.toLowerCase());
+
+  const totPg = base.filter(x => x.isPago).reduce((s, x) => s + x.valor, 0);
+  const totPd = base.filter(x => !x.isPago).reduce((s, x) => s + x.valor, 0);
+  if (sub) sub.textContent = `✅ Pago: ${fmtMoedaFin(totPg)} | ⏳ Pendente: ${fmtMoedaFin(totPd)}`;
+
+  const filtrados = base.filter(it => {
+    if (_finMatDetFiltro === 'pago') return it.isPago;
+    if (_finMatDetFiltro === 'pendente') return !it.isPago;
+    return true;
+  });
+
+  if (!filtrados.length) {
+    listaEl.innerHTML = '<div class="empty">Nenhum item de material encontrado neste filtro.</div>';
+    return;
+  }
+
+  listaEl.innerHTML = filtrados.map(it => `
+    <div style="background:rgba(255,255,255,0.035);border:1px solid ${it.isPago ? 'rgba(34,197,94,0.35)' : 'rgba(234,179,8,0.35)'};border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:170px;">
+        <div style="font-size:12.5px;font-weight:800;color:#fff;">${esc(it.nome)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">📁 ${esc(it.pasta)}${it.osNum ? ' · ' + esc(it.osNum) : ''} · Qtd: ${it.qtd} ${esc(it.unidade)}${it.unit > 0 ? ' · Unit: ' + fmtMoedaFin(it.unit) : ''}${it.fornecedor ? ' · 🏪 ' + esc(it.fornecedor) : ''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:14px;color:${it.isPago ? '#4ade80' : '#fde047'};">${fmtMoedaFin(it.valor)}</strong>
+        <button type="button" onclick="finAlternarPagoMaterial('${esc(String(it.id))}')" style="padding:5px 9px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.2)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
+          ${it.isPago ? '↩️ Pendente' : '✅ Marcar Pago'}
+        </button>
+      </div>
+    </div>`).join('');
 }
 
 function abrirModalMovimentacoesFinanceiro(tipo = 'todos') {
@@ -40701,6 +41355,7 @@ function alterarStatusMaterial(id, novoStatus) {
   const idx = lista.findIndex(it => it.id === id);
   if (idx >= 0) { lista[idx].status = novoStatus; salvarMateriais(lista); }
   renderPedidosMaterial();
+  if (typeof renderFinanceiro === 'function') { try { renderFinanceiro(); } catch(_) {} }
 }
 
 function editarPedidoMaterial(id) {
@@ -51341,7 +51996,77 @@ function excluirLancamentoMinhaCasa(id) {
   renderMinhaCasa();
 }
 
+function _mcEhMeuSalario(x) {
+  if (!x) return false;
+  if (x.origemSalarioFinanceiro) return true;
+  const cat = String(x.categoria || '').toLowerCase();
+  const desc = String(x.desc || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return cat.includes('salário') || cat.includes('salario') || desc.includes('meu salario') || desc.includes('salario');
+}
+
+function abrirModalMeuSalarioMinhaCasa() {
+  const m = document.getElementById('modal-mc-meu-salario');
+  if (m) m.style.display = 'flex';
+  renderModalMeuSalarioMinhaCasa();
+}
+window.abrirModalMeuSalarioMinhaCasa = abrirModalMeuSalarioMinhaCasa;
+
+function mcAbrirFormMeuSalario() {
+  const m = document.getElementById('modal-mc-meu-salario');
+  if (m) m.style.display = 'none';
+  toggleFormMinhaCasa(true, true);
+  const elTipo = document.getElementById('mc-tipo');
+  const elCat = document.getElementById('mc-categoria');
+  const elDesc = document.getElementById('mc-desc');
+  const elTit = document.getElementById('mc-form-titulo');
+  if (elTipo) elTipo.value = 'entrada';
+  if (elCat) elCat.value = '💵 Retirada / Salário / Renda';
+  if (elDesc) elDesc.value = 'Meu salário';
+  if (elTit) elTit.textContent = '💵 Lançar Meu Salário — Minha Casa';
+}
+window.mcAbrirFormMeuSalario = mcAbrirFormMeuSalario;
+
+function renderModalMeuSalarioMinhaCasa() {
+  const lista = carregarLancamentosMinhaCasa().filter(_mcEhMeuSalario).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const totalSal = lista.reduce((s, x) => s + Number(x.valor || 0), 0);
+  const fmt = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const elTot = document.getElementById('mc-salario-total');
+  if (elTot) elTot.textContent = fmt(totalSal);
+  const cont = document.getElementById('mc-salario-lista');
+  if (!cont) return;
+  if (!lista.length) {
+    cont.innerHTML = '<div class="empty">Nenhum lançamento de Meu Salário ainda. Toque em <strong>➕ Lançar Meu Salário</strong> ou envie pelo botão <strong>Pagar Funcionários (Samuel David)</strong> no Financeiro.</div>';
+    return;
+  }
+  cont.innerHTML = lista.map(x => {
+    const dataBr = x.data && x.data.includes('-') ? x.data.split('-').reverse().join('/') : (x.data || '—');
+    const isPago = x.status === 'pago';
+    return `
+      <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.35);border-radius:11px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;">
+            <div style="font-size:11px;color:#94a3b8;font-weight:700;">📅 ${esc(dataBr)} ${x.origemSalarioFinanceiro ? '· <span style="color:#34d399;">🏦 Recebido do Financeiro</span>' : ''}</div>
+            <div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:2px;">${esc(x.desc || 'Meu salário')}</div>
+            ${x.obs ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">📝 ${esc(x.obs)}</div>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:15px;font-weight:900;color:#4ade80;">+${fmt(x.valor)}</div>
+            <span style="font-size:10px;font-weight:800;color:${isPago ? '#4ade80' : '#fbbf24'};">${isPago ? '✅ Recebido' : '⏳ Pendente'}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
 function renderMinhaCasa() {
+  const todosLancMc = carregarLancamentosMinhaCasa();
+  const totalMeuSalarioGeral = todosLancMc.filter(_mcEhMeuSalario).reduce((s, x) => s + Number(x.valor || 0), 0);
+  const elSalBadge = document.getElementById('mc-btn-salario-badge');
+  if (elSalBadge) {
+    elSalBadge.textContent = 'R$ ' + Number(totalMeuSalarioGeral || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  const modSal = document.getElementById('modal-mc-meu-salario');
+  if (modSal && modSal.style.display === 'flex') renderModalMeuSalarioMinhaCasa();
   const inpMes = document.getElementById('mc-filtro-mes');
   if (inpMes && !inpMes.dataset.initDone) {
     inpMes.dataset.initDone = '1';
