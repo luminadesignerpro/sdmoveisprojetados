@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.154').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.155').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7177,8 +7177,8 @@
       <div style="font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:6px;text-transform:uppercase;">Selecionar Empresa:</div>
       <div id="mat-empresas-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px;"></div>
 
-      <!-- Botões de Ação (Entrada, Saída, Valor Emprestado) -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+      <!-- Botões de Ação (Entrada, Saída, Valor Emprestado, Valores) -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" onclick="matAbrirFormMov('entrada')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(16,185,129,0.3);">
           📥 Entrada de Material
         </button>
@@ -7187,6 +7187,9 @@
         </button>
         <button type="button" onclick="matAbrirFormMov('emprestado')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#0284c7,#0ea5e9);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(14,165,233,0.3);">
           💵 Valor Emprestado
+        </button>
+        <button type="button" onclick="matAbrirModalValores()" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#ca8a04,#eab308);border:none;color:#080811;justify-content:center;box-shadow:0 4px 14px rgba(234,179,8,0.32);">
+          💰 Valores
         </button>
       </div>
     </div>
@@ -7228,7 +7231,7 @@
       <div id="mat-qtd-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
           <label>Quantidade</label>
-          <input type="number" step="0.01" min="0" id="mat-inp-qtd" value="1" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:800;" />
+          <input type="number" step="0.01" min="0" id="mat-inp-qtd" value="1" oninput="matAtualizarValorTotalForm()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:800;" />
         </div>
         <div class="field" style="margin-bottom:0;">
           <label>Unidade</label>
@@ -7251,9 +7254,18 @@
           <datalist id="mat-datalist-estoque"></datalist>
         </div>
         <div class="field" style="margin-bottom:0;">
-          <label>Valor (R$) *</label>
-          <input type="text" id="mat-inp-valor" inputmode="decimal" placeholder="0,00" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(201,168,76,0.45);color:var(--gold-light);font-weight:900;" />
+          <label id="mat-lbl-valor-unit">Valor (R$) *</label>
+          <input type="text" id="mat-inp-valor" inputmode="decimal" placeholder="0,00" oninput="matAtualizarValorTotalForm()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(201,168,76,0.45);color:var(--gold-light);font-weight:900;" />
         </div>
+      </div>
+
+      <!-- Valor Total Calculado (Qtd × Valor) -->
+      <div id="mat-form-valor-total-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(201,168,76,0.11);border:1.5px solid rgba(201,168,76,0.4);border-radius:10px;padding:9px 12px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:#fde68a;text-transform:uppercase;">Valor Total</div>
+          <div id="mat-form-valor-total-det" style="font-size:10.5px;color:#cbd5e1;">1 × R$ 0,00</div>
+        </div>
+        <div id="mat-form-valor-total" style="font-size:18px;font-weight:900;color:#4ade80;">R$ 0,00</div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px;">
@@ -7434,10 +7446,57 @@
         <label>Mensagem / Relatório:</label>
         <textarea id="mat-enviar-texto" rows="9" style="width:100%;padding:10px;border-radius:10px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:12.5px;line-height:1.45;resize:vertical;"></textarea>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
         <button type="button" onclick="matEnviarWhatsApp()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;justify-content:center;">💬 WhatsApp</button>
+        <button type="button" onclick="matEnviarPdf()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;justify-content:center;">📄 Enviar em PDF</button>
         <button type="button" onclick="matCopiarResumo()" class="btn btn-sec btn-sm" style="padding:10px;font-weight:800;justify-content:center;">📋 Copiar Texto</button>
         <button type="button" onclick="matCompartilharNativo()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;justify-content:center;">📤 Compartilhar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VALORES DE MATERIAL (TOTAL MATERIAIS / PAGOS / PENDENTES / EMPRESTADOS) -->
+  <div id="modal-mat-valores" class="modal-overlay" style="display:none;z-index:1000268;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:900;color:var(--gold-light);">💰 Valores — <span id="mat-val-emp-nome">SD Móveis</span></div>
+          <div style="font-size:11.5px;color:#94a3b8;">Resumo financeiro completo de materiais, pagos, pendentes e emprestados</div>
+        </div>
+        <button type="button" class="modal-close" onclick="document.getElementById('modal-mat-valores').style.display='none'">✕</button>
+      </div>
+
+      <div id="mat-val-empresas-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div style="background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.4);border-left:4px solid var(--gold);border-radius:12px;padding:11px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#fde68a;text-transform:uppercase;">🧱 Total dos Materiais</div>
+          <div id="mat-val-total-materiais" style="font-size:18px;font-weight:900;color:#fde047;margin-top:3px;">R$ 0,00</div>
+          <div id="mat-val-total-materiais-sub" style="font-size:10.5px;color:#94a3b8;">0 registro(s)</div>
+        </div>
+        <div style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.4);border-left:4px solid #22c55e;border-radius:12px;padding:11px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#86efac;text-transform:uppercase;">✅ Valores Pagos</div>
+          <div id="mat-val-pagos" style="font-size:18px;font-weight:900;color:#4ade80;margin-top:3px;">R$ 0,00</div>
+          <div id="mat-val-pagos-sub" style="font-size:10.5px;color:#94a3b8;">0 quitado(s)</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-left:4px solid #f59e0b;border-radius:12px;padding:11px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#fde68a;text-transform:uppercase;">⏳ Valores Pendentes</div>
+          <div id="mat-val-pendentes" style="font-size:18px;font-weight:900;color:#fbbf24;margin-top:3px;">R$ 0,00</div>
+          <div id="mat-val-pendentes-sub" style="font-size:10.5px;color:#94a3b8;">0 pendente(s)</div>
+        </div>
+        <div style="background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.4);border-left:4px solid #0ea5e9;border-radius:12px;padding:11px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">💵 Valores Emprestados</div>
+          <div id="mat-val-emprestados" style="font-size:18px;font-weight:900;color:#38bdf8;margin-top:3px;">R$ 0,00</div>
+          <div id="mat-val-emprestados-sub" style="font-size:10.5px;color:#94a3b8;">0 empréstimo(s)</div>
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">Detalhamento dos Valores:</div>
+      <div id="mat-val-lista" style="overflow-y:auto;flex:1;max-height:240px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="matEnviarPdf()" class="btn btn-sm" style="flex:1;padding:10px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;justify-content:center;">📄 Enviar em PDF</button>
+        <button type="button" onclick="document.getElementById('modal-mat-valores').style.display='none'" class="btn btn-sec btn-sm" style="padding:10px 16px;font-weight:800;">Fechar</button>
       </div>
     </div>
   </div>
@@ -60394,6 +60453,7 @@ async function _matLerValorComprovanteAuto(file, dataUrl, isPdf) {
         inpVal.value = valFmt;
         inpVal.style.boxShadow = '0 0 0 2px rgba(34,197,94,0.65)';
         setTimeout(() => { if (inpVal) inpVal.style.boxShadow = ''; }, 2400);
+        if (typeof matAtualizarValorTotalForm === 'function') matAtualizarValorTotalForm();
       }
       _matSetOcrStatus('ok', `✅ Valor identificado no comprovante: R$ ${valFmt} (preenchido automaticamente)`);
       if (typeof showToast === 'function') showToast(`✅ Valor R$ ${valFmt} lido do comprovante!`, 'success');
@@ -60758,9 +60818,29 @@ function _matPopularSelectsForm(empSel, parceiraSel, devedorSel) {
 
 function _matAtualizarVisibilidadeQtd(tipo) {
   const wrap = document.getElementById('mat-qtd-wrap');
-  if (!wrap) return;
-  wrap.style.display = (tipo === 'valor' || tipo === 'emprestado') ? 'none' : 'grid';
+  const totBox = document.getElementById('mat-form-valor-total-box');
+  const lblVal = document.getElementById('mat-lbl-valor-unit');
+  const ehSoValor = (tipo === 'valor' || tipo === 'emprestado');
+  if (wrap) wrap.style.display = ehSoValor ? 'none' : 'grid';
+  if (totBox) totBox.style.display = ehSoValor ? 'none' : 'flex';
+  if (lblVal) lblVal.textContent = ehSoValor ? 'Valor (R$) *' : 'Valor Unit. (R$) *';
+  matAtualizarValorTotalForm();
 }
+
+function matAtualizarValorTotalForm() {
+  const tipo = (document.getElementById('mat-inp-tipo') || {}).value || 'entrada';
+  const qtd = Math.max(0, parseFloat((document.getElementById('mat-inp-qtd') || {}).value || '0') || 0);
+  const un = (document.getElementById('mat-inp-un') || {}).value || 'un';
+  const vRaw = (document.getElementById('mat-inp-valor') || {}).value || '0';
+  const vUnit = typeof parseNum === 'function' ? Math.max(0, parseNum(vRaw)) : 0;
+  const ehSoValor = (tipo === 'valor' || tipo === 'emprestado');
+  const total = ehSoValor ? vUnit : Math.round(((qtd > 0 ? qtd : 1) * vUnit) * 100) / 100;
+  const elTot = document.getElementById('mat-form-valor-total');
+  const elDet = document.getElementById('mat-form-valor-total-det');
+  if (elTot) elTot.textContent = _matFmtMoeda(total);
+  if (elDet) elDet.textContent = `${qtd} ${un} × ${_matFmtMoeda(vUnit)}`;
+}
+window.matAtualizarValorTotalForm = matAtualizarValorTotalForm;
 
 function matAoMudarDirecaoForm() {
   const tipo = (document.getElementById('mat-inp-tipo') || {}).value || 'entrada';
@@ -60840,6 +60920,7 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
     renderPreviewFotoMaterial();
     matAoMudarDirecaoForm();
     _matAtualizarVisibilidadeQtd(tipoInicial);
+    matAtualizarValorTotalForm();
   }
   box.style.display = 'block';
   try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {}
@@ -61011,7 +61092,12 @@ async function matSalvarMov() {
   const desc = ((document.getElementById('mat-inp-desc') || {}).value || '').trim();
   const qtd = parseFloat((document.getElementById('mat-inp-qtd') || {}).value || '0') || 0;
   const unidade = (document.getElementById('mat-inp-un') || {}).value || 'un';
-  const valor = typeof parseNum === 'function' ? parseNum((document.getElementById('mat-inp-valor') || {}).value || '0') : 0;
+  const valorInp = typeof parseNum === 'function' ? parseNum((document.getElementById('mat-inp-valor') || {}).value || '0') : 0;
+  const ehSoValor = (tipo === 'valor' || tipo === 'emprestado');
+  const valorUnitario = Math.max(0, valorInp);
+  const valor = ehSoValor
+    ? valorUnitario
+    : Math.round(((qtd > 0 ? qtd : 1) * valorUnitario) * 100) / 100;
   let statusDivida = (document.getElementById('mat-inp-tipo-divida') || {}).value || 'deve_material';
   let devedorId = (document.getElementById('mat-inp-devedor') || {}).value || 'nenhum';
   const obs = ((document.getElementById('mat-inp-obs') || {}).value || '').trim();
@@ -61050,6 +61136,7 @@ async function matSalvarMov() {
     desc,
     qtd: Math.max(0, qtd),
     unidade,
+    valorUnitario,
     valor: Math.max(0, valor),
     statusDivida,
     devedorId,
@@ -61102,10 +61189,14 @@ async function matEditarMov(id) {
   document.getElementById('mat-inp-desc').value = m.desc || '';
   document.getElementById('mat-inp-qtd').value = m.qtd != null ? m.qtd : 1;
   document.getElementById('mat-inp-un').value = m.unidade || 'un';
-  document.getElementById('mat-inp-valor').value = m.valor > 0 ? Number(m.valor).toFixed(2).replace('.', ',') : '';
+  const unitValEdit = (m.valorUnitario != null && m.valorUnitario >= 0)
+    ? Number(m.valorUnitario)
+    : ((m.qtd > 0 && m.tipo !== 'valor' && m.tipo !== 'emprestado') ? (Number(m.valor || 0) / Number(m.qtd)) : Number(m.valor || 0));
+  document.getElementById('mat-inp-valor').value = unitValEdit > 0 ? unitValEdit.toFixed(2).replace('.', ',') : '';
   document.getElementById('mat-inp-tipo-divida').value = m.statusDivida || 'quitado';
   document.getElementById('mat-inp-obs').value = m.obs || '';
   _matAtualizarVisibilidadeQtd(m.tipo || 'entrada');
+  matAtualizarValorTotalForm();
   _matAnexoAtual = m.temFoto ? (await _matCarregarAnexoIDB(m.id)) : null;
   _matSetOcrStatus('', '');
   renderPreviewFotoMaterial();
@@ -61373,10 +61464,11 @@ function renderMaterialEmpresas() {
           </div>
           <div style="text-align:right;">
             <div style="font-size:15px;font-weight:900;color:${Number(m.valor || 0) > 0 ? '#fde047' : '#94a3b8'};">${Number(m.valor || 0) > 0 ? _matFmtMoeda(m.valor) : 'Só Material'}</div>
+            ${(m.valorUnitario > 0 && qtdMostrar > 0 && m.tipo !== 'valor' && m.tipo !== 'emprestado') ? `<div style="font-size:10px;color:#94a3b8;">${qtdMostrar} × ${_matFmtMoeda(m.valorUnitario)}</div>` : ''}
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
-          ${m.temFoto ? `<button type="button" onclick="visualizarFotoMaterial('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(6,182,212,0.45);color:#22d3ee;">📸 Ver Foto</button>` : ''}
+          ${m.temFoto ? `<button type="button" onclick="visualizarFotoMaterial('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(6,182,212,0.45);color:#22d3ee;">${m.anexoTipo === 'pdf' ? '📄 Ver PDF' : '📸 Ver Foto'}</button>` : ''}
           ${pend && _matPendenteMaterial(m) ? `<button type="button" onclick="matAbrirConfirmarAcao('devolver','${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(245,158,11,0.55);color:#fbbf24;">🔄 Devolver</button>` : ''}
           <button type="button" onclick="matAbrirConfirmarAcao('quitar','${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:${pend ? 'rgba(34,197,94,0.45);color:#4ade80;' : 'rgba(245,158,11,0.45);color:#fbbf24;'}">
             ${pend ? '✅ Quitar' : '↩️ Reabrir'}
@@ -61516,6 +61608,7 @@ function matRenderListaConfigMovs() {
 
 // ── Enviar Resumo / Cobrança (WhatsApp / Copiar / Compartilhar) ──
 function matAbrirModalEnviar(devedorForcadoId) {
+  _matUltimoItemEnviarId = '';
   const empresas = matCarregarEmpresas();
   const movs = matCarregarMovs();
   const alvoId = devedorForcadoId || (_matEmpresaAtivaId !== 'todos' ? _matEmpresaAtivaId : '');
@@ -61566,6 +61659,7 @@ function matAbrirModalEnviar(devedorForcadoId) {
 window.matAbrirModalEnviar = matAbrirModalEnviar;
 
 function matAbrirModalEnviarItem(id) {
+  _matUltimoItemEnviarId = String(id || '');
   const empresas = matCarregarEmpresas();
   const m = matCarregarMovs().find(x => String(x.id) === String(id));
   if (!m) return;
@@ -61622,6 +61716,230 @@ async function matCompartilharNativo() {
   matCopiarResumo();
 }
 window.matCompartilharNativo = matCompartilharNativo;
+
+// ── Modal Valores (Total Materiais / Valores Pagos / Pendentes / Emprestados) ──
+let _matValoresEmpId = '';
+function _matCalcularResumoValoresEmpresa(empId) {
+  const movs = matCarregarMovs().filter(m => !empId || String(m.empresaId) === String(empId));
+  let totalMateriais = 0, qtdMateriais = 0;
+  let totalPagos = 0, qtdPagos = 0;
+  let totalPendentes = 0, qtdPendentes = 0;
+  let totalEmprestados = 0, qtdEmprestados = 0, empPendente = 0;
+
+  movs.forEach(m => {
+    if (!m) return;
+    const valAtual = Math.max(0, Number(m.valor || 0));
+    const valOrig = Math.max(valAtual, Number(m.valorOriginal || 0));
+    const pend = _matEhPendente(m);
+    const ehEmprestado = (m.tipo === 'emprestado' || m.tipo === 'valor');
+
+    if (m.tipo !== 'devolucao' && !ehEmprestado) {
+      totalMateriais += valOrig;
+      qtdMateriais++;
+    }
+    if (ehEmprestado) {
+      totalEmprestados += valOrig;
+      qtdEmprestados++;
+      if (pend) empPendente += valAtual;
+    }
+    if (pend) {
+      totalPendentes += valAtual;
+      qtdPendentes++;
+      if (valOrig > valAtual) {
+        totalPagos += (valOrig - valAtual);
+      }
+    } else if (m.tipo !== 'devolucao') {
+      totalPagos += valOrig;
+      qtdPagos++;
+    }
+  });
+
+  return {
+    movs,
+    totalMateriais, qtdMateriais,
+    totalPagos, qtdPagos,
+    totalPendentes, qtdPendentes,
+    totalEmprestados, qtdEmprestados, empPendente
+  };
+}
+
+function matAbrirModalValores(empOverrideId) {
+  const empresas = matCarregarEmpresas();
+  _matValoresEmpId = empOverrideId || _matEmpresaAtivaId || (empresas[0] ? String(empresas[0].id) : 'sd_moveis');
+  const m = document.getElementById('modal-mat-valores');
+  if (m) m.style.display = 'flex';
+  renderModalValoresMaterial();
+}
+window.matAbrirModalValores = matAbrirModalValores;
+
+function renderModalValoresMaterial() {
+  const empresas = matCarregarEmpresas();
+  if (!empresas.some(e => String(e.id) === String(_matValoresEmpId))) {
+    _matValoresEmpId = empresas[0] ? String(empresas[0].id) : 'sd_moveis';
+  }
+  const elNome = document.getElementById('mat-val-emp-nome');
+  if (elNome) elNome.textContent = _matNomeEmpresa(_matValoresEmpId, empresas);
+
+  const bar = document.getElementById('mat-val-empresas-bar');
+  if (bar) {
+    bar.innerHTML = empresas.map(e => {
+      const atv = String(e.id) === String(_matValoresEmpId);
+      return `<button type="button" onclick="_matValoresEmpId='${esc(e.id)}';renderModalValoresMaterial();" style="padding:5px 11px;border-radius:8px;border:1.5px solid ${atv ? (e.cor || '#c9a84c') : 'rgba(255,255,255,0.16)'};background:${atv ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.04)'};color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">${esc(e.nome)}</button>`;
+    }).join('');
+  }
+
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const elTM = document.getElementById('mat-val-total-materiais');
+  const elTMS = document.getElementById('mat-val-total-materiais-sub');
+  const elPg = document.getElementById('mat-val-pagos');
+  const elPgS = document.getElementById('mat-val-pagos-sub');
+  const elPd = document.getElementById('mat-val-pendentes');
+  const elPdS = document.getElementById('mat-val-pendentes-sub');
+  const elEmp = document.getElementById('mat-val-emprestados');
+  const elEmpS = document.getElementById('mat-val-emprestados-sub');
+
+  if (elTM) elTM.textContent = _matFmtMoeda(res.totalMateriais);
+  if (elTMS) elTMS.textContent = `${res.qtdMateriais} lançamento(s) de material`;
+  if (elPg) elPg.textContent = _matFmtMoeda(res.totalPagos);
+  if (elPgS) elPgS.textContent = `${res.qtdPagos} quitado(s) / pago(s)`;
+  if (elPd) elPd.textContent = _matFmtMoeda(res.totalPendentes);
+  if (elPdS) elPdS.textContent = `${res.qtdPendentes} pendente(s)`;
+  if (elEmp) elEmp.textContent = _matFmtMoeda(res.totalEmprestados);
+  if (elEmpS) elEmpS.textContent = `${res.qtdEmprestados} empréstimo(s) · Pend: ${_matFmtMoeda(res.empPendente)}`;
+
+  const listEl = document.getElementById('mat-val-lista');
+  if (!listEl) return;
+  const comValor = res.movs.filter(m => Number(m.valor || 0) > 0 || Number(m.valorOriginal || 0) > 0)
+    .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  if (!comValor.length) {
+    listEl.innerHTML = '<div class="empty">Nenhum valor registrado nesta empresa.</div>';
+    return;
+  }
+  listEl.innerHTML = comValor.map(m => {
+    const pend = _matEhPendente(m);
+    const val = Math.max(Number(m.valor || 0), (!pend ? Number(m.valorOriginal || 0) : 0));
+    const dataBr = m.data && m.data.includes('-') ? m.data.split('-').reverse().join('/') : (m.data || '');
+    const tipoTxt = m.tipo === 'emprestado' ? '💵 Emprestado' : (m.tipo === 'valor' ? '💰 Valor' : (m.tipo === 'saida' ? '📤 Saída' : '📥 Entrada'));
+    return `
+      <div style="background:rgba(255,255,255,0.03);border:1px solid ${pend ? 'rgba(245,158,11,0.35)' : 'rgba(34,197,94,0.3)'};border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="min-width:150px;flex:1;">
+          <div style="font-size:10px;color:#94a3b8;">${esc(dataBr)} · ${tipoTxt}</div>
+          <div style="font-size:12.5px;font-weight:800;color:#fff;">${esc(m.desc || '')}${m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` (${m.qtd} ${esc(m.unidade || 'un')})` : ''}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13.5px;font-weight:900;color:${pend ? '#fbbf24' : '#4ade80'};">${_matFmtMoeda(val)}</div>
+          <div style="font-size:10px;font-weight:800;color:${pend ? '#fca5a5' : '#86efac'};">${pend ? '⏳ Pendente' : '✅ Pago/Quitado'}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Gerar e Enviar Relatório em PDF ──
+function _matPdfStr(s) {
+  return String(s || '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu, '')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+let _matUltimoItemEnviarId = '';
+async function matEnviarPdf() {
+  if (typeof PDFLib === 'undefined') {
+    alert('Biblioteca de PDF ainda carregando. Tente novamente em instantes.');
+    return;
+  }
+  try {
+    const empresas = matCarregarEmpresas();
+    const empId = (_matEmpresaAtivaId && _matEmpresaAtivaId !== 'todos')
+      ? _matEmpresaAtivaId
+      : (empresas[0] ? String(empresas[0].id) : 'sd_moveis');
+    const nomeEmp = _matNomeEmpresa(empId, empresas);
+    const resumo = _matCalcularResumoValoresEmpresa(empId);
+    const itens = _matUltimoItemEnviarId
+      ? resumo.movs.filter(x => String(x.id) === String(_matUltimoItemEnviarId))
+      : resumo.movs.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const pdfDoc = await PDFDocument.create();
+    const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+    let page = pdfDoc.addPage([595.28, 841.89]);
+    let y = 795;
+
+    const addHeader = () => {
+      page.drawRectangle({ x: 32, y: y - 4, width: 531, height: 44, color: rgb(0.08, 0.09, 0.16) });
+      page.drawText(_matPdfStr(`CONTROLE DE MATERIAL - ${nomeEmp.toUpperCase()}`), { x: 44, y: y + 18, size: 14, font: fontBold, color: rgb(0.85, 0.72, 0.35) });
+      page.drawText(_matPdfStr(`Emitido em ${new Date().toLocaleDateString('pt-BR')} - SD Moveis Projetados`), { x: 44, y: y + 4, size: 9, font: fontReg, color: rgb(0.82, 0.85, 0.9) });
+      y -= 58;
+    };
+    addHeader();
+
+    // Resumo de Valores
+    page.drawRectangle({ x: 32, y: y - 48, width: 531, height: 56, color: rgb(0.96, 0.97, 0.99), borderColor: rgb(0.82, 0.85, 0.9), borderWidth: 1 });
+    page.drawText(_matPdfStr(`Valor Total Materiais: ${_matFmtMoeda(resumo.totalMateriais)}`), { x: 42, y: y - 14, size: 10, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
+    page.drawText(_matPdfStr(`Valores Pagos/Quitados: ${_matFmtMoeda(resumo.totalPagos)}`), { x: 310, y: y - 14, size: 10, font: fontBold, color: rgb(0.05, 0.5, 0.22) });
+    page.drawText(_matPdfStr(`Valores Pendentes: ${_matFmtMoeda(resumo.totalPendentes)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: rgb(0.75, 0.38, 0.04) });
+    page.drawText(_matPdfStr(`Valores Emprestados: ${_matFmtMoeda(resumo.totalEmprestados)}`), { x: 310, y: y - 34, size: 10, font: fontBold, color: rgb(0.05, 0.4, 0.7) });
+    y -= 68;
+
+    page.drawText(_matPdfStr(`Registros (${itens.length}):`), { x: 34, y, size: 11, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
+    y -= 16;
+
+    const listaDraw = itens.length ? itens : resumo.movs;
+    for (let i = 0; i < listaDraw.length; i++) {
+      if (y < 60) {
+        page = pdfDoc.addPage([595.28, 841.89]);
+        y = 795;
+        addHeader();
+      }
+      const m = listaDraw[i];
+      const dataBr = m.data && m.data.includes('-') ? m.data.split('-').reverse().join('/') : (m.data || '');
+      const pend = _matEhPendente(m);
+      const devNome = (m.devedorId && m.devedorId !== 'nenhum') ? _matNomeEmpresa(m.devedorId, empresas) : '';
+      const qtdTxt = m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` (${m.qtd} ${m.unidade || 'un'})` : '';
+      const unitTxt = m.valorUnitario > 0 && m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` [Unit: ${_matFmtMoeda(m.valorUnitario)}]` : '';
+      const tipoTxt = m.tipo === 'saida' ? 'Saida' : (m.tipo === 'devolucao' ? 'Devolucao' : (m.tipo === 'emprestado' ? 'Emprestado' : (m.tipo === 'valor' ? 'Valor' : 'Entrada')));
+      const statusTxt = pend ? `DEVENDO (${devNome})` : 'QUITADO';
+      const valTxt = Number(m.valor || 0) > 0 ? _matFmtMoeda(m.valor) : 'So Material';
+
+      page.drawRectangle({ x: 32, y: y - 24, width: 531, height: 28, color: i % 2 === 0 ? rgb(0.98, 0.98, 0.99) : rgb(1, 1, 1), borderColor: rgb(0.9, 0.91, 0.94), borderWidth: 0.5 });
+      const linha1 = _matPdfStr(`${i + 1}. [${dataBr}] ${tipoTxt}: ${m.desc}${qtdTxt}${unitTxt}`).slice(0, 74);
+      const linha2 = _matPdfStr(`${statusTxt}${m.obs ? ' - ' + m.obs : ''}`).slice(0, 72);
+      page.drawText(linha1, { x: 38, y: y - 9, size: 9.5, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
+      page.drawText(linha2, { x: 38, y: y - 20, size: 8, font: fontReg, color: pend ? rgb(0.75, 0.15, 0.15) : rgb(0.1, 0.48, 0.22) });
+      page.drawText(_matPdfStr(valTxt), { x: 478, y: y - 13, size: 9.5, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
+      y -= 31;
+    }
+
+    const bytes = await pdfDoc.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const filename = `Material_${_matPdfStr(nomeEmp).replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+    const file = new File([blob], filename, { type: 'application/pdf' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `Controle de Material - ${nomeEmp}` });
+        return;
+      } catch(_) {}
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (typeof showToast === 'function') showToast('📄 PDF gerado e baixado com sucesso!', 'success');
+  } catch (err) {
+    console.error('Erro PDF Material:', err);
+    alert('Não foi possível gerar o PDF: ' + (err.message || err));
+  }
+}
+window.matEnviarPdf = matEnviarPdf;
 
 </script>
 
