@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.155').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.156').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -61720,10 +61720,12 @@ window.matCompartilharNativo = matCompartilharNativo;
 // ── Modal Valores (Total Materiais / Valores Pagos / Pendentes / Emprestados) ──
 let _matValoresEmpId = '';
 function _matCalcularResumoValoresEmpresa(empId) {
-  const movs = matCarregarMovs().filter(m => !empId || String(m.empresaId) === String(empId));
+  const empresas = matCarregarEmpresas();
+  const allMovs = matCarregarMovs();
+  const movs = allMovs.filter(m => !empId || String(m.empresaId) === String(empId));
+
   let totalMateriais = 0, qtdMateriais = 0;
   let totalPagos = 0, qtdPagos = 0;
-  let totalPendentes = 0, qtdPendentes = 0;
   let totalEmprestados = 0, qtdEmprestados = 0, empPendente = 0;
 
   movs.forEach(m => {
@@ -61743,8 +61745,6 @@ function _matCalcularResumoValoresEmpresa(empId) {
       if (pend) empPendente += valAtual;
     }
     if (pend) {
-      totalPendentes += valAtual;
-      qtdPendentes++;
       if (valOrig > valAtual) {
         totalPagos += (valOrig - valAtual);
       }
@@ -61754,11 +61754,71 @@ function _matCalcularResumoValoresEmpresa(empId) {
     }
   });
 
+  // Valores Pendentes entre empresas: calcula o que devem para empId (A Receber) vs o que empId deve (A Pagar)
+  let totalAReceber = 0, qtdAReceber = 0;
+  let totalAPagar = 0, qtdAPagar = 0;
+  const devedoresParaEmp = new Set();
+  const credoresDaEmp = new Set();
+  const movsPendentesRelacionados = [];
+
+  allMovs.forEach(m => {
+    if (!m || !_matEhPendente(m)) return;
+    const valAtual = Math.max(0, Number(m.valor || 0));
+    const devId = String(m.devedorId || '');
+    const credId = _matInferirCredorId(m, empresas);
+
+    if (!empId) {
+      totalAPagar += valAtual;
+      qtdAPagar++;
+      movsPendentesRelacionados.push(m);
+      return;
+    }
+
+    if (devId === String(empId)) {
+      totalAPagar += valAtual;
+      qtdAPagar++;
+      if (credId && credId !== String(empId)) credoresDaEmp.add(_matNomeEmpresa(credId, empresas));
+      movsPendentesRelacionados.push(m);
+    } else if (credId === String(empId) || String(m.empresaId) === String(empId)) {
+      totalAReceber += valAtual;
+      qtdAReceber++;
+      if (devId && devId !== 'nenhum') devedoresParaEmp.add(_matNomeEmpresa(devId, empresas));
+      movsPendentesRelacionados.push(m);
+    }
+  });
+
+  totalAReceber = Math.round(totalAReceber * 100) / 100;
+  totalAPagar = Math.round(totalAPagar * 100) / 100;
+  const saldoPendente = Math.round((totalAReceber - totalAPagar) * 100) / 100;
+  const saldoPendenteAbs = Math.abs(saldoPendente);
+  const qtdPendentes = qtdAReceber + qtdAPagar;
+
+  const nomeEmp = empId ? _matNomeEmpresa(empId, empresas) : '';
+  const nomeDevedores = Array.from(devedoresParaEmp).join(', ') || 'Outra empresa';
+  const nomeCredores = Array.from(credoresDaEmp).join(', ') || 'Outra empresa';
+  let textoSaldoPendente = `${qtdPendentes} pendente(s)`;
+  if (empId && (totalAReceber > 0 || totalAPagar > 0 || qtdPendentes > 0)) {
+    if (saldoPendente > 0.009) {
+      textoSaldoPendente = `${nomeDevedores} deve para ${nomeEmp}`;
+    } else if (saldoPendente < -0.009) {
+      textoSaldoPendente = `${nomeEmp} deve para ${nomeCredores}`;
+    } else {
+      textoSaldoPendente = 'Saldo zerado entre empresas';
+    }
+  }
+
   return {
     movs,
+    movsPendentesRelacionados,
     totalMateriais, qtdMateriais,
     totalPagos, qtdPagos,
-    totalPendentes, qtdPendentes,
+    totalPendentes: saldoPendenteAbs,
+    saldoPendente,
+    saldoPendenteAbs,
+    totalAReceber, qtdAReceber,
+    totalAPagar, qtdAPagar,
+    qtdPendentes,
+    textoSaldoPendente,
     totalEmprestados, qtdEmprestados, empPendente
   };
 }
@@ -61802,14 +61862,30 @@ function renderModalValoresMaterial() {
   if (elTMS) elTMS.textContent = `${res.qtdMateriais} lançamento(s) de material`;
   if (elPg) elPg.textContent = _matFmtMoeda(res.totalPagos);
   if (elPgS) elPgS.textContent = `${res.qtdPagos} quitado(s) / pago(s)`;
-  if (elPd) elPd.textContent = _matFmtMoeda(res.totalPendentes);
-  if (elPdS) elPdS.textContent = `${res.qtdPendentes} pendente(s)`;
+  if (elPd) {
+    elPd.textContent = _matFmtMoeda(res.saldoPendenteAbs);
+    elPd.style.color = res.saldoPendente > 0.009 ? '#4ade80' : (res.saldoPendente < -0.009 ? '#fbbf24' : '#cbd5e1');
+  }
+  if (elPdS) {
+    if (res.totalAReceber > 0 && res.totalAPagar > 0) {
+      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : (res.saldoPendente < -0.009 ? '#fca5a5' : '#cbd5e1')};">${esc(res.textoSaldoPendente)}</span><br>Receber: ${_matFmtMoeda(res.totalAReceber)} · Deve: ${_matFmtMoeda(res.totalAPagar)}`;
+    } else if (res.qtdPendentes > 0) {
+      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : '#fca5a5'};">${esc(res.textoSaldoPendente)}</span> · ${res.qtdPendentes} pendente(s)`;
+    } else {
+      elPdS.textContent = '0 pendente(s)';
+    }
+  }
   if (elEmp) elEmp.textContent = _matFmtMoeda(res.totalEmprestados);
   if (elEmpS) elEmpS.textContent = `${res.qtdEmprestados} empréstimo(s) · Pend: ${_matFmtMoeda(res.empPendente)}`;
 
   const listEl = document.getElementById('mat-val-lista');
   if (!listEl) return;
-  const comValor = res.movs.filter(m => Number(m.valor || 0) > 0 || Number(m.valorOriginal || 0) > 0)
+  const mapaUnico = new Map();
+  res.movs.concat(res.movsPendentesRelacionados || []).forEach(m => {
+    if (m && m.id != null) mapaUnico.set(String(m.id), m);
+  });
+  const comValor = Array.from(mapaUnico.values())
+    .filter(m => Number(m.valor || 0) > 0 || Number(m.valorOriginal || 0) > 0)
     .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
   if (!comValor.length) {
     listEl.innerHTML = '<div class="empty">Nenhum valor registrado nesta empresa.</div>';
@@ -61820,15 +61896,23 @@ function renderModalValoresMaterial() {
     const val = Math.max(Number(m.valor || 0), (!pend ? Number(m.valorOriginal || 0) : 0));
     const dataBr = m.data && m.data.includes('-') ? m.data.split('-').reverse().join('/') : (m.data || '');
     const tipoTxt = m.tipo === 'emprestado' ? '💵 Emprestado' : (m.tipo === 'valor' ? '💰 Valor' : (m.tipo === 'saida' ? '📤 Saída' : '📥 Entrada'));
+    const ehDevedorEmp = pend && String(m.devedorId) === String(_matValoresEmpId);
+    const ehCredorEmp = pend && !ehDevedorEmp;
+    const devNome = pend ? _matNomeEmpresa(m.devedorId, empresas) : '';
+    const credNome = pend ? _matNomeEmpresa(_matInferirCredorId(m, empresas), empresas) : '';
+    const dirTxt = pend ? ` · <span style="color:${ehCredorEmp ? '#86efac' : '#fca5a5'};font-weight:800;">${esc(devNome)} deve p/ ${esc(credNome)}</span>` : '';
+    const corVal = pend ? (ehCredorEmp ? '#38bdf8' : '#fbbf24') : '#4ade80';
+    const sinalVal = pend ? (ehCredorEmp ? '+ ' : '- ') : '';
+    const statusLbl = pend ? (ehCredorEmp ? '⏳ A receber' : '⏳ A pagar') : '✅ Pago/Quitado';
     return `
-      <div style="background:rgba(255,255,255,0.03);border:1px solid ${pend ? 'rgba(245,158,11,0.35)' : 'rgba(34,197,94,0.3)'};border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="background:rgba(255,255,255,0.03);border:1px solid ${pend ? (ehCredorEmp ? 'rgba(56,189,248,0.35)' : 'rgba(245,158,11,0.35)') : 'rgba(34,197,94,0.3)'};border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div style="min-width:150px;flex:1;">
-          <div style="font-size:10px;color:#94a3b8;">${esc(dataBr)} · ${tipoTxt}</div>
+          <div style="font-size:10px;color:#94a3b8;">${esc(dataBr)} · ${tipoTxt}${dirTxt}</div>
           <div style="font-size:12.5px;font-weight:800;color:#fff;">${esc(m.desc || '')}${m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` (${m.qtd} ${esc(m.unidade || 'un')})` : ''}</div>
         </div>
         <div style="text-align:right;">
-          <div style="font-size:13.5px;font-weight:900;color:${pend ? '#fbbf24' : '#4ade80'};">${_matFmtMoeda(val)}</div>
-          <div style="font-size:10px;font-weight:800;color:${pend ? '#fca5a5' : '#86efac'};">${pend ? '⏳ Pendente' : '✅ Pago/Quitado'}</div>
+          <div style="font-size:13.5px;font-weight:900;color:${corVal};">${sinalVal}${_matFmtMoeda(val)}</div>
+          <div style="font-size:10px;font-weight:800;color:${pend ? (ehCredorEmp ? '#7dd3fc' : '#fca5a5') : '#86efac'};">${statusLbl}</div>
         </div>
       </div>`;
   }).join('');
@@ -61851,14 +61935,23 @@ async function matEnviarPdf() {
   }
   try {
     const empresas = matCarregarEmpresas();
-    const empId = (_matEmpresaAtivaId && _matEmpresaAtivaId !== 'todos')
-      ? _matEmpresaAtivaId
-      : (empresas[0] ? String(empresas[0].id) : 'sd_moveis');
+    const modalVal = document.getElementById('modal-mat-valores');
+    const modalValAberto = modalVal && modalVal.style.display === 'flex';
+    const empId = (modalValAberto && _matValoresEmpId)
+      ? _matValoresEmpId
+      : ((_matEmpresaAtivaId && _matEmpresaAtivaId !== 'todos')
+        ? _matEmpresaAtivaId
+        : (empresas[0] ? String(empresas[0].id) : 'sd_moveis'));
     const nomeEmp = _matNomeEmpresa(empId, empresas);
     const resumo = _matCalcularResumoValoresEmpresa(empId);
+    const mapaPdf = new Map();
+    resumo.movs.concat(resumo.movsPendentesRelacionados || []).forEach(x => {
+      if (x && x.id != null) mapaPdf.set(String(x.id), x);
+    });
+    const baseItens = Array.from(mapaPdf.values());
     const itens = _matUltimoItemEnviarId
-      ? resumo.movs.filter(x => String(x.id) === String(_matUltimoItemEnviarId))
-      : resumo.movs.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+      ? baseItens.filter(x => String(x.id) === String(_matUltimoItemEnviarId))
+      : baseItens.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
 
     const { PDFDocument, StandardFonts, rgb } = PDFLib;
     const pdfDoc = await PDFDocument.create();
@@ -61877,17 +61970,18 @@ async function matEnviarPdf() {
     addHeader();
 
     // Resumo de Valores
-    page.drawRectangle({ x: 32, y: y - 48, width: 531, height: 56, color: rgb(0.96, 0.97, 0.99), borderColor: rgb(0.82, 0.85, 0.9), borderWidth: 1 });
+    page.drawRectangle({ x: 32, y: y - 62, width: 531, height: 70, color: rgb(0.96, 0.97, 0.99), borderColor: rgb(0.82, 0.85, 0.9), borderWidth: 1 });
     page.drawText(_matPdfStr(`Valor Total Materiais: ${_matFmtMoeda(resumo.totalMateriais)}`), { x: 42, y: y - 14, size: 10, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
     page.drawText(_matPdfStr(`Valores Pagos/Quitados: ${_matFmtMoeda(resumo.totalPagos)}`), { x: 310, y: y - 14, size: 10, font: fontBold, color: rgb(0.05, 0.5, 0.22) });
-    page.drawText(_matPdfStr(`Valores Pendentes: ${_matFmtMoeda(resumo.totalPendentes)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: rgb(0.75, 0.38, 0.04) });
+    page.drawText(_matPdfStr(`Saldo Pendente: ${_matFmtMoeda(resumo.saldoPendenteAbs)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: resumo.saldoPendente > 0.009 ? rgb(0.05, 0.45, 0.25) : rgb(0.75, 0.38, 0.04) });
     page.drawText(_matPdfStr(`Valores Emprestados: ${_matFmtMoeda(resumo.totalEmprestados)}`), { x: 310, y: y - 34, size: 10, font: fontBold, color: rgb(0.05, 0.4, 0.7) });
-    y -= 68;
+    page.drawText(_matPdfStr(`${resumo.textoSaldoPendente} (A Receber: ${_matFmtMoeda(resumo.totalAReceber)} | A Pagar: ${_matFmtMoeda(resumo.totalAPagar)})`), { x: 42, y: y - 52, size: 8.5, font: fontBold, color: rgb(0.25, 0.28, 0.36) });
+    y -= 82;
 
     page.drawText(_matPdfStr(`Registros (${itens.length}):`), { x: 34, y, size: 11, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
     y -= 16;
 
-    const listaDraw = itens.length ? itens : resumo.movs;
+    const listaDraw = itens.length ? itens : baseItens;
     for (let i = 0; i < listaDraw.length; i++) {
       if (y < 60) {
         page = pdfDoc.addPage([595.28, 841.89]);
@@ -61898,10 +61992,11 @@ async function matEnviarPdf() {
       const dataBr = m.data && m.data.includes('-') ? m.data.split('-').reverse().join('/') : (m.data || '');
       const pend = _matEhPendente(m);
       const devNome = (m.devedorId && m.devedorId !== 'nenhum') ? _matNomeEmpresa(m.devedorId, empresas) : '';
+      const credNome = pend ? _matNomeEmpresa(_matInferirCredorId(m, empresas), empresas) : '';
       const qtdTxt = m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` (${m.qtd} ${m.unidade || 'un'})` : '';
       const unitTxt = m.valorUnitario > 0 && m.qtd > 0 && m.tipo !== 'emprestado' && m.tipo !== 'valor' ? ` [Unit: ${_matFmtMoeda(m.valorUnitario)}]` : '';
       const tipoTxt = m.tipo === 'saida' ? 'Saida' : (m.tipo === 'devolucao' ? 'Devolucao' : (m.tipo === 'emprestado' ? 'Emprestado' : (m.tipo === 'valor' ? 'Valor' : 'Entrada')));
-      const statusTxt = pend ? `DEVENDO (${devNome})` : 'QUITADO';
+      const statusTxt = pend ? `${devNome} deve p/ ${credNome}` : 'QUITADO';
       const valTxt = Number(m.valor || 0) > 0 ? _matFmtMoeda(m.valor) : 'So Material';
 
       page.drawRectangle({ x: 32, y: y - 24, width: 531, height: 28, color: i % 2 === 0 ? rgb(0.98, 0.98, 0.99) : rgb(1, 1, 1), borderColor: rgb(0.9, 0.91, 0.94), borderWidth: 0.5 });
