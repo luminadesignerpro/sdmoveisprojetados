@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.152').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.153').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7177,19 +7177,13 @@
       <div style="font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:6px;text-transform:uppercase;">Selecionar Empresa:</div>
       <div id="mat-empresas-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px;"></div>
 
-      <!-- Botões de Ação (Entrada, Saída, Devolver, Dívida em Valor, Valor Emprestado) -->
+      <!-- Botões de Ação (Entrada, Saída, Valor Emprestado) -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
         <button type="button" onclick="matAbrirFormMov('entrada')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(16,185,129,0.3);">
           📥 Entrada de Material
         </button>
         <button type="button" onclick="matAbrirFormMov('saida')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(239,68,68,0.3);">
           📤 Saída de Material
-        </button>
-        <button type="button" onclick="matAbrirFormMov('devolucao')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(245,158,11,0.3);">
-          🔄 Devolver Material
-        </button>
-        <button type="button" onclick="matAbrirFormMov('valor')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#7c3aed,#6366f1);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(124,58,237,0.3);">
-          💰 Dívida em Valor
         </button>
         <button type="button" onclick="matAbrirFormMov('emprestado')" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#0284c7,#0ea5e9);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(14,165,233,0.3);">
           💵 Valor Emprestado
@@ -7299,64 +7293,51 @@
       </div>
     </div>
 
-    <!-- KPIs da Empresa / Geral -->
+    <!-- KPIs da Empresa (Botões clicáveis que direcionam para a lista filtrada) -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px;">
-      <div class="card" style="margin-bottom:0;padding:12px 14px;border-left:4px solid #10b981;">
-        <div style="font-size:10.5px;font-weight:800;color:#6ee7b7;text-transform:uppercase;">Entradas</div>
+      <button type="button" id="mat-btn-kpi-entrada" onclick="matDirecionarCardKpi('entrada')" class="card mat-kpi-btn" style="text-align:left;width:100%;margin-bottom:0;padding:12px 14px;border-left:4px solid #10b981;cursor:pointer;transition:transform 0.12s,box-shadow 0.15s;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <div style="font-size:10.5px;font-weight:800;color:#6ee7b7;text-transform:uppercase;">Entradas</div>
+          <span style="font-size:10px;color:#34d399;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="mat-kpi-entradas" style="font-size:19px;font-weight:900;color:#34d399;margin-top:3px;">0</div>
         <div id="mat-kpi-entradas-val" style="font-size:11px;color:var(--muted);">R$ 0,00</div>
-      </div>
-      <div class="card" style="margin-bottom:0;padding:12px 14px;border-left:4px solid #ef4444;">
-        <div style="font-size:10.5px;font-weight:800;color:#fca5a5;text-transform:uppercase;">Saídas</div>
+      </button>
+      <button type="button" id="mat-btn-kpi-saida" onclick="matDirecionarCardKpi('saida')" class="card mat-kpi-btn" style="text-align:left;width:100%;margin-bottom:0;padding:12px 14px;border-left:4px solid #ef4444;cursor:pointer;transition:transform 0.12s,box-shadow 0.15s;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <div style="font-size:10.5px;font-weight:800;color:#fca5a5;text-transform:uppercase;">Saídas</div>
+          <span style="font-size:10px;color:#f87171;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="mat-kpi-saidas" style="font-size:19px;font-weight:900;color:#f87171;margin-top:3px;">0</div>
         <div id="mat-kpi-saidas-val" style="font-size:11px;color:var(--muted);">R$ 0,00</div>
-      </div>
-      <div class="card" style="margin-bottom:0;padding:12px 14px;border-left:4px solid #f59e0b;">
-        <div style="font-size:10.5px;font-weight:800;color:#fde68a;text-transform:uppercase;">Devendo Material</div>
+      </button>
+      <button type="button" id="mat-btn-kpi-deve_material" onclick="matDirecionarCardKpi('deve_material')" class="card mat-kpi-btn" style="text-align:left;width:100%;margin-bottom:0;padding:12px 14px;border-left:4px solid #f59e0b;cursor:pointer;transition:transform 0.12s,box-shadow 0.15s;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <div style="font-size:10.5px;font-weight:800;color:#fde68a;text-transform:uppercase;">Devendo Material</div>
+          <span style="font-size:10px;color:#fbbf24;font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="mat-kpi-deve-mat" style="font-size:19px;font-weight:900;color:#fbbf24;margin-top:3px;">0 item(ns)</div>
         <div id="mat-kpi-deve-mat-sub" style="font-size:11px;color:#fcd34d;">Sem pendências</div>
-      </div>
-      <div class="card" style="margin-bottom:0;padding:12px 14px;border-left:4px solid var(--gold);">
-        <div style="font-size:10.5px;font-weight:800;color:var(--gold-light);text-transform:uppercase;">Devendo Valor</div>
+      </button>
+      <button type="button" id="mat-btn-kpi-deve_valor" onclick="matDirecionarCardKpi('deve_valor')" class="card mat-kpi-btn" style="text-align:left;width:100%;margin-bottom:0;padding:12px 14px;border-left:4px solid var(--gold);cursor:pointer;transition:transform 0.12s,box-shadow 0.15s;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <div style="font-size:10.5px;font-weight:800;color:var(--gold-light);text-transform:uppercase;">Devendo Valor</div>
+          <span style="font-size:10px;color:var(--gold-light);font-weight:800;">↗️ Ver</span>
+        </div>
         <div id="mat-kpi-deve-val" style="font-size:19px;font-weight:900;color:#fde047;margin-top:3px;">R$ 0,00</div>
         <div id="mat-kpi-deve-val-sub" style="font-size:11px;color:var(--muted);">Saldo quitado</div>
-      </div>
+      </button>
     </div>
 
-    <!-- Identificação Clara de Quem Está Devendo (Material ou Valor) -->
-    <div class="card" style="margin-bottom:14px;border:1.5px solid rgba(245,158,11,0.4);background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(13,15,28,0.95));">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <div style="font-size:14px;font-weight:900;color:#fde68a;">⚖️ Quem Está Devendo (Material ou Valor)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" onclick="matCompensarAgoraManual()" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(245,158,11,0.5);color:#fde68a;" title="Descontar automaticamente o mesmo material que SD Móveis e TC Móveis devem entre si">⚖️ Descontar Iguais</button>
-          <button type="button" onclick="matAbrirModalEnviar()" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">📲 Enviar Cobrança</button>
+    <div class="card" id="mat-lista-movs-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="card-title" style="margin-bottom:0;">📋 Entradas, Saídas e Pendências</div>
+        <div id="mat-filtro-ativo-wrap" style="display:none;align-items:center;gap:6px;">
+          <span id="mat-filtro-ativo-lbl" style="font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(201,168,76,0.18);border:1px solid var(--gold);color:var(--gold-light);font-weight:800;"></span>
+          <button type="button" onclick="matSetFiltroTipo('todos')" class="btn btn-sec btn-sm" style="padding:3px 9px;font-size:11px;">Ver Todos</button>
         </div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cbd5e1;margin-bottom:10px;cursor:pointer;background:rgba(0,0,0,0.22);padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);">
-        <input type="checkbox" id="mat-chk-auto-comp" checked onchange="matAlternarAutoCompensar(this.checked)" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;" />
-        <span>Descontar automaticamente quando devolver ou quando as empresas deverem o mesmo material entre si</span>
-      </label>
-      <div id="mat-painel-devedores" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </div>
-
-    <!-- Filtros e Lista de Movimentações -->
-    <div class="card" style="margin-bottom:14px;padding:12px 14px;">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="mat-filtros-chips">
-        <button type="button" class="btn btn-sm mat-chip active" data-filtro="todos" onclick="matSetFiltroTipo('todos')" style="padding:5px 11px;font-size:11px;">📋 Todos</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="entrada" onclick="matSetFiltroTipo('entrada')" style="padding:5px 11px;font-size:11px;">📥 Entradas</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="saida" onclick="matSetFiltroTipo('saida')" style="padding:5px 11px;font-size:11px;">📤 Saídas</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="devolucao" onclick="matSetFiltroTipo('devolucao')" style="padding:5px 11px;font-size:11px;">🔄 Devoluções</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="emprestado" onclick="matSetFiltroTipo('emprestado')" style="padding:5px 11px;font-size:11px;">💵 Emprestados</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="devendo" onclick="matSetFiltroTipo('devendo')" style="padding:5px 11px;font-size:11px;">⚠️ Devendo</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="deve_material" onclick="matSetFiltroTipo('deve_material')" style="padding:5px 11px;font-size:11px;">🧱 Só Material</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="deve_valor" onclick="matSetFiltroTipo('deve_valor')" style="padding:5px 11px;font-size:11px;">💰 Só Valor</button>
-        <button type="button" class="btn btn-sm mat-chip" data-filtro="quitado" onclick="matSetFiltroTipo('quitado')" style="padding:5px 11px;font-size:11px;">✅ Quitados</button>
-      </div>
-      <input type="text" id="mat-filtro-busca" oninput="renderMaterialEmpresas()" placeholder="🔍 Buscar por material, empresa, devedor ou observação..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:9px;background:#080811;border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:12.5px;" />
-    </div>
-
-    <div class="card">
-      <div class="card-title" style="margin-bottom:10px;">📋 Entradas, Saídas e Pendências</div>
+      <input type="text" id="mat-filtro-busca" oninput="renderMaterialEmpresas()" placeholder="🔍 Buscar por material, empresa, devedor ou observação..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:9px;background:#080811;border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:12.5px;margin-bottom:10px;" />
       <div id="mat-lista-movs" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
@@ -7408,6 +7389,10 @@
       </div>
 
       <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cbd5e1;cursor:pointer;background:rgba(245,158,11,0.08);padding:8px 10px;border-radius:9px;border:1px solid rgba(245,158,11,0.3);">
+          <input type="checkbox" id="mat-chk-auto-comp" checked onchange="matAlternarAutoCompensar(this.checked)" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;" />
+          <span>⚖️ Descontar automaticamente ao devolver ou quando deverem o mesmo material</span>
+        </label>
         <div>
           <div style="font-size:11.5px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">🏢 Empresas Cadastradas (toque em ✏️ Editar para alterar):</div>
           <div id="mat-cfg-lista-empresas" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -60387,16 +60372,20 @@ window.matSelecionarEmpresa = matSelecionarEmpresa;
 
 function matSetFiltroTipo(f) {
   _matFiltroTipo = f || 'todos';
-  document.querySelectorAll('#mat-filtros-chips .mat-chip').forEach(b => {
-    const isAt = b.dataset.filtro === _matFiltroTipo;
-    b.classList.toggle('active', isAt);
-    b.style.background = isAt ? 'rgba(201,168,76,0.28)' : '';
-    b.style.borderColor = isAt ? 'var(--gold)' : '';
-    b.style.color = isAt ? 'var(--gold-light)' : '';
-  });
   renderMaterialEmpresas();
 }
 window.matSetFiltroTipo = matSetFiltroTipo;
+
+function matDirecionarCardKpi(filtro) {
+  const proximo = (_matFiltroTipo === filtro) ? 'todos' : filtro;
+  _matFiltroTipo = proximo;
+  renderMaterialEmpresas();
+  const alvo = document.getElementById('mat-lista-movs-card');
+  if (alvo) {
+    try { alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(_) {}
+  }
+}
+window.matDirecionarCardKpi = matDirecionarCardKpi;
 
 const K_MAT_AUTO_COMP = 'sdv_material_auto_comp';
 function matObterAutoCompensar() {
@@ -60989,14 +60978,13 @@ function renderMaterialEmpresas() {
   const chkAutoComp = document.getElementById('mat-chk-auto-comp');
   if (chkAutoComp) chkAutoComp.checked = matObterAutoCompensar();
 
-  if (_matEmpresaAtivaId !== 'todos' && !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
-    _matEmpresaAtivaId = 'todos';
+  if (!_matEmpresaAtivaId || _matEmpresaAtivaId === 'todos' || !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
+    _matEmpresaAtivaId = empresas[0] ? String(empresas[0].id) : 'sd_moveis';
   }
 
-  // Botões das Empresas (SD Móveis, TC Móveis, cadastradas + Todas)
+  // Botões das Empresas (sem botão Todas)
   const tabsEl = document.getElementById('mat-empresas-tabs');
   if (tabsEl) {
-    const todasPendCount = movs.filter(_matEhPendente).length;
     const cardsHtml = empresas.map(e => {
       const ativo = String(_matEmpresaAtivaId) === String(e.id);
       const daEmpresa = movs.filter(m => String(m.empresaId) === String(e.id));
@@ -61017,24 +61005,36 @@ function renderMaterialEmpresas() {
         </button>`;
     }).join('');
 
-    const todasBtn = `
-      <button type="button" onclick="matSelecionarEmpresa('todos')"
-        style="padding:10px 12px;border-radius:12px;border:1.5px solid ${_matEmpresaAtivaId === 'todos' ? '#38bdf8' : 'rgba(255,255,255,0.14)'};background:${_matEmpresaAtivaId === 'todos' ? 'rgba(56,189,248,0.15)' : 'rgba(255,255,255,0.04)'};color:#fff;font-weight:900;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-          <span>📊 Todas</span>
-          ${todasPendCount > 0 ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.22);border:1px solid #f59e0b;color:#fde68a;">${todasPendCount}</span>` : ''}
-        </div>
-        <span style="font-size:10px;color:${_matEmpresaAtivaId === 'todos' ? '#7dd3fc' : '#94a3b8'};font-weight:700;">Visão Geral</span>
-      </button>`;
+    tabsEl.innerHTML = cardsHtml;
+  }
 
-    tabsEl.innerHTML = cardsHtml + todasBtn;
+  // Realça card KPI ativo e mostra badge de filtro na lista
+  ['entrada', 'saida', 'deve_material', 'deve_valor'].forEach(k => {
+    const btn = document.getElementById('mat-btn-kpi-' + k);
+    if (!btn) return;
+    const isAt = _matFiltroTipo === k;
+    btn.style.boxShadow = isAt ? '0 0 0 2px rgba(201,168,76,0.7)' : '';
+    btn.style.transform = isAt ? 'translateY(-1px)' : '';
+  });
+  const wrapFiltro = document.getElementById('mat-filtro-ativo-wrap');
+  const lblFiltro = document.getElementById('mat-filtro-ativo-lbl');
+  if (wrapFiltro && lblFiltro) {
+    const mapaLbl = {
+      entrada: '📥 Só Entradas',
+      saida: '📤 Só Saídas',
+      deve_material: '🧱 Devendo Material',
+      deve_valor: '💰 Devendo Valor'
+    };
+    if (_matFiltroTipo && _matFiltroTipo !== 'todos') {
+      wrapFiltro.style.display = 'inline-flex';
+      lblFiltro.textContent = mapaLbl[_matFiltroTipo] || _matFiltroTipo;
+    } else {
+      wrapFiltro.style.display = 'none';
+    }
   }
 
   // Filtra estritamente pelos materiais/lançamentos da empresa selecionada
-  let listaScope = movs.slice();
-  if (_matEmpresaAtivaId !== 'todos') {
-    listaScope = listaScope.filter(m => String(m.empresaId) === String(_matEmpresaAtivaId));
-  }
+  const listaScope = movs.filter(m => String(m.empresaId) === String(_matEmpresaAtivaId));
 
   // KPIs do escopo
   const entradas = listaScope.filter(m => m.tipo === 'entrada');
@@ -61293,8 +61293,9 @@ function matExcluirConfigEmpresa(id) {
   if (!confirm(`Deseja excluir a empresa "${emp ? emp.nome : id}"?`)) return;
   const novas = empresas.filter(e => String(e.id) !== String(id));
   matSalvarEmpresas(novas);
-  if (String(_matEmpresaAtivaId) === String(id)) _matEmpresaAtivaId = 'todos';
+  if (String(_matEmpresaAtivaId) === String(id)) _matEmpresaAtivaId = novas[0] ? String(novas[0].id) : 'sd_moveis';
   matRenderListaConfigEmpresas();
+  matRenderListaConfigMovs();
   renderMaterialEmpresas();
 }
 window.matExcluirConfigEmpresa = matExcluirConfigEmpresa;
