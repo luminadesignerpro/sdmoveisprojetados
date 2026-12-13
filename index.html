@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.150').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.151').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2601,6 +2601,7 @@
             <select id="fin-caixa-banco-ativo" onchange="finSelecionarBancoAtivo(this.value)" style="flex:1;min-width:110px;padding:4px 7px;border-radius:7px;border:1px solid rgba(245,158,11,0.4);background:#15182b;color:#fff;font-size:11px;font-weight:700;"></select>
             <button type="button" onclick="abrirAdicionarBancoModal('fin-caixa-banco-ativo')" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.18);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">➕ Banco</button>
             <button type="button" onclick="abrirModalContasCaixa()" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(99,102,241,0.45);background:rgba(99,102,241,0.18);color:#c7d2fe;font-size:10.5px;font-weight:800;cursor:pointer;">⚙️ Formas & Bancos</button>
+            <button type="button" onclick="abrirModalConfigCaixa()" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(16,185,129,0.5);background:rgba(16,185,129,0.16);color:#6ee7b7;font-size:10.5px;font-weight:800;cursor:pointer;">⚙️ Configuração</button>
           </div>
           <button type="button" onclick="abrirModalTransferirCaixa()" style="width:100%;margin-top:2px;padding:7px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.5);background:linear-gradient(135deg, rgba(34,197,94,0.22), rgba(59,130,246,0.22));color:#fff;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
             <span>🔄</span> <span>Transferir do Caixa (Dinheiro Espécie / Banco)</span>
@@ -3179,6 +3180,33 @@
         <div style="display:flex;gap:8px;">
           <button type="button" onclick="document.getElementById('modal-fin-direcionamento-caixa').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Fechar</button>
           <button type="button" onclick="document.getElementById('modal-fin-direcionamento-caixa').style.display='none';var sec=document.getElementById('fin-direcionamento-os-section');if(sec)sec.scrollIntoView({behavior:'smooth',block:'start'});" style="flex:1.4;padding:10px;border-radius:10px;border:1px solid rgba(139,92,246,0.5);background:rgba(139,92,246,0.18);color:#c4b5fd;font-weight:800;font-size:12.5px;cursor:pointer;">↘️ Ir para Seção na Tela</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MODAL: CONFIGURAÇÃO DO SALDO LÍQUIDO / CAIXA ── -->
+    <div id="modal-fin-config-caixa" class="modal-overlay" style="display:none;z-index:100005;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:480px;width:95%;background:#0e1020;border:1.5px solid #10b981;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#6ee7b7;">⚙️ Configuração — Saldo Líquido / Caixa</div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Ajuste como o Saldo Líquido / Caixa deve ser calculado</div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-fin-config-caixa').style.display='none'">✕</button>
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:10px;background:rgba(139,92,246,0.1);border:1.5px solid rgba(139,92,246,0.4);border-radius:12px;padding:12px;cursor:pointer;margin-bottom:12px;">
+          <input type="checkbox" id="fin-cfg-ignorar-direcionamento" onchange="finAlternarIgnorarDirecionamentoCaixa(this.checked)" style="width:19px;height:19px;margin-top:2px;accent-color:#10b981;cursor:pointer;flex-shrink:0;" />
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#fff;">🚫 Não calcular Direcionamento no Saldo Líquido / Caixa</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:3px;line-height:1.4;">Quando marcado, os valores do Direcionamento das O.S. Aprovadas continuam salvos em <strong>🎯 Direcionamento</strong>, mas não são descontados do Saldo Líquido / Caixa.</div>
+          </div>
+        </label>
+
+        <div id="fin-cfg-caixa-resumo" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;font-size:12px;color:#cbd5e1;margin-bottom:14px;line-height:1.5;"></div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="button" onclick="document.getElementById('modal-fin-config-caixa').style.display='none'" class="btn btn-primary btn-sm" style="padding:9px 18px;font-weight:900;">✅ Concluir</button>
         </div>
       </div>
     </div>
@@ -7149,19 +7177,19 @@
       <div style="font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:6px;text-transform:uppercase;">Selecionar Empresa:</div>
       <div id="mat-empresas-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px;"></div>
 
-      <!-- Botões de Ação (Entrada, Saída, Lançar Valor, Enviar) -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+      <!-- Botões de Ação (Entrada, Saída, Devolver, Lançar Valor) -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
         <button type="button" onclick="matAbrirFormMov('entrada')" class="btn btn-sm" style="padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(16,185,129,0.3);">
           📥 Entrada de Material
         </button>
         <button type="button" onclick="matAbrirFormMov('saida')" class="btn btn-sm" style="padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(239,68,68,0.3);">
           📤 Saída de Material
         </button>
+        <button type="button" onclick="matAbrirFormMov('devolucao')" class="btn btn-sm" style="padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(245,158,11,0.3);">
+          🔄 Devolver Material
+        </button>
         <button type="button" onclick="matAbrirFormMov('valor')" class="btn btn-sm" style="padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#7c3aed,#6366f1);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(124,58,237,0.3);">
           💰 Dívida em Valor
-        </button>
-        <button type="button" onclick="matAbrirModalEnviar()" class="btn btn-sm" style="padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;justify-content:center;box-shadow:0 4px 14px rgba(56,189,248,0.3);">
-          📲 Enviar Resumo
         </button>
       </div>
     </div>
@@ -7192,10 +7220,17 @@
 
     <!-- Identificação Clara de Quem Está Devendo (Material ou Valor) -->
     <div class="card" style="margin-bottom:14px;border:1.5px solid rgba(245,158,11,0.4);background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(13,15,28,0.95));">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div style="font-size:14px;font-weight:900;color:#fde68a;">⚖️ Quem Está Devendo (Material ou Valor)</div>
-        <button type="button" onclick="matAbrirModalEnviar()" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">📲 Enviar Cobrança</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="matCompensarAgoraManual()" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(245,158,11,0.5);color:#fde68a;" title="Descontar automaticamente o mesmo material que SD Móveis e TC Móveis devem entre si">⚖️ Descontar Iguais</button>
+          <button type="button" onclick="matAbrirModalEnviar()" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">📲 Enviar Cobrança</button>
+        </div>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cbd5e1;margin-bottom:10px;cursor:pointer;background:rgba(0,0,0,0.22);padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);">
+        <input type="checkbox" id="mat-chk-auto-comp" checked onchange="matAlternarAutoCompensar(this.checked)" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;" />
+        <span>Descontar automaticamente quando devolver ou quando as empresas deverem o mesmo material entre si</span>
+      </label>
       <div id="mat-painel-devedores" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
@@ -7217,6 +7252,7 @@
           <select id="mat-inp-tipo" onchange="matAoMudarDirecaoForm()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
             <option value="entrada">📥 Entrada de Material</option>
             <option value="saida">📤 Saída de Material</option>
+            <option value="devolucao">🔄 Devolução de Material</option>
             <option value="valor">💰 Acerto / Dívida em Valor</option>
           </select>
         </div>
@@ -7289,6 +7325,7 @@
         <button type="button" class="btn btn-sm mat-chip active" data-filtro="todos" onclick="matSetFiltroTipo('todos')" style="padding:5px 11px;font-size:11px;">📋 Todos</button>
         <button type="button" class="btn btn-sm mat-chip" data-filtro="entrada" onclick="matSetFiltroTipo('entrada')" style="padding:5px 11px;font-size:11px;">📥 Entradas</button>
         <button type="button" class="btn btn-sm mat-chip" data-filtro="saida" onclick="matSetFiltroTipo('saida')" style="padding:5px 11px;font-size:11px;">📤 Saídas</button>
+        <button type="button" class="btn btn-sm mat-chip" data-filtro="devolucao" onclick="matSetFiltroTipo('devolucao')" style="padding:5px 11px;font-size:11px;">🔄 Devoluções</button>
         <button type="button" class="btn btn-sm mat-chip" data-filtro="devendo" onclick="matSetFiltroTipo('devendo')" style="padding:5px 11px;font-size:11px;">⚠️ Devendo</button>
         <button type="button" class="btn btn-sm mat-chip" data-filtro="deve_material" onclick="matSetFiltroTipo('deve_material')" style="padding:5px 11px;font-size:11px;">🧱 Só Material</button>
         <button type="button" class="btn btn-sm mat-chip" data-filtro="deve_valor" onclick="matSetFiltroTipo('deve_valor')" style="padding:5px 11px;font-size:11px;">💰 Só Valor</button>
@@ -29763,9 +29800,50 @@ function _finRenderDirecionamentoOsLista() {
     elSaldoModal.style.color = s >= 0 ? '#4ade80' : '#ef4444';
   }
   const elTotDesc = document.getElementById('fin-dir-caixa-total-desc');
-  if (elTotDesc) elTotDesc.textContent = fmtMoedaFin(totalDescontado);
+  if (elTotDesc) {
+    const ignorando = typeof finObterIgnorarDirecionamentoCaixa === 'function' && finObterIgnorarDirecionamentoCaixa();
+    elTotDesc.textContent = fmtMoedaFin(totalDescontado) + (ignorando ? ' (Não descontado no Caixa)' : '');
+  }
   try { _finAtualizarKpisCategoriasDirecionamento(); } catch(_) {}
 }
+
+const K_FIN_IGNORAR_DIR_CAIXA = 'sdv_fin_ignorar_direcionamento_caixa';
+function finObterIgnorarDirecionamentoCaixa() {
+  try { return localStorage.getItem(K_FIN_IGNORAR_DIR_CAIXA) === '1'; } catch(_) { return false; }
+}
+function _finAtualizarResumoModalConfigCaixa() {
+  const el = document.getElementById('fin-cfg-caixa-resumo');
+  if (!el) return;
+  const ignorando = finObterIgnorarDirecionamentoCaixa();
+  const dirTot = Number(window._finUltimoTotalDir || 0);
+  const saldoAt = Number(window._finCaixaSaldoAtual || 0);
+  const saldoComDir = ignorando ? (saldoAt - dirTot) : saldoAt;
+  const saldoSemDir = ignorando ? saldoAt : (saldoAt + dirTot);
+  el.innerHTML = `
+    <div>📌 Status atual: <strong style="color:${ignorando ? '#fbbf24' : '#4ade80'};">${ignorando ? 'Direcionamento NÃO está sendo descontado do Caixa' : 'Direcionamento está sendo descontado normalmente'}</strong></div>
+    <div style="margin-top:4px;">🎯 Valor do Direcionamento das O.S.: <strong style="color:#c4b5fd;">${fmtMoedaFin(dirTot)}</strong></div>
+    <div>💰 Saldo sem descontar Direcionamento: <strong style="color:#4ade80;">${fmtMoedaFin(saldoSemDir)}</strong></div>
+    <div>📉 Saldo descontando Direcionamento: <strong style="color:${saldoComDir >= 0 ? '#4ade80' : '#f87171'};">${fmtMoedaFin(saldoComDir)}</strong></div>
+  `;
+}
+function abrirModalConfigCaixa() {
+  const m = document.getElementById('modal-fin-config-caixa');
+  const chk = document.getElementById('fin-cfg-ignorar-direcionamento');
+  if (chk) chk.checked = finObterIgnorarDirecionamentoCaixa();
+  _finAtualizarResumoModalConfigCaixa();
+  if (m) m.style.display = 'flex';
+}
+function finAlternarIgnorarDirecionamentoCaixa(checked) {
+  try { localStorage.setItem(K_FIN_IGNORAR_DIR_CAIXA, checked ? '1' : '0'); } catch(_) {}
+  if (typeof renderFinanceiro === 'function') renderFinanceiro();
+  _finAtualizarResumoModalConfigCaixa();
+  if (typeof showToast === 'function') {
+    showToast(checked ? '✅ Saldo Líquido / Caixa não descontará o Direcionamento.' : '✅ Saldo Líquido / Caixa voltou a descontar o Direcionamento.', 'info');
+  }
+}
+window.finObterIgnorarDirecionamentoCaixa = finObterIgnorarDirecionamentoCaixa;
+window.abrirModalConfigCaixa = abrirModalConfigCaixa;
+window.finAlternarIgnorarDirecionamentoCaixa = finAlternarIgnorarDirecionamentoCaixa;
 
 function abrirDirecionamentoDoCaixa() {
   _finRenderDirecionamentoOsLista();
@@ -31557,8 +31635,11 @@ function renderFinanceiro() {
   const totalFaturamentoPago = faturadoPagoOs + receitasManuais;
   const totalFaturamentoPendente = faturadoPendenteOs;
   const totalDespesas = despesasManuais;
-  // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − Valores Direcionados/Confirmados − Transferências
-  const saldoLiquidoTotal = totalFaturamentoPago - totalDespesas - totalDirecionadoDesconto - totalTransferidoCaixa;
+  const ignorarDirCaixa = typeof finObterIgnorarDirecionamentoCaixa === 'function' && finObterIgnorarDirecionamentoCaixa();
+  const dirAplicadoNoSaldo = ignorarDirCaixa ? 0 : totalDirecionadoDesconto;
+  window._finUltimoTotalDir = totalDirecionadoDesconto;
+  // Saldo Líquido / Caixa = Valores realmente pagos − Despesas − (Direcionamento se ativo na Config) − Transferências
+  const saldoLiquidoTotal = totalFaturamentoPago - totalDespesas - dirAplicadoNoSaldo - totalTransferidoCaixa;
   window._finCaixaSaldoAtual = saldoLiquidoTotal;
 
   // Resumo por Forma de Pagamento (Dinheiro Espécie, PIX, Cartão Débito, Cartão Crédito, Cheque) & Bancos
@@ -31673,9 +31754,12 @@ function renderFinanceiro() {
   }
   const elSaldoSub = document.getElementById('fin-kpi-saldo-sub');
   if (elSaldoSub) {
+    const dirTxtSub = ignorarDirCaixa
+      ? ` (Dir. ${fmtMoedaFin(totalDirecionadoDesconto)} desativado na Config.)`
+      : ` − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}`;
     elSaldoSub.textContent = infoFormaAtiva
       ? `${_finCaixaFormaAtiva} · Ent: ${fmtMoedaFin(infoFormaAtiva.entradas)} − Saí: ${fmtMoedaFin(infoFormaAtiva.saidas)}`
-      : `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)} − Dir: ${fmtMoedaFin(totalDirecionadoDesconto)}${totalTransferidoCaixa > 0 ? ' − Transf: ' + fmtMoedaFin(totalTransferidoCaixa) : ''}`;
+      : `Pago: ${fmtMoedaFin(totalFaturamentoPago)} − Desp: ${fmtMoedaFin(totalDespesas)}${dirTxtSub}${totalTransferidoCaixa > 0 ? ' − Transf: ' + fmtMoedaFin(totalTransferidoCaixa) : ''}`;
   }
 
   // Calcular Total Almoço / Restaurante
@@ -60148,13 +60232,184 @@ function matSetFiltroTipo(f) {
 }
 window.matSetFiltroTipo = matSetFiltroTipo;
 
+const K_MAT_AUTO_COMP = 'sdv_material_auto_comp';
+function matObterAutoCompensar() {
+  try { return localStorage.getItem(K_MAT_AUTO_COMP) !== '0'; } catch(_) { return true; }
+}
+function matAlternarAutoCompensar(ativo) {
+  try { localStorage.setItem(K_MAT_AUTO_COMP, ativo ? '1' : '0'); } catch(_) {}
+  if (ativo) {
+    const movs = matCarregarMovs();
+    const res = matCompensarMateriaisIguais(movs);
+    if (res.qtdAbatida > 0) {
+      matSalvarMovs(movs);
+      if (typeof showToast === 'function') {
+        showToast(`⚖️ ${res.itensAfetados} pendência(s) compensada(s) automaticamente (${res.qtdAbatida} un)!`, 'success');
+      }
+    }
+  }
+  renderMaterialEmpresas();
+}
+window.matObterAutoCompensar = matObterAutoCompensar;
+window.matAlternarAutoCompensar = matAlternarAutoCompensar;
+
+function _matNormMaterialNome(nome) {
+  return String(nome || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function _matInferirCredorId(m, empresas) {
+  if (m.credorId && String(m.credorId) !== String(m.devedorId)) return String(m.credorId);
+  if (m.parceiraId && String(m.parceiraId) !== String(m.devedorId)) return String(m.parceiraId);
+  if (m.empresaId && String(m.empresaId) !== String(m.devedorId)) return String(m.empresaId);
+  const arr = empresas || matCarregarEmpresas();
+  const outra = arr.find(e => String(e.id) !== String(m.devedorId));
+  return outra ? String(outra.id) : '';
+}
+
+function matAplicarDescontoDevolucao(devReg, lista) {
+  const empresas = matCarregarEmpresas();
+  const quemDevolve = String(devReg.empresaId || '');
+  const paraQuem = String(devReg.parceiraId || '');
+  const normDesc = _matNormMaterialNome(devReg.desc);
+  let rest = Math.max(0, Number(devReg.qtd || 0));
+  if (!normDesc || rest <= 0) return { abatido: 0, itensQuitados: 0, restanteDevolucao: rest };
+
+  let abatido = 0;
+  let itensQuitados = 0;
+  const alvoAntigos = lista.filter(m =>
+    m && String(m.id) !== String(devReg.id) &&
+    _matPendenteMaterial(m) &&
+    Number(m.qtd || 0) > 0 &&
+    String(m.devedorId) === quemDevolve &&
+    _matNormMaterialNome(m.desc) === normDesc &&
+    (!paraQuem || !_matInferirCredorId(m, empresas) || _matInferirCredorId(m, empresas) === paraQuem)
+  ).sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.id).localeCompare(String(b.id)));
+
+  alvoAntigos.forEach(m => {
+    if (rest <= 0.0001) return;
+    const qtdAtual = Number(m.qtd || 0);
+    const usar = Math.min(rest, qtdAtual);
+    if (usar <= 0) return;
+    if (m.qtdOriginal == null) m.qtdOriginal = qtdAtual;
+    if (m.valor > 0 && m.valorOriginal == null) m.valorOriginal = Number(m.valor || 0);
+    const novaQtd = Math.max(0, Math.round((qtdAtual - usar) * 100) / 100);
+    const ratio = qtdAtual > 0 ? (novaQtd / qtdAtual) : 0;
+    m.qtd = novaQtd;
+    m.qtdAbatida = Math.round(((m.qtdAbatida || 0) + usar) * 100) / 100;
+    if (m.valor > 0) m.valor = Math.round((Number(m.valor || 0) * ratio) * 100) / 100;
+    if (novaQtd <= 0.0001) {
+      m.qtd = 0;
+      m.statusDivida = 'quitado';
+      m.devedorId = 'nenhum';
+      m.devolvidoEm = devReg.data || new Date().toISOString().split('T')[0];
+      itensQuitados++;
+    }
+    abatido = Math.round((abatido + usar) * 100) / 100;
+    rest = Math.round((rest - usar) * 100) / 100;
+  });
+
+  if (abatido > 0) {
+    devReg.abatidoTotal = abatido;
+    devReg.itensQuitados = itensQuitados;
+  }
+  return { abatido, itensQuitados, restanteDevolucao: rest };
+}
+
+function matCompensarMateriaisIguais(lista) {
+  const empresas = matCarregarEmpresas();
+  const grupos = new Map();
+  let qtdAbatida = 0;
+  let itensAfetados = 0;
+
+  lista.forEach(m => {
+    if (!m || !_matPendenteMaterial(m) || Number(m.qtd || 0) <= 0) return;
+    const normDesc = _matNormMaterialNome(m.desc);
+    const devId = String(m.devedorId || '');
+    const credId = _matInferirCredorId(m, empresas);
+    if (!normDesc || !devId || !credId || devId === credId) return;
+    const parOrdenado = [devId, credId].sort();
+    const chave = parOrdenado[0] + '||' + parOrdenado[1] + '||' + normDesc;
+    if (!grupos.has(chave)) grupos.set(chave, { aId: parOrdenado[0], bId: parOrdenado[1], sideA: [], sideB: [] });
+    const g = grupos.get(chave);
+    if (devId === g.aId) g.sideA.push(m);
+    else g.sideB.push(m);
+  });
+
+  grupos.forEach(g => {
+    const somaA = g.sideA.reduce((s, m) => s + Number(m.qtd || 0), 0);
+    const somaB = g.sideB.reduce((s, m) => s + Number(m.qtd || 0), 0);
+    const compensar = Math.min(somaA, somaB);
+    if (compensar <= 0.0001) return;
+
+    const abaterLista = (arr, totalAbater) => {
+      let rest = totalAbater;
+      arr.sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.id).localeCompare(String(b.id)));
+      arr.forEach(m => {
+        if (rest <= 0.0001) return;
+        const qtdAtual = Number(m.qtd || 0);
+        const usar = Math.min(rest, qtdAtual);
+        if (usar <= 0) return;
+        if (m.qtdOriginal == null) m.qtdOriginal = qtdAtual;
+        if (m.valor > 0 && m.valorOriginal == null) m.valorOriginal = Number(m.valor || 0);
+        const novaQtd = Math.max(0, Math.round((qtdAtual - usar) * 100) / 100);
+        const ratio = qtdAtual > 0 ? (novaQtd / qtdAtual) : 0;
+        m.qtd = novaQtd;
+        m.qtdCompensada = Math.round(((m.qtdCompensada || 0) + usar) * 100) / 100;
+        m.compensadoAuto = true;
+        if (m.valor > 0) m.valor = Math.round((Number(m.valor || 0) * ratio) * 100) / 100;
+        if (novaQtd <= 0.0001) {
+          m.qtd = 0;
+          m.statusDivida = 'quitado';
+          m.devedorId = 'nenhum';
+        }
+        itensAfetados++;
+        rest = Math.round((rest - usar) * 100) / 100;
+      });
+    };
+
+    abaterLista(g.sideA, compensar);
+    abaterLista(g.sideB, compensar);
+    qtdAbatida = Math.round((qtdAbatida + compensar) * 100) / 100;
+  });
+
+  return { qtdAbatida, itensAfetados };
+}
+
+function matCompensarAgoraManual() {
+  const movs = matCarregarMovs();
+  const res = matCompensarMateriaisIguais(movs);
+  if (res.qtdAbatida > 0) {
+    matSalvarMovs(movs);
+    renderMaterialEmpresas();
+    if (typeof showToast === 'function') {
+      showToast(`⚖️ Desconto aplicado! ${res.qtdAbatida} un compensada(s) em ${res.itensAfetados} registro(s).`, 'success');
+    } else {
+      alert(`⚖️ Desconto aplicado automaticamente em ${res.itensAfetados} registro(s)!`);
+    }
+  } else {
+    if (typeof showToast === 'function') {
+      showToast('ℹ️ Não há material igual em dívida cruzada entre as empresas no momento.', 'info');
+    } else {
+      alert('Não há material igual em dívida cruzada entre as empresas no momento.');
+    }
+  }
+}
+window.matCompensarAgoraManual = matCompensarAgoraManual;
+
 function _matPopularDatalistEstoque() {
   const dl = document.getElementById('mat-datalist-estoque');
   if (!dl) return;
   try {
+    const nomes = new Set();
     const itens = JSON.parse(localStorage.getItem('sdv_estoque_materiais') || '[]');
-    if (!Array.isArray(itens)) return;
-    dl.innerHTML = itens.map(it => `<option value="${esc(it.nome || '')}">`).join('');
+    if (Array.isArray(itens)) itens.forEach(it => { if (it && it.nome) nomes.add(String(it.nome).trim()); });
+    matCarregarMovs().forEach(m => { if (m && m.desc && _matPendenteMaterial(m)) nomes.add(String(m.desc).trim()); });
+    dl.innerHTML = Array.from(nomes).map(n => `<option value="${esc(n)}">`).join('');
   } catch(_) {}
 }
 
@@ -60191,8 +60446,15 @@ function matAoMudarDirecaoForm() {
   const elDev = document.getElementById('mat-inp-devedor');
   if (!elDiv || !elDev) return;
 
+  if (tipo === 'devolucao') {
+    elDiv.value = 'quitado';
+    elDev.value = 'nenhum';
+    return;
+  }
   if (tipo === 'valor' && elDiv.value === 'deve_material') {
     elDiv.value = 'deve_valor';
+  } else if ((tipo === 'entrada' || tipo === 'saida') && elDiv.value === 'quitado') {
+    elDiv.value = 'deve_material';
   }
   if (elDiv.value === 'quitado') {
     elDev.value = 'nenhum';
@@ -60235,7 +60497,8 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
     document.getElementById('mat-edit-id').value = '';
     document.getElementById('mat-form-titulo').textContent =
       tipoInicial === 'saida' ? '📤 Saída de Material' :
-      (tipoInicial === 'valor' ? '💰 Lançar Dívida / Acerto em Valor' : '📥 Entrada de Material');
+      (tipoInicial === 'devolucao' ? '🔄 Devolver Material (Desconta automaticamente da dívida)' :
+      (tipoInicial === 'valor' ? '💰 Lançar Dívida / Acerto em Valor' : '📥 Entrada de Material'));
     _matPopularSelectsForm(empAtiva, parceira);
     document.getElementById('mat-inp-tipo').value = tipoInicial;
     document.getElementById('mat-inp-data').value = new Date().toISOString().split('T')[0];
@@ -60243,7 +60506,8 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
     document.getElementById('mat-inp-qtd').value = '1';
     document.getElementById('mat-inp-un').value = 'un';
     document.getElementById('mat-inp-valor').value = '';
-    document.getElementById('mat-inp-tipo-divida').value = tipoInicial === 'valor' ? 'deve_valor' : 'deve_material';
+    document.getElementById('mat-inp-tipo-divida').value =
+      tipoInicial === 'valor' ? 'deve_valor' : (tipoInicial === 'devolucao' ? 'quitado' : 'deve_material');
     document.getElementById('mat-inp-obs').value = '';
     matAoMudarDirecaoForm();
   }
@@ -60254,6 +60518,38 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
   }, 50);
 }
 window.matAbrirFormMov = matAbrirFormMov;
+
+function matAbrirDevolucaoItem(id) {
+  const empresas = matCarregarEmpresas();
+  const m = matCarregarMovs().find(x => String(x.id) === String(id));
+  if (!m) return;
+  const quemDevolve = (m.devedorId && m.devedorId !== 'nenhum') ? m.devedorId : m.empresaId;
+  const paraQuem = _matInferirCredorId(m, empresas);
+  matAbrirFormMov('devolucao', true);
+  _matPopularSelectsForm(quemDevolve, paraQuem, 'nenhum');
+  document.getElementById('mat-inp-tipo').value = 'devolucao';
+  document.getElementById('mat-inp-tipo-divida').value = 'quitado';
+  document.getElementById('mat-inp-devedor').value = 'nenhum';
+  document.getElementById('mat-inp-desc').value = m.desc || '';
+  document.getElementById('mat-inp-qtd').value = String(m.qtd || 1);
+  document.getElementById('mat-inp-un').value = m.unidade || 'un';
+  document.getElementById('mat-inp-valor').value = m.valor > 0 ? Number(m.valor).toFixed(2).replace('.', ',') : '';
+  document.getElementById('mat-inp-obs').value = `Devolução ref. ${m.desc}`;
+}
+window.matAbrirDevolucaoItem = matAbrirDevolucaoItem;
+
+function matAbrirDevolucaoPorDevedor(devedorId) {
+  const empresas = matCarregarEmpresas();
+  const pend = matCarregarMovs().find(m => _matPendenteMaterial(m) && String(m.devedorId) === String(devedorId));
+  if (pend) {
+    matAbrirDevolucaoItem(pend.id);
+    return;
+  }
+  const paraQuem = (empresas.find(e => String(e.id) !== String(devedorId)) || empresas[0] || {}).id || '';
+  matAbrirFormMov('devolucao', true);
+  _matPopularSelectsForm(devedorId, paraQuem, 'nenhum');
+}
+window.matAbrirDevolucaoPorDevedor = matAbrirDevolucaoPorDevedor;
 
 function matFecharFormMov() {
   const box = document.getElementById('mat-form-box');
@@ -60279,6 +60575,10 @@ function matSalvarMov() {
   if ((statusDivida === 'deve_valor' || statusDivida === 'deve_ambos') && valor <= 0) {
     alert('Informe um Valor (R$) maior que zero para dívida em valor.');
     return;
+  }
+  if (tipo === 'devolucao') {
+    statusDivida = 'quitado';
+    devedorId = 'nenhum';
   }
   if (devedorId === 'nenhum') statusDivida = 'quitado';
   if (statusDivida === 'quitado') devedorId = 'nenhum';
@@ -60313,10 +60613,24 @@ function matSalvarMov() {
     lista.unshift(reg);
   }
 
+  let msgToast = '✅ Movimentação de material salva!';
+  if (!editId && (tipo === 'devolucao' || (tipo === 'saida' && statusDivida === 'quitado'))) {
+    const resDev = matAplicarDescontoDevolucao(reg, lista);
+    if (resDev.abatido > 0) {
+      msgToast = `🔄 Devolução registrada e ${resDev.abatido} ${unidade} descontada(s) da dívida automaticamente!`;
+    }
+  }
+  if (matObterAutoCompensar()) {
+    const resComp = matCompensarMateriaisIguais(lista);
+    if (resComp.qtdAbatida > 0) {
+      msgToast = `⚖️ Mesmo material descontado automaticamente (${resComp.qtdAbatida} un compensada(s))!`;
+    }
+  }
+
   matSalvarMovs(lista);
   matFecharFormMov();
   renderMaterialEmpresas();
-  if (typeof showToast === 'function') showToast('✅ Movimentação de material salva!', 'success');
+  if (typeof showToast === 'function') showToast(msgToast, 'success');
 }
 window.matSalvarMov = matSalvarMov;
 
@@ -60350,6 +60664,8 @@ function matAlternarQuitado(id) {
     m.statusDivida = 'quitado';
     m.devedorId = 'nenhum';
   } else {
+    if ((!m.qtd || m.qtd <= 0) && m.qtdOriginal > 0) m.qtd = m.qtdOriginal;
+    if ((!m.valor || m.valor <= 0) && m.valorOriginal > 0) m.valor = m.valorOriginal;
     m.statusDivida = m._statusDividaAnt || (m.tipo === 'valor' ? 'deve_valor' : 'deve_material');
     m.devedorId = m._devedorIdAnt || (m.tipo === 'saida' ? (m.parceiraId || m.empresaId) : m.empresaId);
     m.credorId = m._credorIdAnt || (m.devedorId === m.empresaId ? m.parceiraId : m.empresaId);
@@ -60390,6 +60706,8 @@ window.matExcluirMov = matExcluirMov;
 function renderMaterialEmpresas() {
   const empresas = matCarregarEmpresas();
   const movs = matCarregarMovs();
+  const chkAutoComp = document.getElementById('mat-chk-auto-comp');
+  if (chkAutoComp) chkAutoComp.checked = matObterAutoCompensar();
 
   if (_matEmpresaAtivaId !== 'todos' && !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
     _matEmpresaAtivaId = 'todos';
@@ -60509,6 +60827,7 @@ function renderMaterialEmpresas() {
                 ${g.valorTotal > 0 ? `<div style="font-size:12px;color:#fbbf24;margin-top:3px;">💰 <strong>Valor em aberto:</strong> ${_matFmtMoeda(g.valorTotal)} (${g.qtdValor} lançamento(s))</div>` : ''}
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${g.materiais.length ? `<button type="button" onclick="matAbrirDevolucaoPorDevedor('${esc(g.devedorId)}')" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(245,158,11,0.55);color:#fbbf24;">🔄 Devolver</button>` : ''}
                 <button type="button" onclick="matAbrirModalEnviar('${esc(g.devedorId)}')" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">📲 Enviar</button>
                 <button type="button" onclick="matQuitarTodosDevedor('${esc(g.devedorId)}')" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);">✅ Quitar</button>
               </div>
@@ -60523,6 +60842,7 @@ function renderMaterialEmpresas() {
   let listaVis = listaScope.slice();
   if (_matFiltroTipo === 'entrada') listaVis = listaVis.filter(m => m.tipo === 'entrada');
   else if (_matFiltroTipo === 'saida') listaVis = listaVis.filter(m => m.tipo === 'saida');
+  else if (_matFiltroTipo === 'devolucao') listaVis = listaVis.filter(m => m.tipo === 'devolucao');
   else if (_matFiltroTipo === 'devendo') listaVis = listaVis.filter(_matEhPendente);
   else if (_matFiltroTipo === 'deve_material') listaVis = listaVis.filter(_matPendenteMaterial);
   else if (_matFiltroTipo === 'deve_valor') listaVis = listaVis.filter(_matPendenteValor);
@@ -60543,7 +60863,7 @@ function renderMaterialEmpresas() {
   const listEl = document.getElementById('mat-lista-movs');
   if (!listEl) return;
   if (!listaVis.length) {
-    listEl.innerHTML = '<div class="empty">Nenhuma movimentação registrada neste filtro. Use <strong>📥 Entrada de Material</strong> ou <strong>📤 Saída de Material</strong> acima.</div>';
+    listEl.innerHTML = '<div class="empty">Nenhuma movimentação registrada neste filtro. Use <strong>📥 Entrada de Material</strong>, <strong>📤 Saída de Material</strong> ou <strong>🔄 Devolver Material</strong> acima.</div>';
     return;
   }
 
@@ -60557,17 +60877,28 @@ function renderMaterialEmpresas() {
 
     const badgeTipo = m.tipo === 'saida'
       ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-weight:800;">📤 Saída</span>'
-      : (m.tipo === 'valor'
-        ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.45);color:#ddd6fe;font-weight:800;">💰 Valor</span>'
-        : '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-weight:800;">📥 Entrada</span>');
+      : (m.tipo === 'devolucao'
+        ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-weight:800;">🔄 Devolução</span>'
+        : (m.tipo === 'valor'
+          ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.45);color:#ddd6fe;font-weight:800;">💰 Valor</span>'
+          : '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-weight:800;">📥 Entrada</span>'));
 
     const badgeDivida = !pend
-      ? '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Quitado</span>'
+      ? (m.compensadoAuto
+        ? '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">⚖️ Descontado Auto</span>'
+        : '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Quitado</span>')
       : (m.statusDivida === 'deve_valor'
         ? `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;font-weight:800;">💰 ${esc(nomeDev)} deve Valor</span>`
         : (m.statusDivida === 'deve_ambos'
           ? `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-weight:800;">🧱💰 ${esc(nomeDev)} deve Mat. e Valor</span>`
           : `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;font-weight:800;">🧱 ${esc(nomeDev)} deve Material</span>`));
+
+    const qtdMostrar = Number(m.qtd || 0) > 0 ? m.qtd : Number(m.qtdOriginal || 0);
+    const infoAbatimento = (m.qtdOriginal > 0 && (m.qtdAbatida > 0 || m.qtdCompensada > 0))
+      ? `<div style="font-size:10.5px;color:#7dd3fc;margin-top:2px;">📉 Original: ${m.qtdOriginal} ${esc(m.unidade || 'un')} · Descontado: ${(Number(m.qtdAbatida || 0) + Number(m.qtdCompensada || 0))} · Restam: ${Number(m.qtd || 0)}</div>`
+      : (m.tipo === 'devolucao' && m.abatidoTotal > 0
+        ? `<div style="font-size:10.5px;color:#4ade80;margin-top:2px;">✅ Descontou ${m.abatidoTotal} ${esc(m.unidade || 'un')} automaticamente da dívida</div>`
+        : '');
 
     return `
       <div style="background:rgba(255,255,255,0.03);border:1px solid ${pend ? 'rgba(245,158,11,0.35)' : 'rgba(255,255,255,0.09)'};border-left:4px solid ${pend ? '#f59e0b' : '#22c55e'};border-radius:12px;padding:12px 13px;">
@@ -60579,7 +60910,8 @@ function renderMaterialEmpresas() {
               <span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(201,168,76,0.14);border:1px solid rgba(201,168,76,0.35);color:var(--gold-light);font-weight:800;">🏢 ${esc(nomeEmp)}${nomePar ? ' ↔ ' + esc(nomePar) : ''}</span>
               ${badgeDivida}
             </div>
-            <div style="font-size:14px;font-weight:800;color:#fff;">${esc(m.desc)}${m.qtd > 0 ? ` <span style="color:#7dd3fc;font-size:12px;">(${m.qtd} ${esc(m.unidade || 'un')})</span>` : ''}</div>
+            <div style="font-size:14px;font-weight:800;color:#fff;">${esc(m.desc)}${qtdMostrar > 0 ? ` <span style="color:#7dd3fc;font-size:12px;">(${qtdMostrar} ${esc(m.unidade || 'un')})</span>` : ''}</div>
+            ${infoAbatimento}
             ${pend && nomeDev ? `<div style="font-size:11px;color:#fde68a;margin-top:3px;">⚖️ <strong>${esc(nomeDev)}</strong> deve${nomeCred ? ' para <strong>' + esc(nomeCred) + '</strong>' : ''}</div>` : ''}
             ${m.obs ? `<div style="font-size:11px;color:#94a3b8;margin-top:3px;">📝 ${esc(m.obs)}</div>` : ''}
           </div>
@@ -60588,8 +60920,9 @@ function renderMaterialEmpresas() {
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+          ${pend && _matPendenteMaterial(m) ? `<button type="button" onclick="matAbrirDevolucaoItem('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(245,158,11,0.55);color:#fbbf24;">🔄 Devolver</button>` : ''}
           <button type="button" onclick="matAlternarQuitado('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:${pend ? 'rgba(34,197,94,0.45);color:#4ade80;' : 'rgba(245,158,11,0.45);color:#fbbf24;'}">
-            ${pend ? '✅ Marcar Quitado' : '↩️ Reabrir Dívida'}
+            ${pend ? '✅ Quitar' : '↩️ Reabrir'}
           </button>
           <button type="button" onclick="matAbrirModalEnviarItem('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">📲 Enviar</button>
           <button type="button" onclick="matEditarMov('${esc(m.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;">✏️ Editar</button>
