@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.156').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.157').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7491,6 +7491,16 @@
         </div>
       </div>
 
+      <button type="button" onclick="matAbrirFormaPagamento()" style="width:100%;margin-bottom:12px;padding:11px 13px;border-radius:12px;background:linear-gradient(135deg,rgba(16,185,129,0.22),rgba(201,168,76,0.18));border:1.5px solid rgba(37,211,102,0.55);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13px;font-weight:900;color:#86efac;display:flex;align-items:center;gap:6px;">
+            <span>💳</span> <span>Forma de Pagamento</span>
+          </div>
+          <div id="mat-val-fp-resumo" style="font-size:11px;color:#cbd5e1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PIX · Pagar ou enviar comprovante</div>
+        </div>
+        <span style="padding:5px 10px;border-radius:999px;background:rgba(37,211,102,0.2);border:1px solid rgba(37,211,102,0.55);color:#86efac;font-size:11px;font-weight:900;flex-shrink:0;">Abrir ⚡</span>
+      </button>
+
       <div style="font-size:11.5px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">Detalhamento dos Valores:</div>
       <div id="mat-val-lista" style="overflow-y:auto;flex:1;max-height:240px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
 
@@ -7498,6 +7508,156 @@
         <button type="button" onclick="matEnviarPdf()" class="btn btn-sm" style="flex:1;padding:10px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);border:none;color:#fff;justify-content:center;">📄 Enviar em PDF</button>
         <button type="button" onclick="document.getElementById('modal-mat-valores').style.display='none'" class="btn btn-sec btn-sm" style="padding:10px 16px;font-weight:800;">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FORMA DE PAGAMENTO DE MATERIAL (SALDO / PIX / COMPROVANTES) -->
+  <div id="modal-mat-forma-pagamento" class="modal-overlay" style="display:none;z-index:1000272;" onclick="if(event.target===this)matFecharFormaPagamento()">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;background:#0b0e18;border:1.5px solid #25D366;border-radius:18px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,0.95);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:900;color:#86efac;">💳 Forma de Pagamento — <span id="mat-fp-emp-nome">SD Móveis</span></div>
+          <div style="font-size:11.5px;color:#94a3b8;">Controle de saldo, condição, chave PIX e leitura automática de comprovante</div>
+        </div>
+        <button type="button" class="modal-close" onclick="matFecharFormaPagamento()">✕</button>
+      </div>
+
+      <!-- Grade 2x2 de Valores + Barra de Progresso (estilo Portal Financeiro) -->
+      <div style="background:rgba(255,255,255,0.025);border:1px solid rgba(201,168,76,0.35);border-radius:14px;padding:12px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+          <div style="background:#0f1422;border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:10px 11px;">
+            <div style="font-size:9.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.04em;">Valor Total Pendente</div>
+            <div id="mat-fp-total" style="font-size:17.5px;font-weight:900;color:#fde047;margin-top:4px;">R$ 0,00</div>
+            <div id="mat-fp-total-sub" style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Saldo entre empresas</div>
+          </div>
+
+          <div style="background:#0c1b16;border:1px solid rgba(34,197,94,0.4);border-radius:11px;padding:10px 11px;">
+            <div style="font-size:9.5px;font-weight:800;color:#86efac;text-transform:uppercase;letter-spacing:0.04em;">Valor Pago / Entrada</div>
+            <div id="mat-fp-pago" style="font-size:17.5px;font-weight:900;color:#4ade80;margin-top:4px;">R$ 0,00</div>
+            <div id="mat-fp-pago-sub" style="font-size:10.5px;color:#4ade80;font-weight:700;margin-top:2px;">✓ 0 comprovante(s) lido(s)</div>
+          </div>
+
+          <div style="background:#17150d;border:1px solid rgba(245,158,11,0.45);border-radius:11px;padding:10px 11px;">
+            <div style="font-size:9.5px;font-weight:800;color:#fde68a;text-transform:uppercase;letter-spacing:0.04em;">Saldo Restante a Pagar</div>
+            <div id="mat-fp-saldo" style="font-size:17.5px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
+            <div id="mat-fp-saldo-sub" style="font-size:10.5px;color:#fde68a;font-weight:700;margin-top:2px;">Restante pendente</div>
+          </div>
+
+          <div style="background:#0f1422;border:1px solid rgba(255,255,255,0.12);border-radius:11px;padding:10px 11px;">
+            <div style="font-size:9.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.04em;">Condição / Pagamento</div>
+            <select id="mat-fp-condicao" onchange="matFpSalvarCondicao()" style="width:100%;margin-top:4px;padding:5px 6px;border-radius:7px;background:#080811;border:1px solid rgba(201,168,76,0.45);color:#fff;font-size:12.5px;font-weight:800;">
+              <option value="PIX">⚡ PIX</option>
+              <option value="À vista">💵 À vista</option>
+              <option value="Dinheiro Espécie">💵 Dinheiro Espécie</option>
+              <option value="Cartão Débito">💳 Cartão Débito</option>
+              <option value="Cartão Crédito">💳 Cartão Crédito</option>
+              <option value="Cheque">🧾 Cheque</option>
+              <option value="Transferência">🏦 Transferência</option>
+            </select>
+            <div id="mat-fp-condicao-sub" style="font-size:10px;color:#94a3b8;margin-top:3px;">Acerto entre empresas</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:5px;">
+            <span>Progresso do Pagamento</span>
+            <span id="mat-fp-progresso-pct" style="color:#4ade80;">0% Pago</span>
+          </div>
+          <div style="width:100%;height:9px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+            <div id="mat-fp-progress-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#22c55e,#eab308);border-radius:999px;transition:width 0.3s ease;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Pagamento via PIX + Enviar & Ler Comprovante -->
+      <div style="background:rgba(8,22,18,0.68);border:1.5px solid rgba(37,211,102,0.45);border-radius:14px;padding:13px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:10px;background:rgba(37,211,102,0.16);border:1.5px solid #25D366;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">⚡</div>
+            <div>
+              <div style="font-size:14.5px;font-weight:900;color:#fff;">Pagamento via PIX</div>
+              <div id="mat-fp-pix-sub" style="font-size:11px;color:#86efac;">Chave Oficial Telefone/WhatsApp</div>
+            </div>
+          </div>
+          <button type="button" onclick="matFpToggleEditarChave()" style="padding:5px 9px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">✏️ Editar</button>
+        </div>
+
+        <div id="mat-fp-chave-edit-box" style="display:none;background:rgba(8,10,18,0.9);border:1px solid rgba(201,168,76,0.4);border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div>
+              <label style="font-size:10px;color:#94a3b8;font-weight:800;">Chave PIX:</label>
+              <input type="text" id="mat-fp-inp-chave" placeholder="85985749686" style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:7px;background:#0e1220;border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:12px;" />
+            </div>
+            <div>
+              <label style="font-size:10px;color:#94a3b8;font-weight:800;">Favorecido:</label>
+              <input type="text" id="mat-fp-inp-favorecido" placeholder="SD Móveis Projetados" style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:7px;background:#0e1220;border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:12px;" />
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" onclick="matFpToggleEditarChave(false)" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;">Cancelar</button>
+            <button type="button" onclick="matFpSalvarChavePix()" class="btn btn-sm" style="padding:5px 12px;font-size:11px;background:#22c55e;border:none;color:#052e16;font-weight:900;">💾 Salvar Chave</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(6,10,16,0.85);border:1px dashed rgba(37,211,102,0.4);border-radius:12px;padding:11px 12px;margin-bottom:12px;">
+          <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">Chave PIX Oficial:</div>
+          <div id="mat-fp-chave-texto" style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;letter-spacing:0.03em;">85985749686</div>
+          <div id="mat-fp-favorecido" style="font-size:11px;color:#94a3b8;margin-top:2px;">Favorecido: SD Móveis Projetados</div>
+          <button type="button" onclick="matFpCopiarChavePix()" style="margin-top:9px;padding:8px 14px;border-radius:9px;border:none;background:#25D366;color:#052e16;font-size:12px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+            <span id="mat-fp-btn-copiar-txt">📋 Copiar Chave PIX</span>
+          </button>
+        </div>
+
+        <!-- Enviar & Ler Comprovante PIX -->
+        <div style="background:rgba(8,14,18,0.8);border:1.5px solid rgba(37,211,102,0.35);border-radius:12px;padding:12px;">
+          <div style="font-size:13px;font-weight:900;color:#fff;display:flex;align-items:center;gap:6px;">
+            <span>🧾</span> <span>Enviar &amp; Ler Comprovante PIX</span>
+          </div>
+          <div style="font-size:11px;color:#86efac;margin-top:3px;margin-bottom:10px;line-height:1.4;">
+            Busque o arquivo PDF ou foto do comprovante para ler o valor e calcular automaticamente sobre o saldo pendente.
+          </div>
+
+          <input type="file" id="mat-fp-inp-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="matFpAoSelecionarComprovante(this, 'pdf')" />
+          <input type="file" id="mat-fp-inp-foto" accept="image/*" style="display:none;" onchange="matFpAoSelecionarComprovante(this, 'foto')" />
+          <input type="file" id="mat-fp-inp-cam" accept="image/*" capture="environment" style="display:none;" onchange="matFpAoSelecionarComprovante(this, 'foto')" />
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" onclick="document.getElementById('mat-fp-inp-pdf').click()" style="width:100%;background:rgba(59,130,246,0.16);border:1.5px solid rgba(59,130,246,0.5);color:#93c5fd;padding:10px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
+              <span>📁</span> <span>Buscar Arquivo (PDF)</span>
+            </button>
+            <button type="button" onclick="document.getElementById('mat-fp-inp-foto').click()" style="width:100%;background:rgba(201,168,76,0.16);border:1.5px solid rgba(201,168,76,0.5);color:var(--gold-light);padding:10px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
+              <span>🖼️</span> <span>Buscar Foto</span>
+            </button>
+            <button type="button" onclick="document.getElementById('mat-fp-inp-cam').click()" style="width:100%;background:rgba(37,211,102,0.14);border:1.5px solid rgba(37,211,102,0.45);color:#86efac;padding:10px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
+              <span>📸</span> <span>Tirar Foto</span>
+            </button>
+          </div>
+
+          <!-- Box do comprovante atual em leitura/conferência -->
+          <div id="mat-fp-comp-ativo-box" style="display:none;margin-top:11px;background:rgba(15,20,30,0.95);border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="min-width:0;flex:1;">
+                <div id="mat-fp-comp-nome" style="font-size:12px;font-weight:800;color:#fff;word-break:break-word;">comprovante.pdf</div>
+                <div id="mat-fp-comp-status" style="font-size:11px;color:#fbbf24;margin-top:2px;font-weight:700;">Lendo...</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" onclick="matFpVisualizarAtivo()" style="background:rgba(59,130,246,0.2);border:1px solid rgba(59,130,246,0.5);color:#93c5fd;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ Ver</button>
+                <button type="button" onclick="matFpLerAtivo(true)" style="background:rgba(201,168,76,0.18);border:1px solid rgba(201,168,76,0.5);color:#fde68a;padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">🔍 Ler</button>
+              </div>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label style="font-size:10px;color:#94a3b8;font-weight:800;text-transform:uppercase;">Valor Lido / Pago (R$):</label>
+              <input type="text" id="mat-fp-comp-valor-lido" oninput="matFpAtualizarPreviaCalculo()" placeholder="0,00" style="width:100%;box-sizing:border-box;margin-top:3px;padding:8px 10px;border-radius:8px;background:#080811;border:1.5px solid rgba(37,211,102,0.5);color:#4ade80;font-size:15px;font-weight:900;" />
+            </div>
+            <div id="mat-fp-calculo-resumo" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.03);border-radius:8px;padding:8px;margin-bottom:9px;font-size:11px;"></div>
+            <button type="button" onclick="matFpAplicarComprovante()" style="width:100%;padding:9px;border-radius:9px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">✅ Calcular e Salvar Comprovante</button>
+          </div>
+
+          <div id="mat-fp-lista-salvos" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <button type="button" onclick="matFecharFormaPagamento()" class="btn btn-sec btn-sm" style="width:100%;padding:10px;font-weight:800;justify-content:center;">← Voltar para Valores</button>
     </div>
   </div>
 
@@ -61717,6 +61877,149 @@ async function matCompartilharNativo() {
 }
 window.matCompartilharNativo = matCompartilharNativo;
 
+// ── Forma de Pagamento (Saldo / PIX / Leitura de Comprovantes) ──
+const K_MAT_FP_CFG = 'sdv_material_forma_pagto_cfg';
+const DB_MAT_FP_COMPS = 'sdv_mat_fp_comprovantes_db';
+let _matFpCompAtivo = null;
+let _matFpCompsCache = [];
+
+function _matFpLerCfg() {
+  try {
+    const obj = JSON.parse(localStorage.getItem(K_MAT_FP_CFG) || '{}');
+    return {
+      condicoes: (obj && obj.condicoes) || {},
+      chavesPix: (obj && obj.chavesPix) || {}
+    };
+  } catch(_) {
+    return { condicoes: {}, chavesPix: {} };
+  }
+}
+
+function _matFpSalvarCfg(cfg) {
+  try { localStorage.setItem(K_MAT_FP_CFG, JSON.stringify(cfg || {})); } catch(_) {}
+}
+
+function _matFpScopeKey(empId, empresas) {
+  const arr = empresas || matCarregarEmpresas();
+  if (!empId) return 'geral';
+  const outra = arr.find(e => String(e.id) !== String(empId));
+  if (outra) return [String(empId), String(outra.id)].sort().join('__');
+  return String(empId);
+}
+
+function _matFpObterResumoSync(scopeKey) {
+  try {
+    const raw = JSON.parse(localStorage.getItem('sdv_mat_fp_resumo_' + scopeKey) || '{}');
+    return {
+      totalPago: Math.max(0, Number(raw.totalPago || 0)),
+      qtd: Math.max(0, Number(raw.qtd || 0))
+    };
+  } catch(_) {
+    return { totalPago: 0, qtd: 0 };
+  }
+}
+
+function _matFpAbrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+    const req = indexedDB.open(DB_MAT_FP_COMPS, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('comprovantes')) {
+        db.createObjectStore('comprovantes', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _matFpListarCompsDB(scopeKey) {
+  const keyLs = 'sdv_mat_fp_lista_' + (scopeKey || 'geral');
+  try {
+    const db = await _matFpAbrirDB();
+    const todos = await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readonly');
+      const r = tx.objectStore('comprovantes').getAll();
+      r.onsuccess = () => resolve(Array.isArray(r.result) ? r.result : []);
+      r.onerror = () => reject(r.error);
+    });
+    return todos.filter(x => !scopeKey || x.scopeKey === scopeKey);
+  } catch(_) {
+    try { return JSON.parse(localStorage.getItem(keyLs) || '[]'); } catch(__) { return []; }
+  }
+}
+
+async function _matFpAtualizarResumoLocal(scopeKey) {
+  const lista = await _matFpListarCompsDB(scopeKey);
+  lista.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  const totalPago = Math.round(lista.reduce((s, it) => s + Math.max(0, Number(it.valor || 0)), 0) * 100) / 100;
+  const qtd = lista.length;
+  try {
+    localStorage.setItem('sdv_mat_fp_resumo_' + scopeKey, JSON.stringify({ totalPago, qtd, atualizadoEm: Date.now() }));
+  } catch(_) {}
+  return { lista, totalPago, qtd };
+}
+
+async function _matFpSalvarCompDB(item) {
+  const keyLs = 'sdv_mat_fp_lista_' + (item.scopeKey || 'geral');
+  try {
+    const db = await _matFpAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readwrite');
+      tx.objectStore('comprovantes').put(item);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {
+    const arr = await _matFpListarCompsDB(item.scopeKey);
+    const idx = arr.findIndex(x => x.id === item.id);
+    if (idx >= 0) arr[idx] = item; else arr.push(item);
+    try { localStorage.setItem(keyLs, JSON.stringify(arr)); } catch(__) {}
+  }
+  return await _matFpAtualizarResumoLocal(item.scopeKey);
+}
+
+async function _matFpExcluirCompDB(id, scopeKey) {
+  const keyLs = 'sdv_mat_fp_lista_' + (scopeKey || 'geral');
+  try {
+    const db = await _matFpAbrirDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('comprovantes', 'readwrite');
+      tx.objectStore('comprovantes').delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(_) {
+    const arr = (await _matFpListarCompsDB(scopeKey)).filter(x => x.id !== id);
+    try { localStorage.setItem(keyLs, JSON.stringify(arr)); } catch(__) {}
+  }
+  return await _matFpAtualizarResumoLocal(scopeKey);
+}
+
+function _matFpObterChavePixEmpresa(credId, empresas) {
+  const arr = empresas || matCarregarEmpresas();
+  const cfg = _matFpLerCfg();
+  const saved = cfg.chavesPix[String(credId || '')];
+  if (saved && (saved.chave || saved.favorecido)) {
+    return {
+      chave: saved.chave || '85985749686',
+      favorecido: saved.favorecido || _matNomeEmpresa(credId, arr)
+    };
+  }
+  const emp = arr.find(e => String(e.id) === String(credId));
+  if (String(credId) === 'sd_moveis' || (emp && /sd\s*m[oó]veis/i.test(emp.nome || ''))) {
+    return {
+      chave: (emp && emp.telefone) || '85985749686',
+      favorecido: 'SD Móveis Projetados'
+    };
+  }
+  return {
+    chave: (emp && emp.telefone) || 'Não cadastrada (clique Editar)',
+    favorecido: emp ? emp.nome : 'Empresa Favorecida'
+  };
+}
+
 // ── Modal Valores (Total Materiais / Valores Pagos / Pendentes / Emprestados) ──
 let _matValoresEmpId = '';
 function _matCalcularResumoValoresEmpresa(empId) {
@@ -61759,6 +62062,8 @@ function _matCalcularResumoValoresEmpresa(empId) {
   let totalAPagar = 0, qtdAPagar = 0;
   const devedoresParaEmp = new Set();
   const credoresDaEmp = new Set();
+  const devedoresIds = [];
+  const credoresIds = [];
   const movsPendentesRelacionados = [];
 
   allMovs.forEach(m => {
@@ -61777,31 +62082,62 @@ function _matCalcularResumoValoresEmpresa(empId) {
     if (devId === String(empId)) {
       totalAPagar += valAtual;
       qtdAPagar++;
-      if (credId && credId !== String(empId)) credoresDaEmp.add(_matNomeEmpresa(credId, empresas));
+      if (credId && credId !== String(empId)) {
+        credoresDaEmp.add(_matNomeEmpresa(credId, empresas));
+        credoresIds.push(credId);
+      }
       movsPendentesRelacionados.push(m);
     } else if (credId === String(empId) || String(m.empresaId) === String(empId)) {
       totalAReceber += valAtual;
       qtdAReceber++;
-      if (devId && devId !== 'nenhum') devedoresParaEmp.add(_matNomeEmpresa(devId, empresas));
+      if (devId && devId !== 'nenhum') {
+        devedoresParaEmp.add(_matNomeEmpresa(devId, empresas));
+        devedoresIds.push(devId);
+      }
       movsPendentesRelacionados.push(m);
     }
   });
 
   totalAReceber = Math.round(totalAReceber * 100) / 100;
   totalAPagar = Math.round(totalAPagar * 100) / 100;
-  const saldoPendente = Math.round((totalAReceber - totalAPagar) * 100) / 100;
-  const saldoPendenteAbs = Math.abs(saldoPendente);
+  const saldoPendenteBruto = Math.round((totalAReceber - totalAPagar) * 100) / 100;
+  const saldoBrutoAbs = Math.abs(saldoPendenteBruto);
+
+  const scopeKey = _matFpScopeKey(empId, empresas);
+  const fpResumo = _matFpObterResumoSync(scopeKey);
+  const totalPagoComprovantes = Math.max(0, Number(fpResumo.totalPago || 0));
+  const qtdComprovantesPago = Math.max(0, Number(fpResumo.qtd || 0));
+  const saldoRestanteAbs = Math.max(0, Math.round((saldoBrutoAbs - totalPagoComprovantes) * 100) / 100);
+  const saldoPendente = saldoPendenteBruto > 0.009
+    ? saldoRestanteAbs
+    : (saldoPendenteBruto < -0.009 ? -saldoRestanteAbs : 0);
+  const saldoPendenteAbs = saldoRestanteAbs;
   const qtdPendentes = qtdAReceber + qtdAPagar;
+  const pctPagoFp = saldoBrutoAbs > 0
+    ? Math.min(100, Math.round((totalPagoComprovantes / saldoBrutoAbs) * 100))
+    : (totalPagoComprovantes > 0 ? 100 : 0);
 
   const nomeEmp = empId ? _matNomeEmpresa(empId, empresas) : '';
   const nomeDevedores = Array.from(devedoresParaEmp).join(', ') || 'Outra empresa';
   const nomeCredores = Array.from(credoresDaEmp).join(', ') || 'Outra empresa';
+  const outraPadrao = (empresas.find(e => String(e.id) !== String(empId)) || {}).id || '';
+  let credorPrincipalId = empId || (empresas[0] ? String(empresas[0].id) : 'sd_moveis');
+  let devedorPrincipalId = outraPadrao || credorPrincipalId;
   let textoSaldoPendente = `${qtdPendentes} pendente(s)`;
+
   if (empId && (totalAReceber > 0 || totalAPagar > 0 || qtdPendentes > 0)) {
-    if (saldoPendente > 0.009) {
-      textoSaldoPendente = `${nomeDevedores} deve para ${nomeEmp}`;
-    } else if (saldoPendente < -0.009) {
-      textoSaldoPendente = `${nomeEmp} deve para ${nomeCredores}`;
+    if (saldoPendenteBruto > 0.009) {
+      credorPrincipalId = String(empId);
+      devedorPrincipalId = devedoresIds[0] || outraPadrao || String(empId);
+      textoSaldoPendente = saldoRestanteAbs <= 0.009 && totalPagoComprovantes > 0
+        ? `Quitado (${nomeDevedores} → ${nomeEmp})`
+        : `${nomeDevedores} deve para ${nomeEmp}`;
+    } else if (saldoPendenteBruto < -0.009) {
+      credorPrincipalId = credoresIds[0] || outraPadrao || String(empId);
+      devedorPrincipalId = String(empId);
+      textoSaldoPendente = saldoRestanteAbs <= 0.009 && totalPagoComprovantes > 0
+        ? `Quitado (${nomeEmp} → ${nomeCredores})`
+        : `${nomeEmp} deve para ${nomeCredores}`;
     } else {
       textoSaldoPendente = 'Saldo zerado entre empresas';
     }
@@ -61810,11 +62146,19 @@ function _matCalcularResumoValoresEmpresa(empId) {
   return {
     movs,
     movsPendentesRelacionados,
+    scopeKey,
     totalMateriais, qtdMateriais,
     totalPagos, qtdPagos,
     totalPendentes: saldoPendenteAbs,
     saldoPendente,
     saldoPendenteAbs,
+    saldoPendenteBruto,
+    saldoBrutoAbs,
+    totalPagoComprovantes,
+    qtdComprovantesPago,
+    pctPagoFp,
+    credorPrincipalId,
+    devedorPrincipalId,
     totalAReceber, qtdAReceber,
     totalAPagar, qtdAPagar,
     qtdPendentes,
@@ -61829,6 +62173,10 @@ function matAbrirModalValores(empOverrideId) {
   const m = document.getElementById('modal-mat-valores');
   if (m) m.style.display = 'flex';
   renderModalValoresMaterial();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  _matFpAtualizarResumoLocal(scopeKey).then(() => {
+    if (m && m.style.display === 'flex') renderModalValoresMaterial();
+  }).catch(() => {});
 }
 window.matAbrirModalValores = matAbrirModalValores;
 
@@ -61857,6 +62205,7 @@ function renderModalValoresMaterial() {
   const elPdS = document.getElementById('mat-val-pendentes-sub');
   const elEmp = document.getElementById('mat-val-emprestados');
   const elEmpS = document.getElementById('mat-val-emprestados-sub');
+  const elFpBtnSub = document.getElementById('mat-val-fp-resumo');
 
   if (elTM) elTM.textContent = _matFmtMoeda(res.totalMateriais);
   if (elTMS) elTMS.textContent = `${res.qtdMateriais} lançamento(s) de material`;
@@ -61867,16 +62216,23 @@ function renderModalValoresMaterial() {
     elPd.style.color = res.saldoPendente > 0.009 ? '#4ade80' : (res.saldoPendente < -0.009 ? '#fbbf24' : '#cbd5e1');
   }
   if (elPdS) {
+    const pagoInfo = res.totalPagoComprovantes > 0 ? ` · Pago: ${_matFmtMoeda(res.totalPagoComprovantes)}` : '';
     if (res.totalAReceber > 0 && res.totalAPagar > 0) {
-      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : (res.saldoPendente < -0.009 ? '#fca5a5' : '#cbd5e1')};">${esc(res.textoSaldoPendente)}</span><br>Receber: ${_matFmtMoeda(res.totalAReceber)} · Deve: ${_matFmtMoeda(res.totalAPagar)}`;
+      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : (res.saldoPendente < -0.009 ? '#fca5a5' : '#86efac')};">${esc(res.textoSaldoPendente)}</span><br>Receber: ${_matFmtMoeda(res.totalAReceber)} · Deve: ${_matFmtMoeda(res.totalAPagar)}${pagoInfo}`;
     } else if (res.qtdPendentes > 0) {
-      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : '#fca5a5'};">${esc(res.textoSaldoPendente)}</span> · ${res.qtdPendentes} pendente(s)`;
+      elPdS.innerHTML = `<span style="font-weight:800;color:${res.saldoPendente > 0.009 ? '#86efac' : '#fca5a5'};">${esc(res.textoSaldoPendente)}</span> · ${res.qtdPendentes} pendente(s)${pagoInfo}`;
     } else {
       elPdS.textContent = '0 pendente(s)';
     }
   }
   if (elEmp) elEmp.textContent = _matFmtMoeda(res.totalEmprestados);
   if (elEmpS) elEmpS.textContent = `${res.qtdEmprestados} empréstimo(s) · Pend: ${_matFmtMoeda(res.empPendente)}`;
+
+  if (elFpBtnSub) {
+    const cfg = _matFpLerCfg();
+    const cond = cfg.condicoes[res.scopeKey] || 'PIX';
+    elFpBtnSub.textContent = `${cond} · Pago: ${_matFmtMoeda(res.totalPagoComprovantes)} · Restante: ${_matFmtMoeda(res.saldoPendenteAbs)}`;
+  }
 
   const listEl = document.getElementById('mat-val-lista');
   if (!listEl) return;
@@ -61917,6 +62273,415 @@ function renderModalValoresMaterial() {
       </div>`;
   }).join('');
 }
+
+async function matAbrirFormaPagamento() {
+  const empresas = matCarregarEmpresas();
+  if (!_matValoresEmpId || !empresas.some(e => String(e.id) === String(_matValoresEmpId))) {
+    _matValoresEmpId = _matEmpresaAtivaId || (empresas[0] ? String(empresas[0].id) : 'sd_moveis');
+  }
+  const modal = document.getElementById('modal-mat-forma-pagamento');
+  if (modal) modal.style.display = 'flex';
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const { lista } = await _matFpAtualizarResumoLocal(scopeKey);
+  _matFpCompsCache = lista;
+  renderModalFormaPagamentoMaterial();
+}
+window.matAbrirFormaPagamento = matAbrirFormaPagamento;
+
+function matFecharFormaPagamento() {
+  const modal = document.getElementById('modal-mat-forma-pagamento');
+  if (modal) modal.style.display = 'none';
+  renderModalValoresMaterial();
+}
+window.matFecharFormaPagamento = matFecharFormaPagamento;
+
+function renderModalFormaPagamentoMaterial() {
+  const empresas = matCarregarEmpresas();
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const cfg = _matFpLerCfg();
+  const cond = cfg.condicoes[res.scopeKey] || 'PIX';
+  const pixInfo = _matFpObterChavePixEmpresa(res.credorPrincipalId, empresas);
+  const nomeEmp = _matNomeEmpresa(_matValoresEmpId, empresas);
+  const nomeCred = _matNomeEmpresa(res.credorPrincipalId, empresas);
+  const nomeDev = _matNomeEmpresa(res.devedorPrincipalId, empresas);
+
+  const elNome = document.getElementById('mat-fp-emp-nome');
+  const elTot = document.getElementById('mat-fp-total');
+  const elTotS = document.getElementById('mat-fp-total-sub');
+  const elPag = document.getElementById('mat-fp-pago');
+  const elPagS = document.getElementById('mat-fp-pago-sub');
+  const elSal = document.getElementById('mat-fp-saldo');
+  const elSalS = document.getElementById('mat-fp-saldo-sub');
+  const elCond = document.getElementById('mat-fp-condicao');
+  const elCondS = document.getElementById('mat-fp-condicao-sub');
+  const elPct = document.getElementById('mat-fp-progresso-pct');
+  const elFill = document.getElementById('mat-fp-progress-fill');
+  const elPixSub = document.getElementById('mat-fp-pix-sub');
+  const elChave = document.getElementById('mat-fp-chave-texto');
+  const elFav = document.getElementById('mat-fp-favorecido');
+
+  if (elNome) elNome.textContent = nomeEmp;
+  if (elTot) elTot.textContent = _matFmtMoeda(res.saldoBrutoAbs);
+  if (elTotS) elTotS.textContent = res.saldoBrutoAbs > 0 ? `${nomeDev} deve p/ ${nomeCred}` : 'Sem saldo pendente';
+  if (elPag) elPag.textContent = _matFmtMoeda(res.totalPagoComprovantes);
+  if (elPagS) elPagS.textContent = `✓ ${res.qtdComprovantesPago} comprovante(s) lido(s)`;
+  if (elSal) {
+    elSal.textContent = (res.saldoPendenteAbs === 0 && res.saldoBrutoAbs > 0) ? 'Quitado ✅' : _matFmtMoeda(res.saldoPendenteAbs);
+    elSal.style.color = (res.saldoPendenteAbs === 0 && res.saldoBrutoAbs > 0) ? '#4ade80' : '#fff';
+  }
+  if (elSalS) elSalS.textContent = (res.saldoPendenteAbs === 0 && res.saldoBrutoAbs > 0) ? 'Totalmente pago' : `Restante para ${nomeCred}`;
+  if (elCond) elCond.value = cond;
+  if (elCondS) elCondS.textContent = `${nomeDev} → ${nomeCred}`;
+  if (elPct) elPct.textContent = `${res.pctPagoFp}% Pago`;
+  if (elFill) elFill.style.width = `${res.pctPagoFp}%`;
+  if (elPixSub) elPixSub.textContent = `${nomeCred} · Chave Oficial`;
+  if (elChave) elChave.textContent = pixInfo.chave;
+  if (elFav) elFav.textContent = `Favorecido: ${pixInfo.favorecido}`;
+
+  matFpAtualizarPreviaCalculo();
+  matFpRenderizarListaSalvos(res);
+}
+
+function matFpSalvarCondicao() {
+  const empresas = matCarregarEmpresas();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const el = document.getElementById('mat-fp-condicao');
+  const cfg = _matFpLerCfg();
+  cfg.condicoes[scopeKey] = (el && el.value) || 'PIX';
+  _matFpSalvarCfg(cfg);
+  renderModalValoresMaterial();
+  if (typeof showToast === 'function') showToast(`💳 Forma de pagamento: ${cfg.condicoes[scopeKey]}`, 'success');
+}
+window.matFpSalvarCondicao = matFpSalvarCondicao;
+
+function matFpToggleEditarChave(forceState) {
+  const box = document.getElementById('mat-fp-chave-edit-box');
+  if (!box) return;
+  const abrir = typeof forceState === 'boolean' ? forceState : (box.style.display === 'none' || !box.style.display);
+  box.style.display = abrir ? 'block' : 'none';
+  if (abrir) {
+    const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+    const pixInfo = _matFpObterChavePixEmpresa(res.credorPrincipalId);
+    const iC = document.getElementById('mat-fp-inp-chave');
+    const iF = document.getElementById('mat-fp-inp-favorecido');
+    if (iC) iC.value = pixInfo.chave === 'Não cadastrada (clique Editar)' ? '' : pixInfo.chave;
+    if (iF) iF.value = pixInfo.favorecido || '';
+  }
+}
+window.matFpToggleEditarChave = matFpToggleEditarChave;
+
+function matFpSalvarChavePix() {
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const chave = ((document.getElementById('mat-fp-inp-chave') || {}).value || '').trim();
+  const fav = ((document.getElementById('mat-fp-inp-favorecido') || {}).value || '').trim();
+  if (!chave) { alert('Informe a chave PIX.'); return; }
+  const cfg = _matFpLerCfg();
+  cfg.chavesPix[String(res.credorPrincipalId)] = {
+    chave,
+    favorecido: fav || _matNomeEmpresa(res.credorPrincipalId)
+  };
+  _matFpSalvarCfg(cfg);
+  matFpToggleEditarChave(false);
+  renderModalFormaPagamentoMaterial();
+  if (typeof showToast === 'function') showToast('✅ Chave PIX salva!', 'success');
+}
+window.matFpSalvarChavePix = matFpSalvarChavePix;
+
+function matFpCopiarChavePix() {
+  const el = document.getElementById('mat-fp-chave-texto');
+  const txt = el ? el.textContent.trim() : '';
+  if (!txt || txt.startsWith('Não cadastrada')) { alert('Cadastre uma chave PIX em Editar.'); return; }
+  const done = () => {
+    const lbl = document.getElementById('mat-fp-btn-copiar-txt');
+    if (lbl) {
+      lbl.textContent = '✓ Chave Copiada!';
+      setTimeout(() => { lbl.textContent = '📋 Copiar Chave PIX'; }, 2400);
+    }
+    if (typeof showToast === 'function') showToast('📋 Chave PIX copiada!', 'success');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(done);
+  } else {
+    done();
+  }
+}
+window.matFpCopiarChavePix = matFpCopiarChavePix;
+
+async function _matFpLerTextoArquivo(comp) {
+  if (!comp || !comp.dataUrl) return '';
+  if (comp.tipo === 'pdf') {
+    if (typeof pdfjsLib === 'undefined') throw new Error('Leitor PDF não carregado');
+    if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+    }
+    const base64 = comp.dataUrl.split(',')[1] || '';
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    let txt = '';
+    const paginas = Math.min(pdfDoc.numPages || 1, 3);
+    for (let p = 1; p <= paginas; p++) {
+      const page = await pdfDoc.getPage(p);
+      const tc = await page.getTextContent();
+      const linesMap = {};
+      (tc.items || []).forEach(it => {
+        const y = Math.round((it.transform && it.transform[5]) || 0);
+        if (!linesMap[y]) linesMap[y] = [];
+        linesMap[y].push({ x: (it.transform && it.transform[4]) || 0, str: it.str || '' });
+      });
+      const ys = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+      txt += ys.map(y => linesMap[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ')).join('\n') + '\n';
+    }
+    const valDireto = typeof _mcExtrairMelhorValorTexto === 'function' ? _mcExtrairMelhorValorTexto(txt) : 0;
+    if (valDireto > 0 || txt.trim().length > 25) return txt.trim();
+    if (typeof _mcCarregarTesseract === 'function') {
+      const page1 = await pdfDoc.getPage(1);
+      const vp = page1.getViewport({ scale: 2.0 });
+      const c = document.createElement('canvas');
+      c.width = vp.width;
+      c.height = vp.height;
+      await page1.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const Tess = await _mcCarregarTesseract();
+      const r = await Tess.recognize(c.toDataURL('image/png'), 'por');
+      return (r && r.data && r.data.text) || '';
+    }
+    return txt.trim();
+  }
+
+  if (typeof _mcCarregarTesseract === 'function') {
+    const imgOcrUrl = typeof _mcPrepararImagemParaOcr === 'function'
+      ? await _mcPrepararImagemParaOcr(comp.dataUrl)
+      : comp.dataUrl;
+    const Tess = await _mcCarregarTesseract();
+    const r = await Tess.recognize(imgOcrUrl || comp.dataUrl, 'por');
+    return (r && r.data && r.data.text) || '';
+  }
+  return '';
+}
+
+async function matFpAoSelecionarComprovante(input, tipoForcado) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const empresas = matCarregarEmpresas();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const isPdf = tipoForcado === 'pdf' || (file.type && file.type.includes('pdf')) || /\.pdf$/i.test(file.name);
+  try {
+    let dataUrl = '';
+    if (isPdf) {
+      if (file.size > 15 * 1024 * 1024) { alert('Escolha um PDF de até 15 MB.'); input.value = ''; return; }
+      dataUrl = await new Promise((res, rej) => {
+        const rd = new FileReader();
+        rd.onload = e => res(e.target.result);
+        rd.onerror = () => rej(new Error('Falha ao ler PDF'));
+        rd.readAsDataURL(file);
+      });
+    } else {
+      dataUrl = typeof _comprimirImagemFile === 'function'
+        ? await _comprimirImagemFile(file)
+        : await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = e => res(e.target.result); rd.onerror = rej; rd.readAsDataURL(file); });
+    }
+
+    const cond = (document.getElementById('mat-fp-condicao') || {}).value || 'PIX';
+    _matFpCompAtivo = {
+      id: 'matfp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      scopeKey,
+      empId: String(_matValoresEmpId || ''),
+      condicao: cond,
+      nome: file.name || (isPdf ? 'comprovante.pdf' : 'comprovante.jpg'),
+      tipo: isPdf ? 'pdf' : 'foto',
+      mime: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
+      dataUrl,
+      valor: 0,
+      criadoEm: Date.now()
+    };
+
+    const box = document.getElementById('mat-fp-comp-ativo-box');
+    const nm = document.getElementById('mat-fp-comp-nome');
+    const st = document.getElementById('mat-fp-comp-status');
+    const inpVal = document.getElementById('mat-fp-comp-valor-lido');
+    if (box) box.style.display = 'block';
+    if (nm) nm.textContent = (isPdf ? '📄 ' : '🖼️ ') + _matFpCompAtivo.nome;
+    if (inpVal) inpVal.value = '0,00';
+    if (st) { st.textContent = '⏳ Lendo comprovante automaticamente...'; st.style.color = '#fbbf24'; }
+    matFpAtualizarPreviaCalculo();
+    await matFpLerAtivo(false);
+  } catch(_) {
+    alert('Não foi possível abrir o comprovante selecionado.');
+  }
+  input.value = '';
+}
+window.matFpAoSelecionarComprovante = matFpAoSelecionarComprovante;
+
+async function matFpLerAtivo(manualTrigger) {
+  if (!_matFpCompAtivo) return;
+  const st = document.getElementById('mat-fp-comp-status');
+  const inpVal = document.getElementById('mat-fp-comp-valor-lido');
+  if (st) {
+    st.textContent = _matFpCompAtivo.tipo === 'pdf' ? '⏳ Lendo valores do PDF...' : '⏳ Lendo valores da foto (OCR)...';
+    st.style.color = '#fbbf24';
+  }
+  try {
+    const texto = await _matFpLerTextoArquivo(_matFpCompAtivo);
+    const valLido = typeof _mcExtrairMelhorValorTexto === 'function' ? _mcExtrairMelhorValorTexto(texto) : 0;
+    if (valLido > 0) {
+      _matFpCompAtivo.valor = Math.round(valLido * 100) / 100;
+      if (inpVal) inpVal.value = _matFpCompAtivo.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (st) { st.textContent = `✅ Valor lido automaticamente: ${_matFmtMoeda(_matFpCompAtivo.valor)}`; st.style.color = '#4ade80'; }
+      matFpAtualizarPreviaCalculo();
+      await matFpAplicarComprovante(true);
+    } else {
+      if (st) { st.textContent = '⚠️ Não foi possível identificar o valor sozinho. Digite o valor abaixo.'; st.style.color = '#fbbf24'; }
+      matFpAtualizarPreviaCalculo();
+      if (manualTrigger && inpVal) inpVal.focus();
+    }
+  } catch (err) {
+    if (st) { st.textContent = '⚠️ Leitura indisponível. Digite o valor manualmente abaixo.'; st.style.color = '#fca5a5'; }
+    matFpAtualizarPreviaCalculo();
+  }
+}
+window.matFpLerAtivo = matFpLerAtivo;
+
+function matFpAtualizarPreviaCalculo() {
+  const resumoEl = document.getElementById('mat-fp-calculo-resumo');
+  if (!resumoEl) return;
+  const inpVal = document.getElementById('mat-fp-comp-valor-lido');
+  const valNovo = inpVal && typeof parseNum === 'function' ? Math.max(0, parseNum(inpVal.value || '0')) : 0;
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const totalBase = res.saldoBrutoAbs;
+  const jaSalvos = _matFpCompsCache
+    .filter(c => !_matFpCompAtivo || c.id !== _matFpCompAtivo.id)
+    .reduce((s, c) => s + Math.max(0, Number(c.valor || 0)), 0);
+  const totalPagoProj = jaSalvos + valNovo;
+  const saldoProj = Math.max(0, Math.round((totalBase - totalPagoProj) * 100) / 100);
+  const pctProj = totalBase > 0 ? Math.min(100, Math.round((totalPagoProj / totalBase) * 100)) : 0;
+
+  resumoEl.innerHTML = `
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">TOTAL PENDENTE</div>
+      <div style="color:#fde047;font-weight:900;">${_matFmtMoeda(totalBase)}</div>
+    </div>
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">COMPROVANTE</div>
+      <div style="color:#4ade80;font-weight:900;">${_matFmtMoeda(valNovo)}</div>
+    </div>
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">SALDO APÓS</div>
+      <div style="color:${saldoProj === 0 && totalBase > 0 ? '#4ade80' : '#fff'};font-weight:900;">${saldoProj === 0 && totalBase > 0 ? 'Quitado ✅' : _matFmtMoeda(saldoProj)} (${pctProj}%)</div>
+    </div>`;
+}
+window.matFpAtualizarPreviaCalculo = matFpAtualizarPreviaCalculo;
+
+async function matFpAplicarComprovante(silencioso) {
+  if (!_matFpCompAtivo) return;
+  const inpVal = document.getElementById('mat-fp-comp-valor-lido');
+  const valNum = inpVal && typeof parseNum === 'function' ? Math.max(0, parseNum(inpVal.value || '0')) : 0;
+  if (valNum <= 0) {
+    if (!silencioso) alert('Informe um valor válido maior que zero para calcular.');
+    return;
+  }
+  _matFpCompAtivo.valor = Math.round(valNum * 100) / 100;
+  _matFpCompAtivo.condicao = (document.getElementById('mat-fp-condicao') || {}).value || 'PIX';
+  const { lista } = await _matFpSalvarCompDB(_matFpCompAtivo);
+  _matFpCompsCache = lista;
+  const st = document.getElementById('mat-fp-comp-status');
+  if (st) {
+    st.textContent = `✅ Comprovante aplicado (${_matFmtMoeda(_matFpCompAtivo.valor)}) e calculado sobre o saldo!`;
+    st.style.color = '#4ade80';
+  }
+  renderModalFormaPagamentoMaterial();
+  renderModalValoresMaterial();
+  if (!silencioso && typeof showToast === 'function') {
+    showToast(`🧾 Comprovante de ${_matFmtMoeda(_matFpCompAtivo.valor)} calculado!`, 'success');
+  }
+}
+window.matFpAplicarComprovante = matFpAplicarComprovante;
+
+function matFpRenderizarListaSalvos(resObj) {
+  const wrap = document.getElementById('mat-fp-lista-salvos');
+  if (!wrap) return;
+  const lista = _matFpCompsCache || [];
+  if (!lista.length) {
+    wrap.innerHTML = '';
+    return;
+  }
+  const totalBase = (resObj && resObj.saldoBrutoAbs) || 0;
+  wrap.innerHTML = `
+    <div style="font-size:10.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
+      📎 Comprovantes PIX Calculados (${lista.length})
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      ${lista.map(it => {
+        const pct = totalBase > 0 ? Math.min(100, Math.round(((Number(it.valor) || 0) / totalBase) * 100)) : 0;
+        const dataFmt = it.criadoEm ? new Date(it.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div style="background:rgba(15,20,30,0.88);border:1px solid rgba(37,211,102,0.32);border-radius:10px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              ${it.tipo === 'foto' && it.dataUrl
+                ? `<img src="${it.dataUrl}" alt="" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.2);cursor:pointer;flex-shrink:0;" />`
+                : `<div onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;flex-shrink:0;">📄</div>`}
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;">${esc(it.nome)}</div>
+                <div style="font-size:11px;color:#4ade80;font-weight:800;">${_matFmtMoeda(it.valor)} <span style="color:#94a3b8;font-weight:600;">(${pct}% do total${dataFmt ? ' · ' + dataFmt : ''})</span></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ Ver</button>
+              <button type="button" onclick="matFpEnviarComprovante('${esc(it.id)}')" style="background:rgba(37,211,102,0.18);border:1px solid rgba(37,211,102,0.45);color:#4ade80;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar comprovante">📲</button>
+              <button type="button" onclick="matFpExcluirComprovante('${esc(it.id)}')" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">🗑️</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function matFpVisualizarAtivo() {
+  if (_matFpCompAtivo && _matFpCompAtivo.dataUrl) {
+    await abrirModalAnexoMaterialObj(_matFpCompAtivo);
+  }
+}
+window.matFpVisualizarAtivo = matFpVisualizarAtivo;
+
+async function matFpVisualizarPorId(id) {
+  const it = (_matFpCompsCache || []).find(x => String(x.id) === String(id));
+  if (it && it.dataUrl) await abrirModalAnexoMaterialObj(it);
+}
+window.matFpVisualizarPorId = matFpVisualizarPorId;
+
+async function matFpEnviarComprovante(id) {
+  const it = (_matFpCompsCache || []).find(x => String(x.id) === String(id));
+  if (!it) return;
+  const txt = `💳 *Comprovante de Pagamento (${it.condicao || 'PIX'})*\nValor: *${_matFmtMoeda(it.valor)}*\nArquivo: ${it.nome || ''}`;
+  if (it.dataUrl && navigator.canShare) {
+    try {
+      const resp = await fetch(it.dataUrl);
+      const blob = await resp.blob();
+      const file = new File([blob], it.nome || (it.tipo === 'pdf' ? 'comprovante.pdf' : 'comprovante.jpg'), { type: it.mime || blob.type });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Comprovante de Pagamento', text: txt });
+        return;
+      }
+    } catch(_) {}
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+window.matFpEnviarComprovante = matFpEnviarComprovante;
+
+async function matFpExcluirComprovante(id) {
+  const empresas = matCarregarEmpresas();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const { lista } = await _matFpExcluirCompDB(id, scopeKey);
+  _matFpCompsCache = lista;
+  if (_matFpCompAtivo && String(_matFpCompAtivo.id) === String(id)) {
+    _matFpCompAtivo = null;
+    const box = document.getElementById('mat-fp-comp-ativo-box');
+    if (box) box.style.display = 'none';
+  }
+  renderModalFormaPagamentoMaterial();
+  renderModalValoresMaterial();
+  if (typeof showToast === 'function') showToast('🗑️ Comprovante removido.', 'info');
+}
+window.matFpExcluirComprovante = matFpExcluirComprovante;
 
 // ── Gerar e Enviar Relatório em PDF ──
 function _matPdfStr(s) {
@@ -61975,7 +62740,8 @@ async function matEnviarPdf() {
     page.drawText(_matPdfStr(`Valores Pagos/Quitados: ${_matFmtMoeda(resumo.totalPagos)}`), { x: 310, y: y - 14, size: 10, font: fontBold, color: rgb(0.05, 0.5, 0.22) });
     page.drawText(_matPdfStr(`Saldo Pendente: ${_matFmtMoeda(resumo.saldoPendenteAbs)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: resumo.saldoPendente > 0.009 ? rgb(0.05, 0.45, 0.25) : rgb(0.75, 0.38, 0.04) });
     page.drawText(_matPdfStr(`Valores Emprestados: ${_matFmtMoeda(resumo.totalEmprestados)}`), { x: 310, y: y - 34, size: 10, font: fontBold, color: rgb(0.05, 0.4, 0.7) });
-    page.drawText(_matPdfStr(`${resumo.textoSaldoPendente} (A Receber: ${_matFmtMoeda(resumo.totalAReceber)} | A Pagar: ${_matFmtMoeda(resumo.totalAPagar)})`), { x: 42, y: y - 52, size: 8.5, font: fontBold, color: rgb(0.25, 0.28, 0.36) });
+    const pagoCompTxt = resumo.totalPagoComprovantes > 0 ? ` | Pago Comprov.: ${_matFmtMoeda(resumo.totalPagoComprovantes)}` : '';
+    page.drawText(_matPdfStr(`${resumo.textoSaldoPendente} (Receber: ${_matFmtMoeda(resumo.totalAReceber)} | Pagar: ${_matFmtMoeda(resumo.totalAPagar)}${pagoCompTxt})`), { x: 42, y: y - 52, size: 8.5, font: fontBold, color: rgb(0.25, 0.28, 0.36) });
     y -= 82;
 
     page.drawText(_matPdfStr(`Registros (${itens.length}):`), { x: 34, y, size: 11, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
