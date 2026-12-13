@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.153').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.154').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7224,28 +7224,34 @@
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+      <!-- Quantidade / Unidade (exibido quando não for apenas Valor) -->
+      <div id="mat-qtd-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
-          <label>Material / Descrição *</label>
-          <input type="text" id="mat-inp-desc" list="mat-datalist-estoque" placeholder="Ex: Chapa MDF Branco 15mm, Valor emprestado..." style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;" />
+          <label>Quantidade</label>
+          <input type="number" step="0.01" min="0" id="mat-inp-qtd" value="1" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:800;" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Unidade</label>
+          <select id="mat-inp-un" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;">
+            <option value="un">un</option>
+            <option value="chapa">chapa</option>
+            <option value="m">m</option>
+            <option value="par">par</option>
+            <option value="cx">cx</option>
+            <option value="kg">kg</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Descrição + Valor (mesmo layout amplo de Minha Casa) -->
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Descrição *</label>
+          <input type="text" id="mat-inp-desc" list="mat-datalist-estoque" placeholder="Ex: Chapa MDF Branco, Valor emprestado..." style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;" />
           <datalist id="mat-datalist-estoque"></datalist>
         </div>
         <div class="field" style="margin-bottom:0;">
-          <label>Quantidade</label>
-          <div style="display:flex;gap:4px;">
-            <input type="number" step="0.01" min="0" id="mat-inp-qtd" value="1" style="width:65px;padding:9px 6px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:800;" />
-            <select id="mat-inp-un" style="flex:1;min-width:54px;padding:9px 6px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;">
-              <option value="un">un</option>
-              <option value="chapa">chapa</option>
-              <option value="m">m</option>
-              <option value="par">par</option>
-              <option value="cx">cx</option>
-              <option value="kg">kg</option>
-            </select>
-          </div>
-        </div>
-        <div class="field" style="margin-bottom:0;">
-          <label>Valor (R$)</label>
+          <label>Valor (R$) *</label>
           <input type="text" id="mat-inp-valor" inputmode="decimal" placeholder="0,00" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(201,168,76,0.45);color:var(--gold-light);font-weight:900;" />
         </div>
       </div>
@@ -7271,20 +7277,25 @@
         <input type="text" id="mat-inp-obs" placeholder="Detalhes da entrega, obra, prazo de devolução..." style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;" />
       </div>
 
-      <!-- Foto / Comprovante: Tirar Foto ou Buscar Foto -->
+      <!-- Comprovante: Tirar Foto, Buscar Foto ou Buscar PDF (com leitura automática de valor) -->
       <div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(201,168,76,0.38);border-radius:12px;padding:10px 12px;margin-bottom:12px;">
-        <div style="font-size:11.5px;font-weight:800;color:var(--gold-light);margin-bottom:8px;">📸 Foto / Comprovante do Material (Opcional)</div>
+        <div style="font-size:11.5px;font-weight:800;color:var(--gold-light);margin-bottom:8px;">📎 Comprovante / Recibo (Foto ou PDF — lê valor automaticamente)</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" onclick="document.getElementById('mat-inp-foto-camera').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:120px;font-size:12px;padding:9px 10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;font-weight:800;">
+          <button type="button" onclick="document.getElementById('mat-inp-foto-camera').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:110px;font-size:12px;padding:9px 10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;font-weight:800;">
             📷 Tirar Foto
           </button>
-          <button type="button" onclick="document.getElementById('mat-inp-foto-galeria').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:120px;font-size:12px;padding:9px 10px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);font-weight:800;">
+          <button type="button" onclick="document.getElementById('mat-inp-foto-galeria').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:110px;font-size:12px;padding:9px 10px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);font-weight:800;">
             🖼️ Buscar Foto
           </button>
+          <button type="button" onclick="document.getElementById('mat-inp-pdf').click()" class="btn btn-sec btn-sm" style="flex:1;min-width:110px;font-size:12px;padding:9px 10px;border-color:rgba(248,113,113,0.45);color:#fca5a5;font-weight:800;">
+            📄 Buscar PDF
+          </button>
         </div>
-        <input type="file" id="mat-inp-foto-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotoMaterial(this)" />
-        <input type="file" id="mat-inp-foto-galeria" accept="image/*" style="display:none;" onchange="aoSelecionarFotoMaterial(this)" />
+        <input type="file" id="mat-inp-foto-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotoMaterial(this, 'imagem')" />
+        <input type="file" id="mat-inp-foto-galeria" accept="image/*" style="display:none;" onchange="aoSelecionarFotoMaterial(this, 'imagem')" />
+        <input type="file" id="mat-inp-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="aoSelecionarFotoMaterial(this, 'pdf')" />
         <div id="mat-foto-preview" style="display:none;margin-top:10px;"></div>
+        <div id="mat-ocr-status" style="display:none;margin-top:8px;font-size:11.5px;font-weight:800;padding:8px 10px;border-radius:8px;"></div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -60298,17 +60309,140 @@ async function _matRemoverAnexoIDB(id) {
   } catch(_) {}
 }
 
-async function aoSelecionarFotoMaterial(input) {
+function _matSetOcrStatus(tipo, msg) {
+  const el = document.getElementById('mat-ocr-status');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  el.style.display = 'block';
+  if (tipo === 'loading') {
+    el.style.background = 'rgba(56,189,248,0.12)';
+    el.style.border = '1px solid rgba(56,189,248,0.35)';
+    el.style.color = '#7dd3fc';
+  } else if (tipo === 'ok') {
+    el.style.background = 'rgba(34,197,94,0.14)';
+    el.style.border = '1px solid rgba(34,197,94,0.45)';
+    el.style.color = '#4ade80';
+  } else {
+    el.style.background = 'rgba(245,158,11,0.12)';
+    el.style.border = '1px solid rgba(245,158,11,0.35)';
+    el.style.color = '#fde68a';
+  }
+  el.textContent = msg;
+}
+
+async function _matLerValorComprovanteAuto(file, dataUrl, isPdf) {
+  _matSetOcrStatus('loading', '🔍 Lendo comprovante automaticamente para identificar o valor...');
+  try {
+    let textoExtraido = '';
+    let valor = 0;
+
+    if (isPdf) {
+      if (typeof pdfjsLib !== 'undefined') {
+        if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+        }
+        const ab = file ? await file.arrayBuffer() : Uint8Array.from(atob((dataUrl.split(',')[1] || '')), c => c.charCodeAt(0)).buffer;
+        const pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
+        const paginas = Math.min(pdfDoc.numPages || 1, 3);
+        for (let p = 1; p <= paginas; p++) {
+          const page = await pdfDoc.getPage(p);
+          const tc = await page.getTextContent();
+          const linesMap = {};
+          (tc.items || []).forEach(it => {
+            const y = Math.round((it.transform && it.transform[5]) || 0);
+            if (!linesMap[y]) linesMap[y] = [];
+            linesMap[y].push({ x: (it.transform && it.transform[4]) || 0, str: it.str || '' });
+          });
+          const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+          textoExtraido += sortedYs.map(y => linesMap[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ')).join('\n') + '\n';
+        }
+        valor = typeof _mcExtrairMelhorValorTexto === 'function' ? _mcExtrairMelhorValorTexto(textoExtraido) : 0;
+
+        if (!valor && pdfDoc.numPages >= 1 && typeof _mcCarregarTesseract === 'function') {
+          const page1 = await pdfDoc.getPage(1);
+          const vp = page1.getViewport({ scale: 2.0 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          const Tess = await _mcCarregarTesseract();
+          const res = await Tess.recognize(canvas.toDataURL('image/png'), 'por');
+          textoExtraido = (res && res.data && res.data.text) || '';
+          valor = typeof _mcExtrairMelhorValorTexto === 'function' ? _mcExtrairMelhorValorTexto(textoExtraido) : 0;
+        }
+      }
+    } else if (typeof _mcCarregarTesseract === 'function' && typeof _mcExtrairMelhorValorTexto === 'function') {
+      const imgOcrUrl = typeof _mcPrepararImagemParaOcr === 'function'
+        ? await _mcPrepararImagemParaOcr(file || dataUrl)
+        : dataUrl;
+      if (imgOcrUrl) {
+        const Tess = await _mcCarregarTesseract();
+        const res = await Tess.recognize(imgOcrUrl, 'por');
+        textoExtraido = (res && res.data && res.data.text) || '';
+        valor = _mcExtrairMelhorValorTexto(textoExtraido);
+      }
+    }
+
+    if (valor > 0) {
+      const valFmt = valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const inpVal = document.getElementById('mat-inp-valor');
+      if (inpVal) {
+        inpVal.value = valFmt;
+        inpVal.style.boxShadow = '0 0 0 2px rgba(34,197,94,0.65)';
+        setTimeout(() => { if (inpVal) inpVal.style.boxShadow = ''; }, 2400);
+      }
+      _matSetOcrStatus('ok', `✅ Valor identificado no comprovante: R$ ${valFmt} (preenchido automaticamente)`);
+      if (typeof showToast === 'function') showToast(`✅ Valor R$ ${valFmt} lido do comprovante!`, 'success');
+    } else {
+      _matSetOcrStatus('warn', '⚠️ Comprovante anexado, mas não foi possível identificar o valor automaticamente. Digite o valor manualmente.');
+    }
+  } catch (err) {
+    console.warn('OCR Material:', err);
+    _matSetOcrStatus('warn', '⚠️ Não foi possível ler o valor automaticamente neste comprovante. Digite manualmente.');
+  }
+}
+
+window.matRelerValorComprovante = async function() {
+  if (!_matAnexoAtual || !_matAnexoAtual.dataUrl) return;
+  await _matLerValorComprovanteAuto(null, _matAnexoAtual.dataUrl, _matAnexoAtual.tipo === 'pdf');
+};
+
+async function aoSelecionarFotoMaterial(input, tipoForcado) {
   const file = input && input.files && input.files[0];
   if (!file) return;
+  const isPdf = tipoForcado === 'pdf' || file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (isPdf && file.size > 15 * 1024 * 1024) {
+    alert('Escolha um PDF de até 15 MB.');
+    input.value = '';
+    return;
+  }
   try {
-    const dataUrl = typeof _comprimirImagemFile === 'function'
-      ? await _comprimirImagemFile(file)
-      : await new Promise((res, rej) => { const r = new FileReader(); r.onload = ev => res(ev.target.result); r.onerror = rej; r.readAsDataURL(file); });
-    _matAnexoAtual = { dataUrl, tipo: 'imagem', nome: file.name || 'Foto_Material.jpg' };
+    let dataUrl = '';
+    if (isPdf) {
+      dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = (ev) => res(ev.target.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    } else {
+      dataUrl = typeof _comprimirImagemFile === 'function'
+        ? await _comprimirImagemFile(file)
+        : await new Promise((res, rej) => { const r = new FileReader(); r.onload = ev => res(ev.target.result); r.onerror = rej; r.readAsDataURL(file); });
+    }
+    _matAnexoAtual = {
+      dataUrl,
+      tipo: isPdf ? 'pdf' : 'imagem',
+      nome: file.name || (isPdf ? 'Comprovante.pdf' : 'Comprovante.jpg')
+    };
     renderPreviewFotoMaterial();
+    await _matLerValorComprovanteAuto(file, dataUrl, isPdf);
   } catch(_) {
-    alert('Não foi possível carregar a foto.');
+    alert('Não foi possível carregar o comprovante.');
   }
   input.value = '';
 }
@@ -60316,6 +60450,7 @@ window.aoSelecionarFotoMaterial = aoSelecionarFotoMaterial;
 
 function removerFotoMaterial() {
   _matAnexoAtual = null;
+  _matSetOcrStatus('', '');
   renderPreviewFotoMaterial();
 }
 window.removerFotoMaterial = removerFotoMaterial;
@@ -60329,18 +60464,46 @@ function renderPreviewFotoMaterial() {
     return;
   }
   box.style.display = 'block';
-  box.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.35);border-radius:10px;padding:8px 10px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <img src="${_matAnexoAtual.dataUrl}" onclick="abrirModalFotoMaterialUrl(_matAnexoAtual.dataUrl)" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #22d3ee;cursor:pointer;" />
-        <div>
-          <div style="font-size:12px;font-weight:800;color:#fff;">📸 ${esc(_matAnexoAtual.nome || 'Foto anexada')}</div>
-          <button type="button" onclick="abrirModalFotoMaterialUrl(_matAnexoAtual.dataUrl)" style="background:none;border:none;color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;padding:0;">👁️ Ampliar Foto</button>
+  if (_matAnexoAtual.tipo === 'pdf') {
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:8px 12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+          <span style="font-size:20px;">📄</span>
+          <span style="font-size:12px;font-weight:800;color:#fecaca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(_matAnexoAtual.nome || 'Documento.pdf')}</span>
         </div>
-      </div>
-      <button type="button" onclick="removerFotoMaterial()" class="btn btn-danger btn-sm" style="padding:5px 10px;font-size:11px;">🗑️ Remover</button>
-    </div>`;
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="matRelerValorComprovante()" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(201,168,76,0.45);color:var(--gold-light);">🔍 Ler Valor</button>
+          <button type="button" onclick="abrirModalAnexoMaterialObj(_matAnexoAtual)" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;">👁️ Ver PDF</button>
+          <button type="button" onclick="removerFotoMaterial()" class="btn btn-danger btn-sm" style="padding:4px 9px;font-size:11px;">✕</button>
+        </div>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.35);border-radius:10px;padding:8px 10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="${_matAnexoAtual.dataUrl}" onclick="abrirModalFotoMaterialUrl(_matAnexoAtual.dataUrl)" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid #22d3ee;cursor:pointer;" />
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#fff;">📸 ${esc(_matAnexoAtual.nome || 'Foto anexada')}</div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="button" onclick="abrirModalFotoMaterialUrl(_matAnexoAtual.dataUrl)" style="background:none;border:none;color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;padding:0;">👁️ Ampliar Foto</button>
+              <button type="button" onclick="matRelerValorComprovante()" style="background:none;border:none;color:var(--gold-light);font-size:11px;font-weight:800;cursor:pointer;padding:0;">🔍 Ler Valor</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="removerFotoMaterial()" class="btn btn-danger btn-sm" style="padding:5px 10px;font-size:11px;">🗑️ Remover</button>
+      </div>`;
+  }
 }
+
+async function abrirModalAnexoMaterialObj(anexoObj) {
+  if (!anexoObj || !anexoObj.dataUrl) return;
+  if (anexoObj.tipo === 'pdf' && typeof abrirAnexoMinhaCasaModal === 'function') {
+    await abrirAnexoMinhaCasaModal(anexoObj);
+    return;
+  }
+  abrirModalFotoMaterialUrl(anexoObj.dataUrl);
+}
+window.abrirModalAnexoMaterialObj = abrirModalAnexoMaterialObj;
 
 function abrirModalFotoMaterialUrl(dataUrl) {
   if (!dataUrl) return;
@@ -60357,10 +60520,10 @@ window.abrirModalFotoMaterialUrl = abrirModalFotoMaterialUrl;
 async function visualizarFotoMaterial(id) {
   const anexo = await _matCarregarAnexoIDB(id);
   if (!anexo || !anexo.dataUrl) {
-    alert('Foto não encontrada neste aparelho.');
+    alert('Comprovante não encontrado neste aparelho.');
     return;
   }
-  abrirModalFotoMaterialUrl(anexo.dataUrl);
+  await abrirModalAnexoMaterialObj(anexo);
 }
 window.visualizarFotoMaterial = visualizarFotoMaterial;
 
@@ -60593,8 +60756,15 @@ function _matPopularSelectsForm(empSel, parceiraSel, devedorSel) {
   }
 }
 
+function _matAtualizarVisibilidadeQtd(tipo) {
+  const wrap = document.getElementById('mat-qtd-wrap');
+  if (!wrap) return;
+  wrap.style.display = (tipo === 'valor' || tipo === 'emprestado') ? 'none' : 'grid';
+}
+
 function matAoMudarDirecaoForm() {
   const tipo = (document.getElementById('mat-inp-tipo') || {}).value || 'entrada';
+  _matAtualizarVisibilidadeQtd(tipo);
   const empId = (document.getElementById('mat-inp-empresa') || {}).value || '';
   const parId = (document.getElementById('mat-inp-parceira') || {}).value || '';
   const elDiv = document.getElementById('mat-inp-tipo-divida');
@@ -60666,8 +60836,10 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
       (tipoInicial === 'valor' || tipoInicial === 'emprestado') ? 'deve_valor' : (tipoInicial === 'devolucao' ? 'quitado' : 'deve_material');
     document.getElementById('mat-inp-obs').value = '';
     _matAnexoAtual = null;
+    _matSetOcrStatus('', '');
     renderPreviewFotoMaterial();
     matAoMudarDirecaoForm();
+    _matAtualizarVisibilidadeQtd(tipoInicial);
   }
   box.style.display = 'block';
   try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {}
@@ -60823,6 +60995,7 @@ window.matAbrirDevolucaoPorDevedor = matAbrirDevolucaoPorDevedor;
 
 function matFecharFormMov() {
   _matAnexoAtual = null;
+  _matSetOcrStatus('', '');
   renderPreviewFotoMaterial();
   const box = document.getElementById('mat-form-box');
   if (box) box.style.display = 'none';
@@ -60883,6 +61056,7 @@ async function matSalvarMov() {
     credorId,
     obs,
     temFoto,
+    anexoTipo: temFoto ? _matAnexoAtual.tipo : '',
     atualizadoEm: new Date().toISOString()
   };
 
@@ -60931,7 +61105,9 @@ async function matEditarMov(id) {
   document.getElementById('mat-inp-valor').value = m.valor > 0 ? Number(m.valor).toFixed(2).replace('.', ',') : '';
   document.getElementById('mat-inp-tipo-divida').value = m.statusDivida || 'quitado';
   document.getElementById('mat-inp-obs').value = m.obs || '';
+  _matAtualizarVisibilidadeQtd(m.tipo || 'entrada');
   _matAnexoAtual = m.temFoto ? (await _matCarregarAnexoIDB(m.id)) : null;
+  _matSetOcrStatus('', '');
   renderPreviewFotoMaterial();
 }
 window.matEditarMov = matEditarMov;
