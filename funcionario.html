@@ -20827,6 +20827,15 @@
         _sffAtualizarUIPeriodo();
         const colab = (typeof obterFuncionarioAtivoPonto === 'function') ? obterFuncionarioAtivoPonto() : { id: 100, nome: 'Samuel David', cargo: 'Colaborador' };
         if (!colab) return;
+        try {
+          localStorage.setItem('sdv_sff_estado_ativo', JSON.stringify({
+            modo: window._sffPeriodoModo || 'todos',
+            offset: Number(window._sffPeriodoOffset || 0),
+            funcId: colab.id || '',
+            funcNome: colab.nome || '',
+            atualizadoEm: Date.now()
+          }));
+        } catch(_) {}
 
         const periodoInfo = _sffObterIntervaloPeriodo(window._sffPeriodoModo || 'todos', window._sffPeriodoOffset || 0);
         const funcKey = _obterKeyPixFuncionario(colab);
