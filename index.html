@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.159').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.160').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -31320,6 +31320,18 @@ function abrirModalPagarDoCaixa(tipo = 'comissoes', funcPreSel) {
   if (funcPreSel) {
     _finPgcFuncFiltro = funcPreSel;
   }
+  if (_finPgcTipo === 'funcionarios') {
+    try {
+      const sffEst = JSON.parse(localStorage.getItem('sdv_sff_estado_ativo') || 'null');
+      if (sffEst && sffEst.modo) {
+        _finPgcFuncPeriodo = sffEst.modo || 'todos';
+        _finPgcFuncPeriodoOffset = Number(sffEst.offset || 0);
+      }
+      if (!funcPreSel && sffEst && sffEst.funcNome) {
+        _finPgcFuncFiltro = sffEst.funcNome;
+      }
+    } catch(_) {}
+  }
   const modal = document.getElementById('modal-fin-pagar-do-caixa');
   if (!modal) return;
   const formaSel = document.getElementById('fin-pgc-forma');
@@ -31566,32 +31578,60 @@ function _finPgcRenderizar() {
 
     // Coletar lista única de funcionários cadastrados (mesma origem do Setor Financeiro Funcionários) + batidas
     const mapaFuncs = new Map();
-    const regFunc = (nome) => {
+    const nomesFicticios = ['lucas ferreira', 'rafael alencar', 'camila rocha', 'juliana costa'];
+    const regFunc = (nome, idOpt) => {
       const nm = String(nome || '').trim();
       const kn = _finPgcNormNome(nm);
       if (!kn || kn === 'admin' || kn === 'empresa' || kn.includes('administrador')) return;
+      if (nomesFicticios.some(f => kn.includes(f))) return;
       if (!mapaFuncs.has(kn)) {
-        mapaFuncs.set(kn, { nome: nm, norm: kn, diariasPend: 0, combPend: 0, almPend: 0, vales: 0, batidasRefs: [] });
+        mapaFuncs.set(kn, { id: idOpt || '', nome: nm, norm: kn, diariasPend: 0, combPend: 0, almPend: 0, vales: 0, pixSff: 0, batidasRefs: [] });
+      } else if (idOpt && !mapaFuncs.get(kn).id) {
+        mapaFuncs.get(kn).id = idOpt;
       }
     };
     try {
+      if (typeof funcionariosLista !== 'undefined' && Array.isArray(funcionariosLista)) {
+        funcionariosLista.forEach(f => { if (f && f.nome) regFunc(f.nome, f.id); });
+      }
       const empIdF = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
+      const chavesFunc = ['sdv_funcionarios_' + empIdF, 'sdv_funcionarios', 'sdv_funcionarios_custom'];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('sdv_funcionarios_') && !chavesFunc.includes(k)) chavesFunc.push(k);
+      }
       const addArrF = (raw) => {
         if (!raw) return;
         const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) arr.forEach(f => regFunc(typeof f === 'string' ? f : (f && f.nome)));
+        if (Array.isArray(arr)) arr.forEach(f => {
+          if (typeof f === 'string') regFunc(f);
+          else if (f && f.nome) regFunc(f.nome, f.id);
+        });
       };
-      addArrF(localStorage.getItem('sdv_funcionarios_' + empIdF));
-      addArrF(localStorage.getItem('sdv_funcionarios'));
-      addArrF(localStorage.getItem('sdv_funcionarios_custom'));
+      chavesFunc.forEach(k => { try { addArrF(localStorage.getItem(k)); } catch(_) {} });
       const cfgF = JSON.parse(localStorage.getItem('sdv_dados_funcionarios_config') || '{}');
-      Object.values(cfgF || {}).forEach(c => { if (c && c.nome) regFunc(c.nome); });
+      Object.values(cfgF || {}).forEach(c => { if (c && c.nome) regFunc(c.nome, c.id); });
     } catch(_) {}
-    if (!mapaFuncs.size && typeof _obterTodosFuncionariosComissoes === 'function') {
-      _obterTodosFuncionariosComissoes().forEach(f => regFunc(f && f.nome));
+    if (typeof obterFuncionariosCadastrados === 'function') {
+      try { obterFuncionariosCadastrados().forEach(f => regFunc(f && f.nome, f && f.id)); } catch(_) {}
+    } else if (!mapaFuncs.size && typeof _obterTodosFuncionariosComissoes === 'function') {
+      _obterTodosFuncionariosComissoes().forEach(f => regFunc(f && f.nome, f && f.id));
     }
     regFunc('Samuel David');
     bats.forEach(b => { if (b && b.funcionario) regFunc(b.funcionario); });
+
+    // Ler eventuais comprovantes PIX já aplicados no Setor Financeiro Funcionários
+    for (const f of mapaFuncs.values()) {
+      try {
+        const fk1 = f.id ? ('func_' + f.id) : '';
+        const fk2 = 'func_' + String(f.nome || 'geral').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const rawPix = (fk1 && localStorage.getItem('sdv_fpix_resumo_' + fk1)) || localStorage.getItem('sdv_fpix_resumo_' + fk2);
+        if (rawPix) {
+          const parsedPix = JSON.parse(rawPix);
+          f.pixSff = Math.max(0, Number((parsedPix && parsedPix.totalPago) || 0));
+        }
+      } catch(_) {}
+    }
 
     bats.forEach(b => {
       if (!b || b.jornada === 'falta') return;
@@ -31641,7 +31681,7 @@ function _finPgcRenderizar() {
     if (selFunc) {
       selFunc.innerHTML = '<option value="todos">👷 Todos os Funcionários</option>' +
         funcsArr.map(f => {
-          const liq = Math.max(0, f.diariasPend + f.combPend - f.vales);
+          const liq = Math.max(0, f.diariasPend + f.combPend - f.vales - (f.pixSff || 0));
           return `<option value="${esc(f.nome)}" ${_finPgcNormNome(_finPgcFuncFiltro) === f.norm ? 'selected' : ''}>👷 ${esc(f.nome)} (A pagar: ${fmtMoedaFin(liq)})</option>`;
         }).join('');
     }
@@ -31671,12 +31711,13 @@ function _finPgcRenderizar() {
     if (_finPgcFuncModo === 'resumo') {
       funcsArr.forEach((f, idx) => {
         if (!matchFunc(f.nome)) return;
-        const liq = Math.max(0, f.diariasPend + f.combPend - f.vales);
+        const liq = Math.max(0, f.diariasPend + f.combPend - f.vales - (f.pixSff || 0));
         if (liq <= 0 && !f.batidasRefs.length) return;
         const detPartes = [];
         if (f.diariasPend > 0) detPartes.push('Diárias: ' + fmtMoedaFin(f.diariasPend));
         if (f.combPend > 0) detPartes.push('Comb: ' + fmtMoedaFin(f.combPend));
         if (f.vales > 0) detPartes.push('Vales: -' + fmtMoedaFin(f.vales));
+        if ((f.pixSff || 0) > 0) detPartes.push('PIX SFF: -' + fmtMoedaFin(f.pixSff));
         if (!detPartes.length) detPartes.push(periodoInfo.label);
         itens.push({
           key: `f_res_${idx}_${f.norm}`,
@@ -31728,16 +31769,29 @@ function _finPgcRenderizar() {
         }
       });
       funcsArr.forEach((f, idx) => {
-        if (!matchFunc(f.nome) || f.vales <= 0) return;
-        itens.push({
-          key: `f_vale_${idx}_${f.norm}`,
-          origem: 'func_vale_abatimento',
-          funcNome: f.nome,
-          titulo: `💸 ${f.nome} · Abatimento de Vales`,
-          sub: `Vales descontados no período (${periodoInfo.modo === 'todos' ? 'Geral' : periodoInfo.label})`,
-          valor: -f.vales,
-          checked: true
-        });
+        if (!matchFunc(f.nome)) return;
+        if (f.vales > 0) {
+          itens.push({
+            key: `f_vale_${idx}_${f.norm}`,
+            origem: 'func_vale_abatimento',
+            funcNome: f.nome,
+            titulo: `💸 ${f.nome} · Abatimento de Vales`,
+            sub: `Vales descontados no período (${periodoInfo.modo === 'todos' ? 'Geral' : periodoInfo.label})`,
+            valor: -f.vales,
+            checked: true
+          });
+        }
+        if ((f.pixSff || 0) > 0) {
+          itens.push({
+            key: `f_pixsff_${idx}_${f.norm}`,
+            origem: 'func_vale_abatimento',
+            funcNome: f.nome,
+            titulo: `🧾 ${f.nome} · Comprovante PIX (Setor Financeiro)`,
+            sub: `Já abatido via Comprovante PIX no Setor Financeiro`,
+            valor: -f.pixSff,
+            checked: true
+          });
+        }
       });
     }
   }
