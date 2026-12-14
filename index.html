@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.157').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.158').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2613,6 +2613,7 @@
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('almoco')" style="flex:1;min-width:105px;padding:6px 8px;border-radius:8px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.14);color:#fda4af;font-size:10.5px;font-weight:800;cursor:pointer;">🍛 Pagar Almoço/Rest.</button>
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('funcionarios')" style="flex:1;min-width:105px;padding:6px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:10.5px;font-weight:800;cursor:pointer;">👷 Pagar Funcionários</button>
           <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('material')" style="flex:1;min-width:115px;padding:6px 8px;border-radius:8px;border:1px solid rgba(234,179,8,0.45);background:rgba(234,179,8,0.14);color:#fde047;font-size:10.5px;font-weight:800;cursor:pointer;">📦 Pagar Pedido Material</button>
+          <button type="button" onclick="event.stopPropagation();abrirModalPagarDoCaixa('escritorio')" style="flex:1;min-width:110px;padding:6px 8px;border-radius:8px;border:1px solid rgba(168,85,247,0.5);background:rgba(168,85,247,0.16);color:#d8b4fe;font-size:10.5px;font-weight:800;cursor:pointer;">🏢 Pagar Escritório</button>
           <button type="button" onclick="event.stopPropagation();abrirDirecionamentoDoCaixa()" style="flex:1;min-width:110px;padding:6px 8px;border-radius:8px;border:1px solid rgba(139,92,246,0.5);background:rgba(139,92,246,0.18);color:#c4b5fd;font-size:10.5px;font-weight:800;cursor:pointer;">🎯 Direcionamento</button>
         </div>
       </div>
@@ -2856,6 +2857,16 @@
           <button type="button" id="fin-pgc-tab-almoco" onclick="abrirModalPagarDoCaixa('almoco')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(251,113,133,0.45);background:rgba(251,113,133,0.14);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">🍛 Almoço/Rest.</button>
           <button type="button" id="fin-pgc-tab-funcionarios" onclick="abrirModalPagarDoCaixa('funcionarios')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;">👷 Funcionários</button>
           <button type="button" id="fin-pgc-tab-material" onclick="abrirModalPagarDoCaixa('material')" style="padding:8px 6px;border-radius:9px;border:1px solid rgba(234,179,8,0.45);background:rgba(234,179,8,0.14);color:#fde047;font-size:11px;font-weight:800;cursor:pointer;">📦 Pedido Material</button>
+          <button type="button" id="fin-pgc-tab-escritorio" onclick="abrirModalPagarDoCaixa('escritorio')" style="grid-column:1 / -1;padding:8px 6px;border-radius:9px;border:1px solid rgba(168,85,247,0.5);background:rgba(168,85,247,0.16);color:#d8b4fe;font-size:11px;font-weight:800;cursor:pointer;">🏢 Escritório</button>
+        </div>
+
+        <div id="fin-pgc-escritorio-wrap" style="display:none;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.35);border-radius:12px;padding:10px;margin-bottom:8px;">
+          <div id="fin-pgc-esc-resumo" style="font-size:11px;color:#e9d5ff;font-weight:800;margin-bottom:8px;">🏢 Contas &amp; Despesas do Escritório</div>
+          <div style="display:grid;grid-template-columns:1fr 110px;gap:6px;margin-bottom:7px;">
+            <input type="text" id="fin-pgc-esc-desc" placeholder="Ex: Aluguel, Energia, Internet..." oninput="finPgcAtualizarTotais()" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(168,85,247,0.45);background:#15182b;color:#fff;font-size:12px;" />
+            <input type="text" id="fin-pgc-esc-val" placeholder="R$ 0,00" inputmode="decimal" oninput="finPgcAtualizarTotais()" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(168,85,247,0.45);background:#15182b;color:#4ade80;font-size:12px;font-weight:800;" />
+          </div>
+          <button type="button" onclick="finPgcAdicionarContaEscritorio()" style="width:100%;padding:7px;border-radius:8px;border:1px solid rgba(168,85,247,0.55);background:rgba(168,85,247,0.22);color:#e9d5ff;font-size:11.5px;font-weight:900;cursor:pointer;">➕ Adicionar Conta do Escritório à Lista</button>
         </div>
 
         <div id="fin-pgc-mat-pasta-wrap" style="display:none;margin-bottom:8px;">
@@ -7569,8 +7580,38 @@
         </div>
       </div>
 
+      <!-- Seletor Rápido: PIX vs Dinheiro em Espécie -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <button type="button" id="mat-fp-tab-pix" onclick="matFpSelecionarAbaPagamento('PIX')" style="padding:10px 8px;border-radius:11px;border:1.5px solid #25D366;background:rgba(37,211,102,0.18);color:#86efac;font-size:12px;font-weight:900;cursor:pointer;">⚡ Pagamento via PIX</button>
+        <button type="button" id="mat-fp-tab-dinheiro" onclick="matFpSelecionarAbaPagamento('Dinheiro Espécie')" style="padding:10px 8px;border-radius:11px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:12px;font-weight:900;cursor:pointer;">💵 Dinheiro em Espécie</button>
+      </div>
+
+      <!-- Card Pagamento em Dinheiro em Espécie -->
+      <div id="mat-fp-dinheiro-card" style="display:none;background:rgba(16,32,20,0.72);border:1.5px solid rgba(34,197,94,0.55);border-radius:14px;padding:13px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(34,197,94,0.18);border:1.5px solid #22c55e;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💵</div>
+          <div>
+            <div style="font-size:14.5px;font-weight:900;color:#fff;">Pagamento em Dinheiro em Espécie</div>
+            <div style="font-size:11px;color:#86efac;">Informe o valor pago em espécie para abater automaticamente do saldo pendente</div>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <label style="font-size:10.5px;color:#cbd5e1;font-weight:800;">Valor Pago em Dinheiro (R$) *:</label>
+            <button type="button" onclick="matFpPreencherSaldoDinheiro()" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(34,197,94,0.5);background:rgba(34,197,94,0.18);color:#86efac;font-size:10.5px;font-weight:800;cursor:pointer;">💰 Preencher Saldo</button>
+          </div>
+          <input type="text" id="mat-fp-dinheiro-valor" inputmode="decimal" oninput="matFpAtualizarPreviaDinheiro()" placeholder="0,00" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#080811;border:1.5px solid rgba(34,197,94,0.55);color:#4ade80;font-size:16px;font-weight:900;" />
+        </div>
+        <div style="margin-bottom:9px;">
+          <label style="font-size:10.5px;color:#cbd5e1;font-weight:800;display:block;margin-bottom:4px;">Observação / Quem recebeu (opcional):</label>
+          <input type="text" id="mat-fp-dinheiro-obs" placeholder="Ex: Entregue em mãos para SD Móveis" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:12px;" />
+        </div>
+        <div id="mat-fp-dinheiro-resumo" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.03);border-radius:8px;padding:8px;margin-bottom:10px;font-size:11px;"></div>
+        <button type="button" onclick="matFpRegistrarDinheiro()" style="width:100%;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(34,197,94,0.3);">✅ Registrar Pagamento em Dinheiro</button>
+      </div>
+
       <!-- Card Pagamento via PIX + Enviar & Ler Comprovante -->
-      <div style="background:rgba(8,22,18,0.68);border:1.5px solid rgba(37,211,102,0.45);border-radius:14px;padding:13px;margin-bottom:12px;">
+      <div id="mat-fp-pix-card" style="background:rgba(8,22,18,0.68);border:1.5px solid rgba(37,211,102,0.45);border-radius:14px;padding:13px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
             <div style="width:36px;height:36px;border-radius:10px;background:rgba(37,211,102,0.16);border:1.5px solid #25D366;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">⚡</div>
@@ -7652,10 +7693,10 @@
             <div id="mat-fp-calculo-resumo" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,0.03);border-radius:8px;padding:8px;margin-bottom:9px;font-size:11px;"></div>
             <button type="button" onclick="matFpAplicarComprovante()" style="width:100%;padding:9px;border-radius:9px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">✅ Calcular e Salvar Comprovante</button>
           </div>
-
-          <div id="mat-fp-lista-salvos" style="margin-top:12px;"></div>
         </div>
       </div>
+
+      <div id="mat-fp-lista-salvos" style="margin-bottom:12px;"></div>
 
       <button type="button" onclick="matFecharFormaPagamento()" class="btn btn-sec btn-sm" style="width:100%;padding:10px;font-weight:800;justify-content:center;">← Voltar para Valores</button>
     </div>
@@ -30380,14 +30421,17 @@ function finRenderizarModalDetalheStatus() {
   }
 
   listaEl.innerHTML = filtrados.map(it => `
-    <div style="background:rgba(255,255,255,0.035);border:1px solid ${it.isPago ? 'rgba(34,197,94,0.35)' : 'rgba(250,204,21,0.35)'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div style="background:${it.isPago ? 'rgba(34,197,94,0.08)' : 'rgba(255,255,255,0.035)'};border:1px solid ${it.isPago ? 'rgba(34,197,94,0.45)' : 'rgba(250,204,21,0.35)'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <div style="flex:1;min-width:170px;">
-        <div style="font-size:12.5px;font-weight:800;color:#fff;">${esc(it.titulo)}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:800;color:#fff;">${esc(it.titulo)}</span>
+          <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:${it.isPago ? 'rgba(34,197,94,0.22)' : 'rgba(250,204,21,0.16)'};border:1px solid ${it.isPago ? '#22c55e' : '#eab308'};color:${it.isPago ? '#4ade80' : '#fde047'};">${it.isPago ? '✅ PAGO' : '⏳ PENDENTE'}</span>
+        </div>
         <div style="font-size:11px;color:var(--muted);margin-top:2px;">📅 ${esc(it.data || 'Sem data')} · ${esc(it.forma || '')}</div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong style="font-size:14px;color:${it.isPago ? '#4ade80' : '#fde047'};">${fmtMoedaFin(it.valor)}</strong>
-        <button type="button" onclick="finAlternarStatusDetalhe('${esc(it.origem)}','${esc(it.id)}','${esc(it.criadoEm || '')}','${esc(it.campo)}')" style="padding:5px 9px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.2)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
+        <button type="button" onclick="finAlternarStatusDetalhe('${esc(it.origem)}','${esc(it.id)}','${esc(it.criadoEm || '')}','${esc(it.campo)}')" style="padding:5px 9px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.22)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
           ${it.isPago ? '↩️ Pendente' : '✅ Marcar Pago'}
         </button>
       </div>
@@ -30395,6 +30439,7 @@ function finRenderizarModalDetalheStatus() {
 }
 
 function finAlternarStatusDetalhe(origem, id, criadoEm, campo) {
+  let virouPago = false;
   if (origem === 'ponto_almoco' || origem === 'almoco_reg') {
     if (typeof alternarStatusAlmocoRelatorio === 'function') {
       alternarStatusAlmocoRelatorio(id);
@@ -30405,18 +30450,30 @@ function finAlternarStatusDetalhe(origem, id, criadoEm, campo) {
       const b = Array.isArray(bats) ? bats.find(x => (id && String(x.id || '') === String(id)) || (criadoEm && String(x.criadoEm || '') === String(criadoEm))) : null;
       if (b) {
         if (campo === 'almoco' && b.almoco) {
-          b.almoco.status = String(b.almoco.status || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+          const eraPago = String(b.almoco.status || '').toLowerCase().includes('pago');
+          b.almoco.status = eraPago ? 'Pendente' : 'Pago';
+          virouPago = !eraPago;
         } else if (campo === 'combustivel' && b.combustivel) {
-          b.combustivel.status = String(b.combustivel.status || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+          const eraPago = String(b.combustivel.status || '').toLowerCase().includes('pago');
+          b.combustivel.status = eraPago ? 'Pendente' : 'Pago';
+          virouPago = !eraPago;
         } else {
-          b.statusPagamento = String(b.statusPagamento || '').toLowerCase().includes('pago') ? 'Pendente' : 'Pago';
+          const eraPago = String(b.statusPagamento || '').toLowerCase().includes('pago');
+          b.statusPagamento = eraPago ? 'Pendente' : 'Pago';
+          virouPago = !eraPago;
         }
         localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
       }
     } catch(_) {}
   }
+  try { window.dispatchEvent(new Event('storage')); } catch(_) {}
   renderFinanceiro();
   finRenderizarModalDetalheStatus();
+  const modalPgc = document.getElementById('modal-fin-pagar-do-caixa');
+  if (modalPgc && modalPgc.style.display === 'flex' && typeof _finPgcRenderizar === 'function') {
+    _finPgcRenderizar();
+  }
+  if (virouPago && typeof showToast === 'function') showToast('✅ Item identificado como PAGO!', 'success');
 }
 
 window.abrirModalFinDetalheStatus = abrirModalFinDetalheStatus;
@@ -31308,7 +31365,7 @@ function _finPgcRenderizar() {
   const elCaixa = document.getElementById('fin-pgc-caixa-atual');
   if (elCaixa) elCaixa.textContent = fmtMoedaFin(saldoAtual);
 
-  ['comissoes', 'almoco', 'funcionarios', 'material'].forEach(t => {
+  ['comissoes', 'almoco', 'funcionarios', 'material', 'escritorio'].forEach(t => {
     const b = document.getElementById('fin-pgc-tab-' + t);
     if (!b) return;
     b.style.outline = t === _finPgcTipo ? '2px solid #fff' : 'none';
@@ -31317,6 +31374,9 @@ function _finPgcRenderizar() {
 
   const matWrap = document.getElementById('fin-pgc-mat-pasta-wrap');
   if (matWrap) matWrap.style.display = _finPgcTipo === 'material' ? 'block' : 'none';
+
+  const escWrap = document.getElementById('fin-pgc-escritorio-wrap');
+  if (escWrap) escWrap.style.display = _finPgcTipo === 'escritorio' ? 'block' : 'none';
 
   const funcCtrlWrap = document.getElementById('fin-pgc-func-controls-wrap');
   if (funcCtrlWrap) funcCtrlWrap.style.display = _finPgcTipo === 'funcionarios' ? 'block' : 'none';
@@ -31401,6 +31461,55 @@ function _finPgcRenderizar() {
         checked: true
       });
     });
+  } else if (_finPgcTipo === 'escritorio') {
+    let contasEsc = [];
+    try {
+      contasEsc = JSON.parse(localStorage.getItem('sdv_escritorio_contas') || '[]');
+      if (!Array.isArray(contasEsc)) contasEsc = [];
+    } catch(_) { contasEsc = []; }
+    const escDir = (typeof _finCalcularResumoCategoriasDirecionamento === 'function')
+      ? (_finCalcularResumoCategoriasDirecionamento().escritorio || { total: 0, confirmado: 0 })
+      : { total: 0, confirmado: 0 };
+    const totalPagoEsc = contasEsc.filter(c => c && c.status === 'pago').reduce((s, c) => s + Number(c.valor || 0), 0);
+    const elEscRes = document.getElementById('fin-pgc-esc-resumo');
+    if (elEscRes) {
+      const saldoEsc = Math.max(0, Number(escDir.total || 0) - totalPagoEsc);
+      elEscRes.innerHTML = `🏢 O.S. Escritório: <strong style="color:#d8b4fe;">${fmtMoedaFin(escDir.total || 0)}</strong> · Pago: <strong style="color:#4ade80;">${fmtMoedaFin(totalPagoEsc)}</strong> · Disp.: <strong style="color:#fde047;">${fmtMoedaFin(saldoEsc)}</strong>`;
+    }
+    contasEsc.filter(c => c && c.status !== 'pago' && Number(c.valor || 0) > 0).forEach((c, idx) => {
+      itens.push({
+        key: 'esc_' + (c.id || idx),
+        origem: 'escritorio_conta',
+        id: c.id || '',
+        titulo: `🏢 ${c.desc || 'Despesa do Escritório'}`,
+        sub: `📅 ${c.data ? String(c.data).split('-').reverse().join('/') : 'Pendente'} · Conta Escritório`,
+        valor: Number(c.valor || 0),
+        checked: true
+      });
+    });
+    const normEsc = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    (historico || []).filter(o => o && (o.status === 'aprovado' || o.status === 'modificacao_aprovada')).forEach(o => {
+      const cats = o.direcionamento && Array.isArray(o.direcionamento.categorias) ? o.direcionamento.categorias : [];
+      cats.forEach((cat, ci) => {
+        if (!cat || !normEsc(cat.nome).includes('escritorio')) return;
+        const subItens = cat.detalhes && Array.isArray(cat.detalhes.itens) ? cat.detalhes.itens : [];
+        subItens.forEach((subIt, si) => {
+          const valSub = parseMoedaPonto(subIt && subIt.valor);
+          if (!subIt || subIt.pago || valSub <= 0) return;
+          itens.push({
+            key: `esc_os_${o.id}_${ci}_${si}`,
+            origem: 'escritorio_os_item',
+            osId: o.id,
+            catIdx: ci,
+            subIdx: si,
+            titulo: `🏢 ${subIt.desc || 'Item Escritório'} (${o.numero || ('#' + o.id)})`,
+            sub: `👤 ${o.cliente || o.nome || 'O.S.'} · Direcionamento Escritório`,
+            valor: valSub,
+            checked: true
+          });
+        });
+      });
+    });
   } else {
     let bats = [];
     try {
@@ -31413,9 +31522,18 @@ function _finPgcRenderizar() {
       const empIdV = localStorage.getItem('sdv_licenca_ativa') || '';
       const rawV1 = localStorage.getItem(empIdV ? ('sdv_vales_funcionarios_' + empIdV) : 'sdv_vales_funcionarios');
       const rawV2 = localStorage.getItem('sdv_vales_funcionarios') || localStorage.getItem('sdv_vales');
+      const rawV3 = localStorage.getItem('sdv_pedidos_vale');
       const v1 = rawV1 ? JSON.parse(rawV1) : [];
       const v2 = rawV2 ? JSON.parse(rawV2) : [];
-      valesStorage = [].concat(Array.isArray(v1) ? v1 : [], Array.isArray(v2) ? v2 : []);
+      const v3 = rawV3 ? JSON.parse(rawV3) : [];
+      const vistosV = new Set();
+      [].concat(Array.isArray(v3) ? v3 : [], Array.isArray(v1) ? v1 : [], Array.isArray(v2) ? v2 : []).forEach(v => {
+        if (!v) return;
+        const k = v.id != null ? String(v.id) : JSON.stringify(v);
+        if (vistosV.has(k)) return;
+        vistosV.add(k);
+        valesStorage.push(v);
+      });
     } catch(_) {}
 
     const periodoInfo = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
@@ -31446,17 +31564,30 @@ function _finPgcRenderizar() {
       btnIt.style.color = _finPgcFuncModo === 'itens' ? '#fff' : '#cbd5e1';
     }
 
-    // Coletar lista única de funcionários cadastrados + nomes com batidas
+    // Coletar lista única de funcionários cadastrados (mesma origem do Setor Financeiro Funcionários) + batidas
     const mapaFuncs = new Map();
     const regFunc = (nome) => {
       const nm = String(nome || '').trim();
       const kn = _finPgcNormNome(nm);
-      if (!kn || kn === 'admin') return;
+      if (!kn || kn === 'admin' || kn === 'empresa' || kn.includes('administrador')) return;
       if (!mapaFuncs.has(kn)) {
         mapaFuncs.set(kn, { nome: nm, norm: kn, diariasPend: 0, combPend: 0, almPend: 0, vales: 0, batidasRefs: [] });
       }
     };
-    if (typeof _obterTodosFuncionariosComissoes === 'function') {
+    try {
+      const empIdF = localStorage.getItem('sdv_licenca_ativa') || 'sdmoveis';
+      const addArrF = (raw) => {
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) arr.forEach(f => regFunc(typeof f === 'string' ? f : (f && f.nome)));
+      };
+      addArrF(localStorage.getItem('sdv_funcionarios_' + empIdF));
+      addArrF(localStorage.getItem('sdv_funcionarios'));
+      addArrF(localStorage.getItem('sdv_funcionarios_custom'));
+      const cfgF = JSON.parse(localStorage.getItem('sdv_dados_funcionarios_config') || '{}');
+      Object.values(cfgF || {}).forEach(c => { if (c && c.nome) regFunc(c.nome); });
+    } catch(_) {}
+    if (!mapaFuncs.size && typeof _obterTodosFuncionariosComissoes === 'function') {
       _obterTodosFuncionariosComissoes().forEach(f => regFunc(f && f.nome));
     }
     regFunc('Samuel David');
@@ -31571,27 +31702,12 @@ function _finPgcRenderizar() {
             campo: 'diaria',
             id: b.id || '',
             criadoEm: b.criadoEm || '',
+            funcNome: b.funcionario || 'Colaborador',
             titulo: `${b.funcionario || 'Colaborador'} · ${b.jornadaTexto || 'Diária'}`,
             sub: `📅 ${b.dataFormatada || b.data || ''} · 👤 ${b.cliente || 'Obra'}`,
             valor: vDiaria,
             checked: true
           });
-        }
-        if (b.almoco && b.almoco.valor && !String(b.almoco.status || '').toLowerCase().includes('pago')) {
-          const av = parseMoedaPonto(b.almoco.valor);
-          if (av > 0) {
-            itens.push({
-              key: `f_alm_${idx}_${b.id || b.criadoEm || ''}`,
-              origem: 'batida',
-              campo: 'almoco',
-              id: b.id || '',
-              criadoEm: b.criadoEm || '',
-              titulo: `${b.funcionario || 'Colaborador'} · 🍛 Almoço (${b.almoco.restaurante || 'Restaurante'})`,
-              sub: `📅 ${b.dataFormatada || b.data || ''}`,
-              valor: av,
-              checked: true
-            });
-          }
         }
         if (b.combustivel && b.combustivel.valor && !String(b.combustivel.status || '').toLowerCase().includes('pago')) {
           const cv = parseMoedaPonto(b.combustivel.valor);
@@ -31602,6 +31718,7 @@ function _finPgcRenderizar() {
               campo: 'combustivel',
               id: b.id || '',
               criadoEm: b.criadoEm || '',
+              funcNome: b.funcionario || 'Colaborador',
               titulo: `${b.funcionario || 'Colaborador'} · ⛽ Combustível`,
               sub: `📅 ${b.dataFormatada || b.data || ''}`,
               valor: cv,
@@ -31609,6 +31726,18 @@ function _finPgcRenderizar() {
             });
           }
         }
+      });
+      funcsArr.forEach((f, idx) => {
+        if (!matchFunc(f.nome) || f.vales <= 0) return;
+        itens.push({
+          key: `f_vale_${idx}_${f.norm}`,
+          origem: 'func_vale_abatimento',
+          funcNome: f.nome,
+          titulo: `💸 ${f.nome} · Abatimento de Vales`,
+          sub: `Vales descontados no período (${periodoInfo.modo === 'todos' ? 'Geral' : periodoInfo.label})`,
+          valor: -f.vales,
+          checked: true
+        });
       });
     }
   }
@@ -31646,6 +31775,30 @@ function finPgcMarcarTodos() {
   finPgcAtualizarTotais();
 }
 
+function finPgcAdicionarContaEscritorio() {
+  const inpD = document.getElementById('fin-pgc-esc-desc');
+  const inpV = document.getElementById('fin-pgc-esc-val');
+  const desc = ((inpD && inpD.value) || '').trim();
+  const val = inpV ? (typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(inpV.value) : parseNum(inpV.value)) : 0;
+  if (!desc) { alert('Informe a descrição da conta do escritório (Ex: Aluguel, Energia...).'); if (inpD) inpD.focus(); return; }
+  if (val <= 0) { alert('Informe um valor maior que zero.'); if (inpV) inpV.focus(); return; }
+  let lista = [];
+  try { lista = JSON.parse(localStorage.getItem('sdv_escritorio_contas') || '[]'); if (!Array.isArray(lista)) lista = []; } catch(_) { lista = []; }
+  lista.unshift({
+    id: 'esc_' + Date.now(),
+    desc,
+    valor: Math.round(val * 100) / 100,
+    data: new Date().toISOString().slice(0, 10),
+    status: 'pendente',
+    criadoEm: new Date().toISOString()
+  });
+  localStorage.setItem('sdv_escritorio_contas', JSON.stringify(lista));
+  if (inpD) inpD.value = '';
+  if (inpV) inpV.value = '';
+  _finPgcRenderizar();
+}
+window.finPgcAdicionarContaEscritorio = finPgcAdicionarContaEscritorio;
+
 function finPgcAtualizarTotais() {
   const saldoAtual = Number(window._finCaixaSaldoAtual || 0);
   const chks = Array.from(document.querySelectorAll('.fin-pgc-chk'));
@@ -31654,7 +31807,15 @@ function finPgcAtualizarTotais() {
     const idx = Number(c.dataset.idx);
     if (c.checked && _finPgcItens[idx]) totalSel += Number(_finPgcItens[idx].valor || 0);
   });
+  totalSel = Math.max(0, totalSel);
   let totalExibir = totalSel;
+  if (_finPgcTipo === 'escritorio') {
+    const inpEscV = document.getElementById('fin-pgc-esc-val');
+    const valEscDir = (inpEscV && inpEscV.value.trim())
+      ? Math.max(0, typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(inpEscV.value) : parseNum(inpEscV.value))
+      : 0;
+    totalExibir = totalSel + valEscDir;
+  }
   if (_finPgcTipo === 'funcionarios' && _finPgcEhSamuelDavid(_finPgcFuncFiltro)) {
     const chkSal = document.getElementById('fin-pgc-chk-meu-salario');
     const inpSal = document.getElementById('fin-pgc-salario-valor-custom');
@@ -31685,12 +31846,16 @@ function confirmarPagarDoCaixaFin() {
   const rawSalCustom = (document.getElementById('fin-pgc-salario-valor-custom')?.value || '').trim();
   const valSalCustom = rawSalCustom ? (typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(rawSalCustom) : parseNum(rawSalCustom)) : 0;
 
-  if (!selecionados.length && !(isSamuelSalario && valSalCustom > 0)) {
-    alert('Selecione pelo menos 1 item pendente para pagar.');
+  const escDescDir = (_finPgcTipo === 'escritorio') ? ((document.getElementById('fin-pgc-esc-desc')?.value || '').trim()) : '';
+  const escValRawDir = (_finPgcTipo === 'escritorio') ? ((document.getElementById('fin-pgc-esc-val')?.value || '').trim()) : '';
+  const escValDir = escValRawDir ? Math.max(0, typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(escValRawDir) : parseNum(escValRawDir)) : 0;
+
+  if (!selecionados.length && !(isSamuelSalario && valSalCustom > 0) && !(_finPgcTipo === 'escritorio' && escValDir > 0)) {
+    alert('Selecione pelo menos 1 item pendente (ou informe o valor do Escritório) para pagar.');
     return;
   }
 
-  let totalPago = selecionados.reduce((s, it) => s + Number(it.valor || 0), 0);
+  let totalPago = Math.max(0, selecionados.reduce((s, it) => s + Number(it.valor || 0), 0)) + escValDir;
   if (totalPago <= 0 && isSamuelSalario && valSalCustom > 0) {
     totalPago = valSalCustom;
   }
@@ -31751,9 +31916,53 @@ function confirmarPagarDoCaixaFin() {
     });
     if (typeof salvarMateriais === 'function') salvarMateriais(listaMat);
     else localStorage.setItem('sdv_pedidos_material', JSON.stringify(listaMat));
+  } else if (_finPgcTipo === 'escritorio') {
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    let contasEsc = [];
+    try { contasEsc = JSON.parse(localStorage.getItem('sdv_escritorio_contas') || '[]'); if (!Array.isArray(contasEsc)) contasEsc = []; } catch(_) { contasEsc = []; }
+    const idsEscSet = new Set(selecionados.filter(s => s.origem === 'escritorio_conta').map(s => String(s.id)));
+    contasEsc.forEach(c => {
+      if (c && idsEscSet.has(String(c.id))) {
+        c.status = 'pago';
+        c.pagoEm = hojeIso;
+        c.formaPagamento = formaEscolhida;
+        if (bancoEscolhido) c.bancoPagamento = bancoEscolhido;
+      }
+    });
+    if (escValDir > 0) {
+      contasEsc.unshift({
+        id: 'esc_' + Date.now(),
+        desc: escDescDir || 'Despesa do Escritório',
+        valor: Math.round(escValDir * 100) / 100,
+        data: hojeIso,
+        status: 'pago',
+        pagoEm: hojeIso,
+        formaPagamento: formaEscolhida,
+        bancoPagamento: bancoEscolhido,
+        criadoEm: new Date().toISOString()
+      });
+    }
+    localStorage.setItem('sdv_escritorio_contas', JSON.stringify(contasEsc));
+
+    let mudouHist = false;
+    selecionados.filter(s => s.origem === 'escritorio_os_item').forEach(it => {
+      const osObj = (historico || []).find(o => o && String(o.id) === String(it.osId));
+      const cat = osObj && osObj.direcionamento && Array.isArray(osObj.direcionamento.categorias) ? osObj.direcionamento.categorias[it.catIdx] : null;
+      const subIt = cat && cat.detalhes && Array.isArray(cat.detalhes.itens) ? cat.detalhes.itens[it.subIdx] : null;
+      if (subIt) {
+        subIt.pago = true;
+        subIt.pagoEm = hojeIso;
+        subIt.formaPagamento = formaEscolhida;
+        mudouHist = true;
+      }
+    });
+    if (mudouHist && typeof salvarHistorico === 'function') { try { salvarHistorico(); } catch(_) {} }
+    const elD = document.getElementById('fin-pgc-esc-desc'); if (elD) elD.value = '';
+    const elV = document.getElementById('fin-pgc-esc-val'); if (elV) elV.value = '';
   } else {
     const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
     if (Array.isArray(bats) && selecionados.length) {
+      const dataBrPg = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
       selecionados.forEach(it => {
         if (it.origem === 'func_resumo' && Array.isArray(it.batidasRefs)) {
           it.batidasRefs.forEach(ref => {
@@ -31761,34 +31970,58 @@ function confirmarPagarDoCaixaFin() {
             if (!b) return;
             if (ref.pagDiaria) {
               b.statusPagamento = 'Pago';
+              b.pagoEm = dataBrPg;
               b.formaPagamento = formaEscolhida;
               if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
             }
             if (ref.pagComb && b.combustivel) {
               b.combustivel.status = 'Pago';
+              b.combustivel.pagoEm = dataBrPg;
               b.combustivel.formaPagamento = formaEscolhida;
               if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
             }
           });
           return;
         }
+        if (it.origem === 'func_vale_abatimento') return;
         const b = bats.find(x => (it.id && String(x.id || '') === String(it.id)) || (it.criadoEm && String(x.criadoEm || '') === String(it.criadoEm)));
         if (!b) return;
         if (it.campo === 'almoco' && b.almoco) {
           b.almoco.status = 'Pago';
+          b.almoco.pagoEm = dataBrPg;
           b.almoco.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.almoco.bancoPagamento = bancoEscolhido;
         } else if (it.campo === 'combustivel' && b.combustivel) {
           b.combustivel.status = 'Pago';
+          b.combustivel.pagoEm = dataBrPg;
           b.combustivel.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
         } else {
           b.statusPagamento = 'Pago';
+          b.pagoEm = dataBrPg;
           b.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
         }
       });
       localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+
+      try {
+        let logs = JSON.parse(localStorage.getItem('sdv_pagamentos_funcionarios') || '[]');
+        if (!Array.isArray(logs)) logs = [];
+        const perInfoPg = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
+        const nomesPagos = Array.from(new Set(selecionados.map(s => s.funcNome).filter(Boolean)));
+        logs.unshift({
+          id: 'pg_cx_' + Date.now(),
+          funcionario: nomesPagos.join(', ') || (_finPgcFuncFiltro !== 'todos' ? _finPgcFuncFiltro : 'Funcionários'),
+          data: dataBrPg,
+          forma: formaEscolhida + (bancoEscolhido ? (' · ' + bancoEscolhido) : ''),
+          periodo: (perInfoPg && perInfoPg.label) ? perInfoPg.label : 'Todos os períodos',
+          obs: 'Pago pelo Financeiro (Saldo Líquido / Caixa)',
+          totalPago,
+          criadoEm: new Date().toISOString()
+        });
+        localStorage.setItem('sdv_pagamentos_funcionarios', JSON.stringify(logs));
+      } catch(_) {}
     }
 
     // Envio exclusivo de Samuel David para Minha Casa -> Meu Salário
@@ -31818,9 +32051,11 @@ function confirmarPagarDoCaixaFin() {
   }
 
   if (descontarCaixa && totalPago > 0) {
-    const labelsTipo = { comissoes: 'Comissões', almoco: 'Almoço / Restaurante', funcionarios: 'Funcionários', material: 'Pedido de Material' };
+    const labelsTipo = { comissoes: 'Comissões', almoco: 'Almoço / Restaurante', funcionarios: 'Funcionários', material: 'Pedido de Material', escritorio: 'Escritório' };
     const lancs = obterLancamentosFinanceiros();
-    const descExtra = isSamuelSalario ? ' · Meu Salário (Samuel David)' : ` (${selecionados.length}x)`;
+    const descExtra = isSamuelSalario
+      ? ' · Meu Salário (Samuel David)'
+      : (_finPgcTipo === 'escritorio' && escDescDir ? ` · ${escDescDir}` : ` (${selecionados.length + (escValDir > 0 ? 1 : 0)}x)`);
     lancs.unshift({
       id: 'lanc_caixa_' + Date.now(),
       tipo: 'despesa',
@@ -53251,17 +53486,27 @@ window.renderMinhaCasa = renderMinhaCasa;
 window.imprimirMinhaCasa = imprimirMinhaCasa;
 
 // Sincronização em tempo real com Batidas de Ponto, Galeria, Ordens e Colaboradores
+function _syncFinRelatoriosEmTempoReal() {
+  try { if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco(); } catch(_) {}
+  try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
+  try { if (typeof renderFinanceiro === 'function') renderFinanceiro(); } catch(_) {}
+  try {
+    const mPgc = document.getElementById('modal-fin-pagar-do-caixa');
+    if (mPgc && mPgc.style.display === 'flex' && typeof _finPgcRenderizar === 'function') _finPgcRenderizar();
+  } catch(_) {}
+  try {
+    const mDet = document.getElementById('modal-fin-detalhe-status');
+    if (mDet && mDet.style.display === 'flex' && typeof finRenderizarModalDetalheStatus === 'function') finRenderizarModalDetalheStatus();
+  } catch(_) {}
+}
 window.addEventListener('storage', (e) => {
-  if (!e.key || e.key === 'sdv_batidas_ponto' || e.key === 'sdv_registros_almoco' || e.key === 'sdv_ordens' || e.key.startsWith('sdv_galeria_') || e.key.startsWith('sdv_funcionarios')) {
-    try { if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco(); } catch(_) {}
-    try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
+  if (!e.key || e.key === 'sdv_batidas_ponto' || e.key === 'sdv_pagamentos_funcionarios' || e.key === 'sdv_pedidos_vale' || e.key === 'sdv_registros_almoco' || e.key === 'sdv_ordens' || e.key === 'sdv_escritorio_contas' || e.key.startsWith('sdv_vales') || e.key.startsWith('sdv_galeria_') || e.key.startsWith('sdv_funcionarios') || e.key.startsWith('sdv_fpix_resumo_')) {
+    _syncFinRelatoriosEmTempoReal();
   }
 });
+window.addEventListener('focus', _syncFinRelatoriosEmTempoReal);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    try { if (typeof renderRelatorioAlmoco === 'function') renderRelatorioAlmoco(); } catch(_) {}
-    try { if (typeof renderRelatorio === 'function') renderRelatorio(); } catch(_) {}
-  }
+  if (!document.hidden) _syncFinRelatoriosEmTempoReal();
 });
 
 </script>
@@ -62339,8 +62584,120 @@ function renderModalFormaPagamentoMaterial() {
   if (elFav) elFav.textContent = `Favorecido: ${pixInfo.favorecido}`;
 
   matFpAtualizarPreviaCalculo();
+  matFpAtualizarPreviaDinheiro();
+  matFpAtualizarAbasPagamento(cond);
   matFpRenderizarListaSalvos(res);
 }
+
+function matFpAtualizarAbasPagamento(condicao) {
+  const isDin = String(condicao || '').toLowerCase().includes('dinheiro');
+  const pixCard = document.getElementById('mat-fp-pix-card');
+  const dinCard = document.getElementById('mat-fp-dinheiro-card');
+  const tabPix = document.getElementById('mat-fp-tab-pix');
+  const tabDin = document.getElementById('mat-fp-tab-dinheiro');
+  if (pixCard) pixCard.style.display = isDin ? 'none' : 'block';
+  if (dinCard) dinCard.style.display = isDin ? 'block' : 'none';
+  if (tabPix) {
+    tabPix.style.border = !isDin ? '1.5px solid #25D366' : '1px solid rgba(255,255,255,0.16)';
+    tabPix.style.background = !isDin ? 'rgba(37,211,102,0.18)' : 'rgba(255,255,255,0.05)';
+    tabPix.style.color = !isDin ? '#86efac' : '#cbd5e1';
+  }
+  if (tabDin) {
+    tabDin.style.border = isDin ? '1.5px solid #22c55e' : '1px solid rgba(255,255,255,0.16)';
+    tabDin.style.background = isDin ? 'rgba(34,197,94,0.22)' : 'rgba(255,255,255,0.05)';
+    tabDin.style.color = isDin ? '#86efac' : '#cbd5e1';
+  }
+}
+
+function matFpSelecionarAbaPagamento(cond) {
+  const sel = document.getElementById('mat-fp-condicao');
+  if (sel) sel.value = cond;
+  const empresas = matCarregarEmpresas();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const cfg = _matFpLerCfg();
+  cfg.condicoes[scopeKey] = cond;
+  _matFpSalvarCfg(cfg);
+  matFpAtualizarAbasPagamento(cond);
+  matFpAtualizarPreviaDinheiro();
+  renderModalValoresMaterial();
+}
+window.matFpSelecionarAbaPagamento = matFpSelecionarAbaPagamento;
+
+function matFpPreencherSaldoDinheiro() {
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const inp = document.getElementById('mat-fp-dinheiro-valor');
+  if (inp) {
+    inp.value = res.saldoPendenteAbs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  matFpAtualizarPreviaDinheiro();
+}
+window.matFpPreencherSaldoDinheiro = matFpPreencherSaldoDinheiro;
+
+function matFpAtualizarPreviaDinheiro() {
+  const el = document.getElementById('mat-fp-dinheiro-resumo');
+  if (!el) return;
+  const res = _matCalcularResumoValoresEmpresa(_matValoresEmpId);
+  const inp = document.getElementById('mat-fp-dinheiro-valor');
+  const valDin = inp && typeof parseNum === 'function' ? Math.max(0, parseNum(inp.value || '0')) : 0;
+  const totalBase = res.saldoBrutoAbs;
+  const totalPagoProj = res.totalPagoComprovantes + valDin;
+  const saldoProj = Math.max(0, Math.round((totalBase - totalPagoProj) * 100) / 100);
+  const pctProj = totalBase > 0 ? Math.min(100, Math.round((totalPagoProj / totalBase) * 100)) : 0;
+  el.innerHTML = `
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">TOTAL PENDENTE</div>
+      <div style="color:#fde047;font-weight:900;">${_matFmtMoeda(totalBase)}</div>
+    </div>
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">EM DINHEIRO</div>
+      <div style="color:#4ade80;font-weight:900;">${_matFmtMoeda(valDin)}</div>
+    </div>
+    <div>
+      <div style="color:#94a3b8;font-size:9.5px;font-weight:800;">SALDO APÓS</div>
+      <div style="color:${saldoProj === 0 && totalBase > 0 ? '#4ade80' : '#fff'};font-weight:900;">${saldoProj === 0 && totalBase > 0 ? 'Quitado ✅' : _matFmtMoeda(saldoProj)} (${pctProj}%)</div>
+    </div>`;
+}
+window.matFpAtualizarPreviaDinheiro = matFpAtualizarPreviaDinheiro;
+
+async function matFpRegistrarDinheiro() {
+  const inp = document.getElementById('mat-fp-dinheiro-valor');
+  const obsInp = document.getElementById('mat-fp-dinheiro-obs');
+  const valNum = inp && typeof parseNum === 'function' ? Math.max(0, parseNum(inp.value || '0')) : 0;
+  if (valNum <= 0) {
+    alert('Informe o valor pago em dinheiro em espécie maior que zero.');
+    if (inp) inp.focus();
+    return;
+  }
+  const empresas = matCarregarEmpresas();
+  const scopeKey = _matFpScopeKey(_matValoresEmpId, empresas);
+  const obs = ((obsInp && obsInp.value) || '').trim();
+  const item = {
+    id: 'matfp_din_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    scopeKey,
+    empId: String(_matValoresEmpId || ''),
+    condicao: 'Dinheiro Espécie',
+    nome: obs ? ('Dinheiro em Espécie · ' + obs) : 'Dinheiro em Espécie',
+    tipo: 'dinheiro',
+    mime: '',
+    dataUrl: '',
+    valor: Math.round(valNum * 100) / 100,
+    criadoEm: Date.now()
+  };
+  const cfg = _matFpLerCfg();
+  cfg.condicoes[scopeKey] = 'Dinheiro Espécie';
+  _matFpSalvarCfg(cfg);
+
+  const { lista } = await _matFpSalvarCompDB(item);
+  _matFpCompsCache = lista;
+  if (inp) inp.value = '';
+  if (obsInp) obsInp.value = '';
+  renderModalFormaPagamentoMaterial();
+  renderModalValoresMaterial();
+  if (typeof showToast === 'function') {
+    showToast(`💵 Pagamento em dinheiro de ${_matFmtMoeda(item.valor)} registrado!`, 'success');
+  }
+}
+window.matFpRegistrarDinheiro = matFpRegistrarDinheiro;
 
 function matFpSalvarCondicao() {
   const empresas = matCarregarEmpresas();
@@ -62349,6 +62706,8 @@ function matFpSalvarCondicao() {
   const cfg = _matFpLerCfg();
   cfg.condicoes[scopeKey] = (el && el.value) || 'PIX';
   _matFpSalvarCfg(cfg);
+  matFpAtualizarAbasPagamento(cfg.condicoes[scopeKey]);
+  matFpAtualizarPreviaDinheiro();
   renderModalValoresMaterial();
   if (typeof showToast === 'function') showToast(`💳 Forma de pagamento: ${cfg.condicoes[scopeKey]}`, 'success');
 }
@@ -62608,25 +62967,29 @@ function matFpRenderizarListaSalvos(resObj) {
   const totalBase = (resObj && resObj.saldoBrutoAbs) || 0;
   wrap.innerHTML = `
     <div style="font-size:10.5px;font-weight:900;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
-      📎 Comprovantes PIX Calculados (${lista.length})
+      📎 Pagamentos / Comprovantes Calculados (${lista.length})
     </div>
     <div style="display:flex;flex-direction:column;gap:7px;">
       ${lista.map(it => {
         const pct = totalBase > 0 ? Math.min(100, Math.round(((Number(it.valor) || 0) / totalBase) * 100)) : 0;
         const dataFmt = it.criadoEm ? new Date(it.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const isDin = it.tipo === 'dinheiro';
+        const thumbHtml = it.tipo === 'foto' && it.dataUrl
+          ? `<img src="${it.dataUrl}" alt="" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.2);cursor:pointer;flex-shrink:0;" />`
+          : (isDin
+            ? `<div style="width:38px;height:38px;border-radius:8px;background:rgba(34,197,94,0.2);border:1px solid rgba(34,197,94,0.5);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">💵</div>`
+            : `<div onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;flex-shrink:0;">📄</div>`);
         return `
           <div style="background:rgba(15,20,30,0.88);border:1px solid rgba(37,211,102,0.32);border-radius:10px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-              ${it.tipo === 'foto' && it.dataUrl
-                ? `<img src="${it.dataUrl}" alt="" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.2);cursor:pointer;flex-shrink:0;" />`
-                : `<div onclick="matFpVisualizarPorId('${esc(it.id)}')" style="width:38px;height:38px;border-radius:8px;background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;flex-shrink:0;">📄</div>`}
+              ${thumbHtml}
               <div style="min-width:0;">
                 <div style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;">${esc(it.nome)}</div>
                 <div style="font-size:11px;color:#4ade80;font-weight:800;">${_matFmtMoeda(it.valor)} <span style="color:#94a3b8;font-weight:600;">(${pct}% do total${dataFmt ? ' · ' + dataFmt : ''})</span></div>
               </div>
             </div>
             <div style="display:flex;gap:5px;">
-              <button type="button" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ Ver</button>
+              ${it.dataUrl ? `<button type="button" onclick="matFpVisualizarPorId('${esc(it.id)}')" style="background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">👁️ Ver</button>` : ''}
               <button type="button" onclick="matFpEnviarComprovante('${esc(it.id)}')" style="background:rgba(37,211,102,0.18);border:1px solid rgba(37,211,102,0.45);color:#4ade80;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;" title="Enviar comprovante">📲</button>
               <button type="button" onclick="matFpExcluirComprovante('${esc(it.id)}')" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;">🗑️</button>
             </div>
