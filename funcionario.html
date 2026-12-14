@@ -7308,14 +7308,21 @@
         if (!e.key || e.key === 'sdv_pedidos_material' || e.key === 'sdv_cronograma_eventos') {
           if (typeof renderPedidosMaterial === 'function') renderPedidosMaterial();
         }
-      });
-      window.addEventListener('focus', () => {
-        if (typeof renderPedidosMaterial === 'function') renderPedidosMaterial();
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && typeof renderPedidosMaterial === 'function') {
-          renderPedidosMaterial();
+        if (!e.key || e.key === 'sdv_batidas_ponto' || e.key === 'sdv_pagamentos_funcionarios' || e.key === 'sdv_pedidos_vale' || e.key === 'sdv_dados_funcionarios_config' || String(e.key).startsWith('sdv_funcionarios') || String(e.key).startsWith('sdv_fpix_resumo_')) {
+          if (typeof renderizarSetorFinanceiroFuncionarios === 'function') { try { renderizarSetorFinanceiroFuncionarios(); } catch(_) {} }
+          if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch(_) {} }
+          if (typeof renderizarResumoPontoCliente === 'function') { try { renderizarResumoPontoCliente(); } catch(_) {} }
         }
+      });
+      const _syncUiAoVoltarFoco = () => {
+        if (typeof renderPedidosMaterial === 'function') { try { renderPedidosMaterial(); } catch(_) {} }
+        if (typeof renderizarSetorFinanceiroFuncionarios === 'function') { try { renderizarSetorFinanceiroFuncionarios(); } catch(_) {} }
+        if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch(_) {} }
+        if (typeof renderizarResumoPontoCliente === 'function') { try { renderizarResumoPontoCliente(); } catch(_) {} }
+      };
+      window.addEventListener('focus', _syncUiAoVoltarFoco);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) _syncUiAoVoltarFoco();
       });
 
       function solicitarPermissaoNotificacao() {
