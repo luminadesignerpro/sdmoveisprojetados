@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.162').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.163').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -30450,6 +30450,7 @@ function _finNormBuscaDetalhe(s) {
 }
 
 function abrirModalFinDetalheStatus(tipo, filtro = 'todos') {
+  try { _finReconciliarMeuSalarioComBatidas(); } catch(_) {}
   _finDetalheTipoAtual = tipo || 'almoco';
   _finDetalheFiltroAtual = filtro || 'todos';
   _finDetalheRestauranteFiltro = 'todos';
@@ -30567,6 +30568,7 @@ function _finExtBatComparar(a, b) {
 }
 
 function abrirModalExtratoBatidasFunc(funcOpt) {
+  try { _finReconciliarMeuSalarioComBatidas(); } catch(_) {}
   if (typeof funcOpt === 'string' && funcOpt.trim()) {
     _finExtBatFunc = funcOpt.trim();
     _finExtBatPeriodo = 'todos';
@@ -32141,6 +32143,7 @@ function finPgcMudarPastaMaterial(pasta) {
 }
 
 function abrirModalPagarDoCaixa(tipo = 'comissoes', funcPreSel) {
+  try { _finReconciliarMeuSalarioComBatidas(); } catch(_) {}
   _finPgcTipo = tipo || 'comissoes';
   if (funcPreSel) {
     _finPgcFuncFiltro = funcPreSel;
@@ -32458,7 +32461,7 @@ function _finPgcRenderizar() {
       } catch(_) {}
     }
 
-    bats.forEach(b => {
+    bats.forEach((b, batIdx) => {
       if (!b || b.jornada === 'falta') return;
       if (!_finPgcItemNoPeriodo(b.dataFormatada || b.data, b.criadoEm, periodoInfo)) return;
       const bNorm = _finPgcNormNome(b.funcionario || 'Colaborador');
@@ -32484,7 +32487,7 @@ function _finPgcRenderizar() {
       if (combPend) entry.combPend += cv;
       if (almPend) entry.almPend += av;
       if (diaPend || combPend) {
-        entry.batidasRefs.push({ id: b.id || '', criadoEm: b.criadoEm || '', pagDiaria: diaPend, pagComb: combPend });
+        entry.batidasRefs.push({ id: b.id || '', criadoEm: b.criadoEm || '', batIdx, pagDiaria: diaPend, pagComb: combPend });
       }
     });
 
@@ -32713,6 +32716,171 @@ function finPgcAtualizarTotais() {
   }
 }
 
+const K_FIN_SAL_RECONC = 'sdv_fin_salario_reconciliado_v1';
+
+function _finParseMoedaPonto(s) {
+  if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
+  return parseFloat(String(s || '0').replace(/[^\d,\.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+}
+
+function _finDarBaixaBatidasSamuelPorValor(bats, valorAlvo, opts = {}) {
+  let restante = Number(valorAlvo || 0);
+  if (!Array.isArray(bats) || restante <= 0.009) return { aplicado: 0, qtdMarcada: 0 };
+
+  const maxDataIso = opts.maxDataIso ? String(opts.maxDataIso).slice(0, 10) : '';
+  const dataBrPg = opts.dataBrPg || new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
+  const forma = opts.forma || 'PIX';
+  const banco = opts.banco || '';
+  const salarioId = opts.salarioId || '';
+  const periodoInfo = opts.periodoInfo || null;
+
+  const candidatos = [];
+  bats.forEach((b, idx) => {
+    if (!b || b.jornada === 'falta') return;
+    if (!_finPgcEhSamuelDavid(b.funcionario || '')) return;
+    const chData = _finExtBatChaveDataOrd(b.data || b.dataFormatada, b.criadoEm);
+    if (maxDataIso && chData && chData !== '0000-00-00' && chData > maxDataIso) return;
+
+    const noPeriodo = (periodoInfo && periodoInfo.modo && periodoInfo.modo !== 'todos')
+      ? _finPgcItemNoPeriodo(b.dataFormatada || b.data, b.criadoEm, periodoInfo)
+      : true;
+
+    const vDia = _finParseMoedaPonto(b.valor);
+    if (vDia > 0 && !String(b.statusPagamento || '').toLowerCase().includes('pago')) {
+      candidatos.push({ b, idx, tipo: 'diaria', val: vDia, chData: chData || '9999-99-99', noPeriodo: noPeriodo ? 0 : 1 });
+    }
+    if (b.combustivel && b.combustivel.valor && !String(b.combustivel.status || '').toLowerCase().includes('pago')) {
+      const vComb = _finParseMoedaPonto(b.combustivel.valor);
+      if (vComb > 0) {
+        candidatos.push({ b, idx, tipo: 'combustivel', val: vComb, chData: chData || '9999-99-99', noPeriodo: noPeriodo ? 0 : 1 });
+      }
+    }
+  });
+
+  // Prioriza itens do período selecionado e, em seguida, batidas mais antigas primeiro
+  candidatos.sort((a, b) => {
+    if (a.noPeriodo !== b.noPeriodo) return a.noPeriodo - b.noPeriodo;
+    if (a.chData !== b.chData) return a.chData.localeCompare(b.chData);
+    return String(a.b.criadoEm || '').localeCompare(String(b.b.criadoEm || ''));
+  });
+
+  let aplicado = 0;
+  let qtdMarcada = 0;
+  for (const c of candidatos) {
+    if (restante <= 0.009) break;
+    if (c.val <= restante + 0.01) {
+      if (c.tipo === 'diaria') {
+        c.b.statusPagamento = 'Pago';
+        c.b.pagoEm = dataBrPg;
+        c.b.formaPagamento = forma;
+        if (banco) c.b.bancoPagamento = banco;
+        if (salarioId) c.b.pagoViaSalarioId = salarioId;
+      } else if (c.b.combustivel) {
+        c.b.combustivel.status = 'Pago';
+        c.b.combustivel.pagoEm = dataBrPg;
+        c.b.combustivel.formaPagamento = forma;
+        if (banco) c.b.combustivel.bancoPagamento = banco;
+        if (salarioId) c.b.combustivel.pagoViaSalarioId = salarioId;
+      }
+      restante = Math.max(0, restante - c.val);
+      aplicado += c.val;
+      qtdMarcada++;
+    }
+  }
+  return { aplicado, qtdMarcada };
+}
+
+function _finReconciliarMeuSalarioComBatidas() {
+  let listaMc = [];
+  try {
+    const rawMc = localStorage.getItem('sdv_minha_casa_fin');
+    if (rawMc) {
+      const arr = JSON.parse(rawMc);
+      if (Array.isArray(arr)) listaMc = arr;
+    } else if (typeof carregarLancamentosMinhaCasa === 'function') {
+      listaMc = carregarLancamentosMinhaCasa();
+    }
+  } catch(_) { listaMc = []; }
+  const salariosFin = listaMc.filter(x => x && Number(x.valor || 0) > 0 && x.status !== 'pendente' && (x.origemSalarioFinanceiro === true || String(x.obs || '').includes('Enviado do Financeiro')));
+  if (!salariosFin.length) return false;
+
+  let reconcMap = {};
+  try {
+    const rawR = localStorage.getItem(K_FIN_SAL_RECONC);
+    if (rawR) reconcMap = JSON.parse(rawR) || {};
+  } catch(_) { reconcMap = {}; }
+
+  const pendentesReconc = salariosFin.filter(x => x && x.id && !reconcMap[x.id]);
+  if (!pendentesReconc.length) return false;
+
+  let bats = [];
+  try { bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]'); if (!Array.isArray(bats)) bats = []; } catch(_) { bats = []; }
+  let logsPg = [];
+  try { logsPg = JSON.parse(localStorage.getItem('sdv_pagamentos_funcionarios') || '[]'); if (!Array.isArray(logsPg)) logsPg = []; } catch(_) { logsPg = []; }
+
+  let batsMudou = false;
+  let logsMudou = false;
+
+  // Ordenar do mais antigo ao mais novo para dar baixa cronologicamente
+  const ordenados = [...pendentesReconc].sort((a, b) => String(a.criadoEm || a.data || '').localeCompare(String(b.criadoEm || b.data || '')));
+  ordenados.forEach(mc => {
+    const valSal = Number(mc.valor || 0);
+    const mcTs = mc.criadoEm ? new Date(mc.criadoEm).getTime() : 0;
+    const jaTemLog = logsPg.some(l => {
+      if (!l || !_finPgcEhSamuelDavid(l.funcionario || '')) return false;
+      if (Math.abs(Number(l.totalPago || 0) - valSal) > 0.05) return false;
+      if (mcTs && l.criadoEm) {
+        const lTs = new Date(l.criadoEm).getTime();
+        return Math.abs(lTs - mcTs) <= 15000;
+      }
+      const mcBr = mc.data && mc.data.includes('-') ? mc.data.split('-').reverse().join('/') : (mc.data || '');
+      return mcBr && l.data === mcBr;
+    });
+
+    if (jaTemLog) {
+      reconcMap[mc.id] = { valorTotal: valSal, valorAplicado: valSal, jaTinhaLog: true, atualizadoEm: new Date().toISOString() };
+      return;
+    }
+
+    const mcIso = String(mc.data || '').slice(0, 10);
+    const mcBr = (mcIso && mcIso.includes('-')) ? mcIso.split('-').reverse().join('/') : new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
+    const res = _finDarBaixaBatidasSamuelPorValor(bats, valSal, {
+      maxDataIso: mcIso,
+      dataBrPg: mcBr,
+      forma: 'PIX',
+      salarioId: mc.id
+    });
+
+    if (res.qtdMarcada > 0) {
+      batsMudou = true;
+      logsPg.unshift({
+        id: 'pg_sal_reconc_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        funcionario: 'Samuel David',
+        data: mcBr,
+        forma: String(mc.obs || 'Enviado do Financeiro · PIX').replace(/^Enviado do Financeiro\s*·?\s*/i, '') || 'PIX',
+        periodo: mc.desc || 'Meu Salário',
+        obs: 'Pago pelo Financeiro → Meu Salário (Minha Casa)',
+        totalPago: res.aplicado,
+        criadoEm: mc.criadoEm || new Date().toISOString()
+      });
+      logsMudou = true;
+    }
+    reconcMap[mc.id] = { valorTotal: valSal, valorAplicado: res.aplicado, atualizadoEm: new Date().toISOString() };
+  });
+
+  try { localStorage.setItem(K_FIN_SAL_RECONC, JSON.stringify(reconcMap)); } catch(_) {}
+  if (batsMudou) {
+    try { localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats)); } catch(_) {}
+  }
+  if (logsMudou) {
+    try { localStorage.setItem('sdv_pagamentos_funcionarios', JSON.stringify(logsPg)); } catch(_) {}
+  }
+  if (batsMudou) {
+    try { window.dispatchEvent(new Event('storage')); } catch(_) {}
+  }
+  return batsMudou;
+}
+
 function confirmarPagarDoCaixaFin() {
   const chks = Array.from(document.querySelectorAll('.fin-pgc-chk'));
   const selecionados = [];
@@ -32723,11 +32891,11 @@ function confirmarPagarDoCaixaFin() {
 
   const isSamuelSalario = (_finPgcTipo === 'funcionarios' && _finPgcEhSamuelDavid(_finPgcFuncFiltro) && Boolean(document.getElementById('fin-pgc-chk-meu-salario')?.checked));
   const rawSalCustom = (document.getElementById('fin-pgc-salario-valor-custom')?.value || '').trim();
-  const valSalCustom = rawSalCustom ? (typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(rawSalCustom) : parseNum(rawSalCustom)) : 0;
+  const valSalCustom = rawSalCustom ? _finParseMoedaPonto(rawSalCustom) : 0;
 
   const escDescDir = (_finPgcTipo === 'escritorio') ? ((document.getElementById('fin-pgc-esc-desc')?.value || '').trim()) : '';
   const escValRawDir = (_finPgcTipo === 'escritorio') ? ((document.getElementById('fin-pgc-esc-val')?.value || '').trim()) : '';
-  const escValDir = escValRawDir ? Math.max(0, typeof _parseValorMoedaAlmoco === 'function' ? _parseValorMoedaAlmoco(escValRawDir) : parseNum(escValRawDir)) : 0;
+  const escValDir = escValRawDir ? Math.max(0, _finParseMoedaPonto(escValRawDir)) : 0;
 
   if (!selecionados.length && !(isSamuelSalario && valSalCustom > 0) && !(_finPgcTipo === 'escritorio' && escValDir > 0)) {
     alert('Selecione pelo menos 1 item pendente (ou informe o valor do Escritório) para pagar.');
@@ -32840,24 +33008,30 @@ function confirmarPagarDoCaixaFin() {
     const elV = document.getElementById('fin-pgc-esc-val'); if (elV) elV.value = '';
   } else {
     const bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+    const dataBrPg = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
+    const perInfoPg = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
+    let batidasMarcadasCount = 0;
+
     if (Array.isArray(bats) && selecionados.length) {
-      const dataBrPg = new Date().toISOString().slice(0, 10).split('-').reverse().join('/');
       selecionados.forEach(it => {
         if (it.origem === 'func_resumo' && Array.isArray(it.batidasRefs)) {
           it.batidasRefs.forEach(ref => {
-            const b = bats.find(x => (ref.id && String(x.id || '') === String(ref.id)) || (ref.criadoEm && String(x.criadoEm || '') === String(ref.criadoEm)));
+            let b = bats.find(x => (ref.id && String(x.id || '') === String(ref.id)) || (ref.criadoEm && String(x.criadoEm || '') === String(ref.criadoEm)));
+            if (!b && typeof ref.batIdx === 'number' && bats[ref.batIdx]) b = bats[ref.batIdx];
             if (!b) return;
             if (ref.pagDiaria) {
               b.statusPagamento = 'Pago';
               b.pagoEm = dataBrPg;
               b.formaPagamento = formaEscolhida;
               if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
+              batidasMarcadasCount++;
             }
             if (ref.pagComb && b.combustivel) {
               b.combustivel.status = 'Pago';
               b.combustivel.pagoEm = dataBrPg;
               b.combustivel.formaPagamento = formaEscolhida;
               if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
+              batidasMarcadasCount++;
             }
           });
           return;
@@ -32870,24 +33044,48 @@ function confirmarPagarDoCaixaFin() {
           b.almoco.pagoEm = dataBrPg;
           b.almoco.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.almoco.bancoPagamento = bancoEscolhido;
+          batidasMarcadasCount++;
         } else if (it.campo === 'combustivel' && b.combustivel) {
           b.combustivel.status = 'Pago';
           b.combustivel.pagoEm = dataBrPg;
           b.combustivel.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.combustivel.bancoPagamento = bancoEscolhido;
+          batidasMarcadasCount++;
         } else {
           b.statusPagamento = 'Pago';
           b.pagoEm = dataBrPg;
           b.formaPagamento = formaEscolhida;
           if (bancoEscolhido) b.bancoPagamento = bancoEscolhido;
+          batidasMarcadasCount++;
         }
       });
-      localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+    }
 
+    const mcSalId = isSamuelSalario ? ('mc_sal_' + Date.now()) : '';
+    const valorSalario = isSamuelSalario
+      ? ((valSalCustom > 0 && selecionados.length === 0) ? valSalCustom : (valSalCustom > 0 ? valSalCustom : totalPago))
+      : 0;
+
+    // Se pagou Meu Salário sem itens selecionados (ex: período diferente ou valor digitado direto), dá baixa automática nas batidas pendentes de Samuel David
+    if (isSamuelSalario && valorSalario > 0 && batidasMarcadasCount === 0 && Array.isArray(bats)) {
+      const resBaixa = _finDarBaixaBatidasSamuelPorValor(bats, valorSalario, {
+        forma: formaEscolhida,
+        banco: bancoEscolhido,
+        dataBrPg,
+        salarioId: mcSalId,
+        periodoInfo: perInfoPg
+      });
+      batidasMarcadasCount += resBaixa.qtdMarcada;
+    }
+
+    if (Array.isArray(bats) && batidasMarcadasCount > 0) {
+      localStorage.setItem('sdv_batidas_ponto', JSON.stringify(bats));
+    }
+
+    if ((Array.isArray(bats) && selecionados.length) || batidasMarcadasCount > 0) {
       try {
         let logs = JSON.parse(localStorage.getItem('sdv_pagamentos_funcionarios') || '[]');
         if (!Array.isArray(logs)) logs = [];
-        const perInfoPg = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
         const nomesPagos = Array.from(new Set(selecionados.map(s => s.funcNome).filter(Boolean)));
         logs.unshift({
           id: 'pg_cx_' + Date.now(),
@@ -32895,7 +33093,7 @@ function confirmarPagarDoCaixaFin() {
           data: dataBrPg,
           forma: formaEscolhida + (bancoEscolhido ? (' · ' + bancoEscolhido) : ''),
           periodo: (perInfoPg && perInfoPg.label) ? perInfoPg.label : 'Todos os períodos',
-          obs: 'Pago pelo Financeiro (Saldo Líquido / Caixa)',
+          obs: isSamuelSalario ? 'Pago pelo Financeiro → Meu Salário (Minha Casa)' : 'Pago pelo Financeiro (Saldo Líquido / Caixa)',
           totalPago,
           criadoEm: new Date().toISOString()
         });
@@ -32905,13 +33103,11 @@ function confirmarPagarDoCaixaFin() {
 
     // Envio exclusivo de Samuel David para Minha Casa -> Meu Salário
     if (isSamuelSalario) {
-      const valorSalario = (valSalCustom > 0 && selecionados.length === 0) ? valSalCustom : (valSalCustom > 0 ? valSalCustom : totalPago);
       if (valorSalario > 0 && typeof carregarLancamentosMinhaCasa === 'function' && typeof salvarLancamentosMinhaCasaStorage === 'function') {
         const listaMc = carregarLancamentosMinhaCasa();
-        const perInfoSal = _finPgcObterIntervaloPeriodo(_finPgcFuncPeriodo, _finPgcFuncPeriodoOffset);
-        const descSal = perInfoSal.modo === 'todos' ? 'Meu salário (Samuel David)' : ('Meu salário · ' + perInfoSal.label.replace(/^[^\wÀ-ú]+/u, ''));
+        const descSal = perInfoPg.modo === 'todos' ? 'Meu salário (Samuel David)' : ('Meu salário · ' + perInfoPg.label.replace(/^[^\wÀ-ú]+/u, ''));
         listaMc.unshift({
-          id: 'mc_sal_' + Date.now(),
+          id: mcSalId,
           tipo: 'entrada',
           categoria: '💵 Retirada / Salário / Renda',
           data: new Date().toISOString().slice(0, 10),
@@ -32924,6 +33120,11 @@ function confirmarPagarDoCaixaFin() {
           criadoEm: new Date().toISOString()
         });
         salvarLancamentosMinhaCasaStorage(listaMc);
+        try {
+          const reconcMap = JSON.parse(localStorage.getItem(K_FIN_SAL_RECONC) || '{}') || {};
+          reconcMap[mcSalId] = { valorTotal: valorSalario, valorAplicado: valorSalario, atualizadoEm: new Date().toISOString() };
+          localStorage.setItem(K_FIN_SAL_RECONC, JSON.stringify(reconcMap));
+        } catch(_) {}
         if (typeof renderMinhaCasa === 'function') { try { renderMinhaCasa(); } catch(_) {} }
       }
     }
@@ -32971,6 +33172,7 @@ window.finPgcAtualizarTotais = finPgcAtualizarTotais;
 window.confirmarPagarDoCaixaFin = confirmarPagarDoCaixaFin;
 
 function renderFinanceiro() {
+  try { _finReconciliarMeuSalarioComBatidas(); } catch(_) {}
   const lancamentos = obterLancamentosFinanceiros();
   
   // Calcular totais das O.S. e valores direcionados para desconto automático do Caixa
