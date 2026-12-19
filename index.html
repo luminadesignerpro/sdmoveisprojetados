@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.164').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.165').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7546,10 +7546,6 @@
       </div>
 
       <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
-        <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cbd5e1;cursor:pointer;background:rgba(245,158,11,0.08);padding:8px 10px;border-radius:9px;border:1px solid rgba(245,158,11,0.3);">
-          <input type="checkbox" id="mat-chk-auto-comp" checked onchange="matAlternarAutoCompensar(this.checked)" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;" />
-          <span>⚖️ Descontar automaticamente ao devolver ou quando deverem o mesmo material</span>
-        </label>
         <div>
           <div style="font-size:11.5px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">🏢 Empresas Cadastradas (toque em ✏️ Editar para alterar):</div>
           <div id="mat-cfg-lista-empresas" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -62118,36 +62114,6 @@ function matDirecionarCardKpi(filtro) {
 }
 window.matDirecionarCardKpi = matDirecionarCardKpi;
 
-const K_MAT_AUTO_COMP = 'sdv_material_auto_comp';
-function matObterAutoCompensar() {
-  try { return localStorage.getItem(K_MAT_AUTO_COMP) !== '0'; } catch(_) { return true; }
-}
-function matAlternarAutoCompensar(ativo) {
-  try { localStorage.setItem(K_MAT_AUTO_COMP, ativo ? '1' : '0'); } catch(_) {}
-  if (ativo) {
-    const movs = matCarregarMovs();
-    const res = matCompensarMateriaisIguais(movs);
-    if (res.qtdAbatida > 0) {
-      matSalvarMovs(movs);
-      if (typeof showToast === 'function') {
-        showToast(`⚖️ ${res.itensAfetados} pendência(s) compensada(s) automaticamente (${res.qtdAbatida} un)!`, 'success');
-      }
-    }
-  }
-  renderMaterialEmpresas();
-}
-window.matObterAutoCompensar = matObterAutoCompensar;
-window.matAlternarAutoCompensar = matAlternarAutoCompensar;
-
-function _matNormMaterialNome(nome) {
-  return String(nome || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
-
 function _matInferirCredorId(m, empresas) {
   if (m.credorId && String(m.credorId) !== String(m.devedorId)) return String(m.credorId);
   if (m.parceiraId && String(m.parceiraId) !== String(m.devedorId)) return String(m.parceiraId);
@@ -62156,136 +62122,6 @@ function _matInferirCredorId(m, empresas) {
   const outra = arr.find(e => String(e.id) !== String(m.devedorId));
   return outra ? String(outra.id) : '';
 }
-
-function matAplicarDescontoDevolucao(devReg, lista) {
-  const empresas = matCarregarEmpresas();
-  const quemDevolve = String(devReg.empresaId || '');
-  const paraQuem = String(devReg.parceiraId || '');
-  const normDesc = _matNormMaterialNome(devReg.desc);
-  let rest = Math.max(0, Number(devReg.qtd || 0));
-  if (!normDesc || rest <= 0) return { abatido: 0, itensQuitados: 0, restanteDevolucao: rest };
-
-  let abatido = 0;
-  let itensQuitados = 0;
-  const alvoAntigos = lista.filter(m =>
-    m && String(m.id) !== String(devReg.id) &&
-    _matPendenteMaterial(m) &&
-    Number(m.qtd || 0) > 0 &&
-    String(m.devedorId) === quemDevolve &&
-    _matNormMaterialNome(m.desc) === normDesc &&
-    (!paraQuem || !_matInferirCredorId(m, empresas) || _matInferirCredorId(m, empresas) === paraQuem)
-  ).sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.id).localeCompare(String(b.id)));
-
-  alvoAntigos.forEach(m => {
-    if (rest <= 0.0001) return;
-    const qtdAtual = Number(m.qtd || 0);
-    const usar = Math.min(rest, qtdAtual);
-    if (usar <= 0) return;
-    if (m.qtdOriginal == null) m.qtdOriginal = qtdAtual;
-    if (m.valor > 0 && m.valorOriginal == null) m.valorOriginal = Number(m.valor || 0);
-    const novaQtd = Math.max(0, Math.round((qtdAtual - usar) * 100) / 100);
-    const ratio = qtdAtual > 0 ? (novaQtd / qtdAtual) : 0;
-    m.qtd = novaQtd;
-    m.qtdAbatida = Math.round(((m.qtdAbatida || 0) + usar) * 100) / 100;
-    if (m.valor > 0) m.valor = Math.round((Number(m.valor || 0) * ratio) * 100) / 100;
-    if (novaQtd <= 0.0001) {
-      m.qtd = 0;
-      m.statusDivida = 'quitado';
-      m.devedorId = 'nenhum';
-      m.devolvidoEm = devReg.data || new Date().toISOString().split('T')[0];
-      itensQuitados++;
-    }
-    abatido = Math.round((abatido + usar) * 100) / 100;
-    rest = Math.round((rest - usar) * 100) / 100;
-  });
-
-  if (abatido > 0) {
-    devReg.abatidoTotal = abatido;
-    devReg.itensQuitados = itensQuitados;
-  }
-  return { abatido, itensQuitados, restanteDevolucao: rest };
-}
-
-function matCompensarMateriaisIguais(lista) {
-  const empresas = matCarregarEmpresas();
-  const grupos = new Map();
-  let qtdAbatida = 0;
-  let itensAfetados = 0;
-
-  lista.forEach(m => {
-    if (!m || !_matPendenteMaterial(m) || Number(m.qtd || 0) <= 0) return;
-    const normDesc = _matNormMaterialNome(m.desc);
-    const devId = String(m.devedorId || '');
-    const credId = _matInferirCredorId(m, empresas);
-    if (!normDesc || !devId || !credId || devId === credId) return;
-    const parOrdenado = [devId, credId].sort();
-    const chave = parOrdenado[0] + '||' + parOrdenado[1] + '||' + normDesc;
-    if (!grupos.has(chave)) grupos.set(chave, { aId: parOrdenado[0], bId: parOrdenado[1], sideA: [], sideB: [] });
-    const g = grupos.get(chave);
-    if (devId === g.aId) g.sideA.push(m);
-    else g.sideB.push(m);
-  });
-
-  grupos.forEach(g => {
-    const somaA = g.sideA.reduce((s, m) => s + Number(m.qtd || 0), 0);
-    const somaB = g.sideB.reduce((s, m) => s + Number(m.qtd || 0), 0);
-    const compensar = Math.min(somaA, somaB);
-    if (compensar <= 0.0001) return;
-
-    const abaterLista = (arr, totalAbater) => {
-      let rest = totalAbater;
-      arr.sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.id).localeCompare(String(b.id)));
-      arr.forEach(m => {
-        if (rest <= 0.0001) return;
-        const qtdAtual = Number(m.qtd || 0);
-        const usar = Math.min(rest, qtdAtual);
-        if (usar <= 0) return;
-        if (m.qtdOriginal == null) m.qtdOriginal = qtdAtual;
-        if (m.valor > 0 && m.valorOriginal == null) m.valorOriginal = Number(m.valor || 0);
-        const novaQtd = Math.max(0, Math.round((qtdAtual - usar) * 100) / 100);
-        const ratio = qtdAtual > 0 ? (novaQtd / qtdAtual) : 0;
-        m.qtd = novaQtd;
-        m.qtdCompensada = Math.round(((m.qtdCompensada || 0) + usar) * 100) / 100;
-        m.compensadoAuto = true;
-        if (m.valor > 0) m.valor = Math.round((Number(m.valor || 0) * ratio) * 100) / 100;
-        if (novaQtd <= 0.0001) {
-          m.qtd = 0;
-          m.statusDivida = 'quitado';
-          m.devedorId = 'nenhum';
-        }
-        itensAfetados++;
-        rest = Math.round((rest - usar) * 100) / 100;
-      });
-    };
-
-    abaterLista(g.sideA, compensar);
-    abaterLista(g.sideB, compensar);
-    qtdAbatida = Math.round((qtdAbatida + compensar) * 100) / 100;
-  });
-
-  return { qtdAbatida, itensAfetados };
-}
-
-function matCompensarAgoraManual() {
-  const movs = matCarregarMovs();
-  const res = matCompensarMateriaisIguais(movs);
-  if (res.qtdAbatida > 0) {
-    matSalvarMovs(movs);
-    renderMaterialEmpresas();
-    if (typeof showToast === 'function') {
-      showToast(`⚖️ Desconto aplicado! ${res.qtdAbatida} un compensada(s) em ${res.itensAfetados} registro(s).`, 'success');
-    } else {
-      alert(`⚖️ Desconto aplicado automaticamente em ${res.itensAfetados} registro(s)!`);
-    }
-  } else {
-    if (typeof showToast === 'function') {
-      showToast('ℹ️ Não há material igual em dívida cruzada entre as empresas no momento.', 'info');
-    } else {
-      alert('Não há material igual em dívida cruzada entre as empresas no momento.');
-    }
-  }
-}
-window.matCompensarAgoraManual = matCompensarAgoraManual;
 
 function _matPopularDatalistEstoque() {
   const dl = document.getElementById('mat-datalist-estoque');
@@ -62408,7 +62244,7 @@ function matAbrirFormMov(tipoInicial = 'entrada', limpar = true) {
     document.getElementById('mat-edit-id').value = '';
     document.getElementById('mat-form-titulo').textContent =
       tipoInicial === 'saida' ? '📤 Saída de Material' :
-      (tipoInicial === 'devolucao' ? '🔄 Devolver Material (Desconta automaticamente da dívida)' :
+      (tipoInicial === 'devolucao' ? '🔄 Devolver Material' :
       (tipoInicial === 'emprestado' ? '💵 Valor Emprestado' :
       (tipoInicial === 'valor' ? '💰 Dívida em Valor' : '📥 Entrada de Material')));
     _matPopularSelectsForm(empAtiva, parceira);
@@ -62521,9 +62357,8 @@ function matExecutarConfirmacaoAcao() {
         atualizadoEm: new Date().toISOString()
       };
       lista.unshift(devReg);
-      matAplicarDescontoDevolucao(devReg, lista);
       matSalvarMovs(lista);
-      if (typeof showToast === 'function') showToast('✅ Devolução confirmada e descontada!', 'success');
+      if (typeof showToast === 'function') showToast('✅ Devolução confirmada!', 'success');
     }
   } else if (acao === 'quitar') {
     matAlternarQuitado(id);
@@ -62548,7 +62383,6 @@ function matExecutarConfirmacaoAcao() {
         atualizadoEm: new Date().toISOString()
       };
       lista.unshift(devReg);
-      matAplicarDescontoDevolucao(devReg, lista);
     });
     matSalvarMovs(lista);
     if (typeof showToast === 'function') showToast('✅ Devoluções confirmadas!', 'success');
@@ -62664,18 +62498,6 @@ async function matSalvarMov() {
   }
 
   let msgToast = '✅ Movimentação de material salva!';
-  if (!editId && (tipo === 'devolucao' || (tipo === 'saida' && statusDivida === 'quitado'))) {
-    const resDev = matAplicarDescontoDevolucao(reg, lista);
-    if (resDev.abatido > 0) {
-      msgToast = `🔄 Devolução registrada e ${resDev.abatido} ${unidade} descontada(s) da dívida automaticamente!`;
-    }
-  }
-  if (matObterAutoCompensar()) {
-    const resComp = matCompensarMateriaisIguais(lista);
-    if (resComp.qtdAbatida > 0) {
-      msgToast = `⚖️ Mesmo material descontado automaticamente (${resComp.qtdAbatida} un compensada(s))!`;
-    }
-  }
 
   matSalvarMovs(lista);
   matFecharFormMov();
@@ -62750,8 +62572,6 @@ window.matExcluirMov = matExcluirMov;
 function renderMaterialEmpresas() {
   const empresas = matCarregarEmpresas();
   const movs = matCarregarMovs();
-  const chkAutoComp = document.getElementById('mat-chk-auto-comp');
-  if (chkAutoComp) chkAutoComp.checked = matObterAutoCompensar();
 
   if (!_matEmpresaAtivaId || _matEmpresaAtivaId === 'todos' || !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
     _matEmpresaAtivaId = empresas[0] ? String(empresas[0].id) : 'sd_moveis';
@@ -62939,9 +62759,7 @@ function renderMaterialEmpresas() {
             : '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-weight:800;">📥 Entrada</span>')));
 
     const badgeDivida = !pend
-      ? (m.compensadoAuto
-        ? '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">⚖️ Descontado Auto</span>'
-        : '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Quitado</span>')
+      ? '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Quitado</span>'
       : (m.statusDivida === 'deve_valor'
         ? `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;font-weight:800;">💰 ${esc(nomeDev)} deve Valor</span>`
         : (m.statusDivida === 'deve_ambos'
@@ -62949,11 +62767,7 @@ function renderMaterialEmpresas() {
           : `<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;font-weight:800;">🧱 ${esc(nomeDev)} deve Material</span>`));
 
     const qtdMostrar = Number(m.qtd || 0) > 0 ? m.qtd : Number(m.qtdOriginal || 0);
-    const infoAbatimento = (m.qtdOriginal > 0 && (m.qtdAbatida > 0 || m.qtdCompensada > 0))
-      ? `<div style="font-size:10.5px;color:#7dd3fc;margin-top:2px;">📉 Original: ${m.qtdOriginal} ${esc(m.unidade || 'un')} · Descontado: ${(Number(m.qtdAbatida || 0) + Number(m.qtdCompensada || 0))} · Restam: ${Number(m.qtd || 0)}</div>`
-      : (m.tipo === 'devolucao' && m.abatidoTotal > 0
-        ? `<div style="font-size:10.5px;color:#4ade80;margin-top:2px;">✅ Descontou ${m.abatidoTotal} ${esc(m.unidade || 'un')} automaticamente da dívida</div>`
-        : '');
+    const infoAbatimento = '';
 
     return `
       <div style="background:rgba(255,255,255,0.03);border:1px solid ${pend ? 'rgba(245,158,11,0.35)' : 'rgba(255,255,255,0.09)'};border-left:4px solid ${pend ? '#f59e0b' : '#22c55e'};border-radius:12px;padding:12px 13px;">
