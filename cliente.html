@@ -2822,16 +2822,20 @@
             </div>
           </div>
 
-          <!-- Seletor de O.S. Cadastrada + Botão Visualizar PDF -->
+          <!-- Seletor de O.S. Cadastrada + Botões Todas as O.S & Visualizar PDF -->
           <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
             <div style="flex:1;min-width:200px;">
               <label for="fin-seletor-os" style="display:block;font-size:10.5px;font-weight:800;color:var(--gold-light);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">
                 📋 Selecionar O.S. Cadastrada
               </label>
-              <select id="fin-seletor-os" onchange="if(this.value) selecionarOsNoPortal(this.value)" style="width:100%;background:#12121f;border:1px solid rgba(201,168,76,0.45);color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;outline:none;cursor:pointer;">
+              <select id="fin-seletor-os" onchange="if(this.value==='__TODAS__'){ativarTodasOsFinanceiro(true);}else if(this.value){window._finTodasOsAtivo=false;selecionarOsNoPortal(this.value);}" style="width:100%;background:#12121f;border:1px solid rgba(201,168,76,0.45);color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;outline:none;cursor:pointer;">
               </select>
             </div>
-            <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btn-fin-todas-os" onclick="alternarTodasOsFinanceiro()" style="background:rgba(56,189,248,0.16);color:#7dd3fc;border:1.5px solid rgba(56,189,248,0.55);padding:10px 14px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;">
+                <span>📋</span>
+                <span>Todas as O.S</span>
+              </button>
               <button type="button" id="btn-fin-visualizar-pdf" onclick="visualizarPdfOsFinanceiro()" style="background:linear-gradient(135deg,#c9a84c,#e6c66a);color:#0f141e;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(201,168,76,0.3);">
                 <span>📄</span>
                 <span>Visualizar PDF</span>
@@ -8194,7 +8198,8 @@ function mudarAba(tab) {
           sel.innerHTML = '<option value="">Nenhuma O.S. cadastrada</option>';
           return;
         }
-        sel.innerHTML = listaUnica.map(({ o, numFmt }) => {
+        const optTodas = incluirValor ? '<option value="__TODAS__">📋 Todas as O.S (Somatório Geral)</option>' : '';
+        sel.innerHTML = optTodas + listaUnica.map(({ o, numFmt }) => {
           const nomeOs = o.nome || (o.dados && o.dados.nome) || '';
           const dataOs = o.data_orc || (o.dados && o.dados.data) || '';
           const totalOs = o.total || (o.dados && o.dados.total) || '';
@@ -8204,7 +8209,9 @@ function mudarAba(tab) {
           return `<option value="${esc(numFmt)}">${esc(label)}</option>`;
         }).join('');
 
-        if (osAtivaFmt) {
+        if (incluirValor && window._finTodasOsAtivo) {
+          sel.value = '__TODAS__';
+        } else if (osAtivaFmt) {
           const match = Array.from(sel.options).find(opt => opt.value.replace(/\D/g, '') === osAtivaDig);
           if (match) sel.value = match.value;
         }
@@ -8220,7 +8227,8 @@ function mudarAba(tab) {
 
     function visualizarPdfOsFinanceiro() {
       const selFin = document.getElementById('fin-seletor-os');
-      const numOsEscolhida = (selFin && selFin.value) || (clienteSessao && clienteSessao.os) || '#0001';
+      const valSelFin = (selFin && selFin.value && selFin.value !== '__TODAS__') ? selFin.value : '';
+      const numOsEscolhida = valSelFin || (clienteSessao && clienteSessao.os) || '#0001';
       const numLimpo = String(numOsEscolhida).replace(/\D/g, '') || '0001';
       const numPuro = numLimpo.replace(/^0+/, '') || '1';
 
@@ -9178,53 +9186,41 @@ function mudarAba(tab) {
       return isNaN(n) ? 0 : n;
     }
 
-    function carregarDadosFinanceiros(sessao) {
-      if (!sessao) return;
-      try { if (typeof popularSeletoresOsPortal === 'function') popularSeletoresOsPortal(); } catch (_) {}
-      const ordens = carregarOrdensDoStorage();
-      const osDigitos = String(sessao.os || '').replace(/\D/g, '');
-      const osData = ordens.find(o => {
-        const oDig = String(o.numero || o.id || '').replace(/\D/g, '');
-        return osDigitos && oDig && (osDigitos === oDig || oDig.endsWith(osDigitos) || osDigitos.endsWith(oDig));
-      }) || sessao.ordem;
+    function _finAtualizarBotaoTodasOs() {
+      const btn = document.getElementById('btn-fin-todas-os');
+      if (!btn) return;
+      const ativo = Boolean(window._finTodasOsAtivo);
+      btn.style.background = ativo ? 'rgba(34,197,94,0.22)' : 'rgba(56,189,248,0.16)';
+      btn.style.borderColor = ativo ? '#22c55e' : 'rgba(56,189,248,0.55)';
+      btn.style.color = ativo ? '#86efac' : '#7dd3fc';
+      btn.innerHTML = ativo ? '<span>✅</span><span>Todas as O.S</span>' : '<span>📋</span><span>Todas as O.S</span>';
+    }
 
-      const lic = (typeof obterLicencaAtivaCliente === 'function' ? obterLicencaAtivaCliente() : {});
-      const nomeEmpresa = lic.nome || 'SD Móveis Projetados';
-      const telEmpresa = lic.telefone || '(85) 99611-9824';
-
-      const titleEl = document.getElementById('fin-cliente-os-title');
-      if (titleEl) {
-        const osLabel = sessao.os.startsWith('#') ? sessao.os : '#' + sessao.os;
-        titleEl.textContent = 'Ordem de Serviço ' + osLabel;
+    function ativarTodasOsFinanceiro(ativo = true) {
+      window._finTodasOsAtivo = Boolean(ativo);
+      const selFin = document.getElementById('fin-seletor-os');
+      if (selFin && window._finTodasOsAtivo) {
+        selFin.value = '__TODAS__';
       }
-
-      const empSub = document.getElementById('fin-empresa-sub');
-      if (empSub) empSub.textContent = `${nomeEmpresa} · Situação do Pagamento`;
-
-      const empNeg = document.getElementById('fin-empresa-negociada');
-      if (empNeg) empNeg.textContent = `Negociado com ${nomeEmpresa}`;
-
-      const pixSub = document.getElementById('pix-company-sub');
-      if (pixSub) pixSub.textContent = `${nomeEmpresa} · Chave Oficial Telefone/WhatsApp`;
-
-      const pixChave = document.getElementById('pix-chave-texto');
-      if (pixChave) pixChave.textContent = telEmpresa;
-
-      const pixFav = document.getElementById('pix-favorecido-text');
-      if (pixFav) pixFav.textContent = `Favorecido: ${nomeEmpresa}`;
-
-      const btnZap = document.getElementById('btn-zap-comprovante');
-      if (btnZap) {
-        const telLimpo = telEmpresa.replace(/\D/g, '');
-        btnZap.href = `https://wa.me/55${telLimpo}?text=${encodeURIComponent('Olá, estou enviando o comprovante de pagamento da minha O.S. ' + sessao.os)}`;
+      _finAtualizarBotaoTodasOs();
+      if (typeof clienteSessao !== 'undefined' && clienteSessao) {
+        carregarDadosFinanceiros(clienteSessao);
       }
+    }
 
-      // Extrai valor total real - fix: resolução robusta de total
+    function alternarTodasOsFinanceiro() {
+      ativarTodasOsFinanceiro(!window._finTodasOsAtivo);
+    }
+
+    window.ativarTodasOsFinanceiro = ativarTodasOsFinanceiro;
+    window.alternarTodasOsFinanceiro = alternarTodasOsFinanceiro;
+
+    function _finExtrairTotaisOs(osData, osDigitos, usarUrlParams) {
       let totalNum = 0;
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlTotal = urlParams.get('total') || urlParams.get('valor');
-      if (urlTotal) {
-        totalNum = parseMoneyCliente(urlTotal);
+      if (usarUrlParams) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlTotal = urlParams.get('total') || urlParams.get('valor');
+        if (urlTotal) totalNum = parseMoneyCliente(urlTotal);
       }
 
       if (totalNum === 0 && osData) {
@@ -9279,12 +9275,7 @@ function mudarAba(tab) {
         } catch(_) {}
       }
 
-      // Extrai condição de pagamento
       const forma = (osData && osData.dados && osData.dados.forma) || (osData && osData.forma) || 'À vista';
-      const condEl = document.getElementById('fin-condicao-pagamento');
-      if (condEl) condEl.textContent = forma;
-
-      // Extrai valor pago e saldo restante (somando comprovantes PIX lidos desta O.S.)
       let valorPagoBase = 0;
       if (osData && osData.valor_pago !== undefined && osData.valor_pago !== '') {
         valorPagoBase = parseMoneyCliente(osData.valor_pago);
@@ -9306,12 +9297,128 @@ function mudarAba(tab) {
       }
 
       const valorPagoNum = valorPagoBase + somaComprovantesPix;
+      const saldoNum = Math.max(0, totalNum - valorPagoNum);
+      const itens = (osData && osData.dados && Array.isArray(osData.dados.itens)) ? osData.dados.itens : [];
+      return { totalNum, valorPagoBase, somaComprovantesPix, qtdComprovantesPix, valorPagoNum, saldoNum, forma, itensCount: itens.length };
+    }
+
+    function carregarDadosFinanceiros(sessao) {
+      if (!sessao) return;
+      try { if (typeof popularSeletoresOsPortal === 'function') popularSeletoresOsPortal(); } catch (_) {}
+      _finAtualizarBotaoTodasOs();
+      const ordens = carregarOrdensDoStorage();
+      const osDigitos = String(sessao.os || '').replace(/\D/g, '');
+      const osData = ordens.find(o => {
+        const oDig = String(o.numero || o.id || '').replace(/\D/g, '');
+        return osDigitos && oDig && (osDigitos === oDig || oDig.endsWith(osDigitos) || osDigitos.endsWith(oDig));
+      }) || sessao.ordem;
+
+      const lic = (typeof obterLicencaAtivaCliente === 'function' ? obterLicencaAtivaCliente() : {});
+      const nomeEmpresa = lic.nome || 'SD Móveis Projetados';
+      const telEmpresa = lic.telefone || '(85) 99611-9824';
+
+      const empSub = document.getElementById('fin-empresa-sub');
+      if (empSub) empSub.textContent = `${nomeEmpresa} · Situação do Pagamento`;
+
+      const empNeg = document.getElementById('fin-empresa-negociada');
+      if (empNeg) empNeg.textContent = `Negociado com ${nomeEmpresa}`;
+
+      const pixSub = document.getElementById('pix-company-sub');
+      if (pixSub) pixSub.textContent = `${nomeEmpresa} · Chave Oficial Telefone/WhatsApp`;
+
+      const pixChave = document.getElementById('pix-chave-texto');
+      if (pixChave) pixChave.textContent = telEmpresa;
+
+      const pixFav = document.getElementById('pix-favorecido-text');
+      if (pixFav) pixFav.textContent = `Favorecido: ${nomeEmpresa}`;
+
+      const formatBRL = (val) => 'R$ ' + Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const titleEl = document.getElementById('fin-cliente-os-title');
+      const condEl = document.getElementById('fin-condicao-pagamento');
+      const qtdEl = document.getElementById('fin-qtd-itens');
+      const btnZap = document.getElementById('btn-zap-comprovante');
+
+      let totalNum = 0;
+      let valorPagoBase = 0;
+      let qtdComprovantesPix = 0;
+      let valorPagoNum = 0;
+      let saldoNum = 0;
+      let forma = 'À vista';
+
+      if (window._finTodasOsAtivo) {
+        const ordensCli = (typeof obterOrdensDoClienteLogado === 'function') ? obterOrdensDoClienteLogado() : ordens;
+        const vistas = new Set();
+        const listaTodas = [];
+        [...ordensCli].reverse().forEach(o => {
+          const numRaw = String(o.numero || (o.dados && o.dados.numero) || '#0001').trim();
+          const numFmt = numRaw.startsWith('#') ? numRaw : ('#' + numRaw);
+          const dig = numFmt.replace(/\D/g, '');
+          if (dig && vistas.has(dig)) return;
+          if (dig) vistas.add(dig);
+          listaTodas.push({ o, numFmt, dig });
+        });
+        const osAtivaRaw = (sessao && sessao.os) ? String(sessao.os).trim() : '';
+        const osAtivaFmt = osAtivaRaw ? (osAtivaRaw.startsWith('#') ? osAtivaRaw : ('#' + osAtivaRaw)) : '';
+        const osAtivaDig = osAtivaFmt.replace(/\D/g, '');
+        if (osAtivaDig && !vistas.has(osAtivaDig)) {
+          listaTodas.unshift({ o: osData || { numero: osAtivaFmt }, numFmt: osAtivaFmt, dig: osAtivaDig });
+        }
+
+        let somaItens = 0;
+        const partesResumo = [];
+        listaTodas.forEach(({ o, numFmt, dig }) => {
+          const res = _finExtrairTotaisOs(o, dig, false);
+          totalNum += res.totalNum;
+          valorPagoBase += res.valorPagoBase;
+          qtdComprovantesPix += res.qtdComprovantesPix;
+          valorPagoNum += res.valorPagoNum;
+          saldoNum += res.saldoNum;
+          somaItens += res.itensCount;
+          partesResumo.push(`${numFmt}: ${formatBRL(res.totalNum)}`);
+        });
+        forma = `${listaTodas.length} O.S. somadas`;
+
+        if (titleEl) {
+          titleEl.textContent = `Todas as O.S (${listaTodas.length})`;
+        }
+        if (condEl) condEl.textContent = forma;
+        if (qtdEl) {
+          qtdEl.textContent = partesResumo.length
+            ? partesResumo.join(' · ') + (somaItens > 0 ? ` (${somaItens} itens)` : '')
+            : 'Nenhuma O.S. encontrada';
+        }
+        if (btnZap) {
+          const telLimpo = telEmpresa.replace(/\D/g, '');
+          const numsTxt = listaTodas.map(x => x.numFmt).join(', ');
+          btnZap.href = `https://wa.me/55${telLimpo}?text=${encodeURIComponent('Olá, estou enviando o comprovante de pagamento referente às minhas O.S. (' + numsTxt + ')')}`;
+        }
+      } else {
+        if (titleEl) {
+          const osLabel = sessao.os.startsWith('#') ? sessao.os : '#' + sessao.os;
+          titleEl.textContent = 'Ordem de Serviço ' + osLabel;
+        }
+        if (btnZap) {
+          const telLimpo = telEmpresa.replace(/\D/g, '');
+          btnZap.href = `https://wa.me/55${telLimpo}?text=${encodeURIComponent('Olá, estou enviando o comprovante de pagamento da minha O.S. ' + sessao.os)}`;
+        }
+        const res = _finExtrairTotaisOs(osData, osDigitos, true);
+        totalNum = res.totalNum;
+        valorPagoBase = res.valorPagoBase;
+        qtdComprovantesPix = res.qtdComprovantesPix;
+        valorPagoNum = res.valorPagoNum;
+        saldoNum = res.saldoNum;
+        forma = res.forma;
+        if (condEl) condEl.textContent = forma;
+        if (qtdEl) {
+          qtdEl.textContent = res.itensCount > 0
+            ? res.itensCount + (res.itensCount === 1 ? ' item sob medida' : ' itens sob medida')
+            : 'Serviço Sob Medida';
+        }
+      }
+
       window._pixTotalOsAtual = totalNum;
       window._pixPagoBaseAtual = valorPagoBase;
       window._pixOsDigitosAtual = osDigitos;
-
-      let saldoNum = Math.max(0, totalNum - valorPagoNum);
-      const formatBRL = (val) => 'R$ ' + Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
       const valTotalEl = document.getElementById('fin-val-total');
       if (valTotalEl) valTotalEl.textContent = formatBRL(totalNum);
@@ -9321,17 +9428,6 @@ function mudarAba(tab) {
 
       const valSaldoEl = document.getElementById('fin-val-saldo');
       if (valSaldoEl) valSaldoEl.textContent = (saldoNum === 0 && totalNum > 0) ? 'Quitado ✅' : formatBRL(saldoNum);
-
-      // Itens inclusos
-      const itens = (osData && osData.dados && Array.isArray(osData.dados.itens)) ? osData.dados.itens : [];
-      const qtdEl = document.getElementById('fin-qtd-itens');
-      if (qtdEl) {
-        if (itens.length > 0) {
-          qtdEl.textContent = itens.length + (itens.length === 1 ? ' item sob medida' : ' itens sob medida');
-        } else {
-          qtdEl.textContent = 'Serviço Sob Medida';
-        }
-      }
 
       // Progresso e Badge precisos
       const pct = totalNum > 0 ? Math.min(100, Math.round((valorPagoNum / totalNum) * 100)) : 0;
