@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.166').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.167').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2036,7 +2036,7 @@
     <button id="tab-historico" class="tab" data-tab="historico" onclick="goTab('historico')"><span>🗂️</span><span>Histórico</span></button>
     <button id="tab-financeiro" class="tab" data-tab="financeiro" onclick="goTab('financeiro')"><span>💰</span><span>Financeiro</span></button>
     <button id="tab-estoque" class="tab" data-tab="estoque" onclick="goTab('estoque')" title="Controle de Estoque, Entrada e Saída"><span>📦</span><span>Estoque</span></button>
-    <button id="tab-detector" class="tab" data-tab="detector" onclick="goTab('detector')" title="Detector de Danos Elétrico e Hidráulico"><span>⚡💧</span><span>Detector Danos</span></button>
+    <button id="tab-nota-fiscal" class="tab" data-tab="nota-fiscal" onclick="goTab('nota-fiscal')" title="Emitir Nota Fiscal e NF de Entrada/Saída de Material"><span>🧾</span><span>Nota Fiscal</span></button>
     <button id="tab-agenda" class="tab" data-tab="agenda" onclick="goTab('agenda')"><span>📅</span><span>Agenda</span></button>
     <button id="tab-agenda-pessoal" class="tab" data-tab="agenda-pessoal" onclick="goTab('agenda-pessoal')"><span>📅</span><span>Agenda Pessoal</span></button>
     <button id="tab-produtos" class="tab" data-tab="produtos" onclick="abrirAbaProdutosMenu()"><span>📦</span><span>Produtos e Serviços</span></button>
@@ -6743,6 +6743,9 @@
         <button type="button" class="btn btn-primary" onclick="abrirModalSaidaClienteEstoque()" style="padding:10px 12px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;box-shadow:0 4px 15px rgba(56,189,248,0.35);display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;">
           👤 Saída p/ Cliente
         </button>
+        <button type="button" class="btn btn-primary" onclick="abrirModalNfEstoqueRapido()" style="grid-column:1 / -1;padding:10px 12px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,rgba(245,158,11,0.22),rgba(201,168,76,0.24));border:1.5px solid rgba(245,158,11,0.55);color:#fde68a;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;box-sizing:border-box;">
+          🧾 Nota Fiscal (Entrada &amp; Saída de Material)
+        </button>
       </div>
 
       <!-- KPIs do Estoque (Organizados: 2 colunas no mobile / 4 colunas no tablet/desktop) -->
@@ -6833,6 +6836,187 @@
   </div>
 
   <!-- ══════════════════════════════════════════ -->
+  <!-- PANEL: NOTA FISCAL (EMISSÃO & ENTRADA/SAÍDA DE MATERIAL) -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="panel-nota-fiscal" class="panel">
+    <div style="background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(16,18,27,0.94));border:1.5px solid rgba(245,158,11,0.45);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,0.55);">
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:900;color:#fbbf24;letter-spacing:0.1em;text-transform:uppercase;">Fiscal &amp; Controle de Material</div>
+        <h2 style="font-size:22px;font-weight:900;color:#fff;margin:2px 0 4px 0;display:flex;align-items:center;gap:8px;">
+          <span>🧾</span> <span>Nota Fiscal</span>
+        </h2>
+        <div style="font-size:12.5px;color:var(--muted);">Emita Nota Fiscal de venda/serviço e lance NF de Entrada e Saída de Material vinculada automaticamente ao Estoque.</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;width:100%;box-sizing:border-box;">
+        <button type="button" onclick="abrirModalNotaFiscal('emissao')" style="padding:11px 12px;border-radius:11px;border:none;background:linear-gradient(135deg,#d97706,#f59e0b);color:#000;font-size:12.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 15px rgba(245,158,11,0.35);">
+          🧾 Emitir Nota Fiscal
+        </button>
+        <button type="button" onclick="abrirModalNotaFiscal('entrada_material')" style="padding:11px 12px;border-radius:11px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 15px rgba(16,185,129,0.35);">
+          📥 NF Entrada Material
+        </button>
+        <button type="button" onclick="abrirModalNotaFiscal('saida_material')" style="padding:11px 12px;border-radius:11px;border:none;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 15px rgba(239,68,68,0.35);">
+          📤 NF Saída Material
+        </button>
+        <button type="button" onclick="goTab('estoque')" style="padding:11px 12px;border-radius:11px;border:1.5px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.14);color:#7dd3fc;font-size:12.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+          📦 Ver Estoque Vinculado
+        </button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px;">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 8px;text-align:center;">
+          <div style="font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Total NFs</div>
+          <div id="nf-kpi-total" style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">0</div>
+        </div>
+        <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:10px 8px;text-align:center;">
+          <div style="font-size:10.5px;font-weight:800;color:#34d399;text-transform:uppercase;">NF Entrada Mat.</div>
+          <div id="nf-kpi-entradas" style="font-size:22px;font-weight:900;color:#10b981;margin-top:2px;">0</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:10px 8px;text-align:center;">
+          <div style="font-size:10.5px;font-weight:800;color:#f87171;text-transform:uppercase;">NF Saída Mat.</div>
+          <div id="nf-kpi-saidas" style="font-size:22px;font-weight:900;color:#ef4444;margin-top:2px;">0</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:10px 8px;text-align:center;">
+          <div style="font-size:10.5px;font-weight:800;color:#fbbf24;text-transform:uppercase;">Valor Total</div>
+          <div id="nf-kpi-valor" style="font-size:18px;font-weight:900;color:#fde047;margin-top:4px;">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;padding:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin-bottom:10px;">
+        <button type="button" class="nf-filtro-btn" data-filtro="todos" onclick="nfMudarFiltro('todos')" style="padding:8px 6px;border-radius:8px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:11.5px;font-weight:900;cursor:pointer;">📋 Todas</button>
+        <button type="button" class="nf-filtro-btn" data-filtro="emissao" onclick="nfMudarFiltro('emissao')" style="padding:8px 6px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;">🧾 Emitidas</button>
+        <button type="button" class="nf-filtro-btn" data-filtro="entrada_material" onclick="nfMudarFiltro('entrada_material')" style="padding:8px 6px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;">📥 Entrada Mat.</button>
+        <button type="button" class="nf-filtro-btn" data-filtro="saida_material" onclick="nfMudarFiltro('saida_material')" style="padding:8px 6px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;">📤 Saída Mat.</button>
+      </div>
+      <input type="text" id="nf-busca" oninput="renderNotaFiscalView()" placeholder="🔍 Buscar por número NF, cliente, fornecedor, material ou chave..." style="width:100%;box-sizing:border-box;padding:10px 13px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:12.5px;margin-bottom:12px;" />
+      <div id="nf-lista-container" style="display:flex;flex-direction:column;gap:9px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EMITIR NOTA FISCAL / NF ENTRADA E SAÍDA DE MATERIAL -->
+  <div id="modal-emitir-nota-fiscal" class="modal-overlay" style="display:none;z-index:1000280;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:96%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #f59e0b;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.95);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div id="nf-modal-titulo" style="font-size:16px;font-weight:900;color:#fff;">🧾 Emitir Nota Fiscal</div>
+          <div id="nf-modal-sub" style="font-size:11px;color:#fde68a;margin-top:2px;">Emissão fiscal e vínculo automático com Estoque</div>
+        </div>
+        <button type="button" class="modal-close" onclick="document.getElementById('modal-emitir-nota-fiscal').style.display='none'">✕</button>
+      </div>
+
+      <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <button type="button" id="nf-tipo-btn-emissao" onclick="nfMudarTipoModal('emissao')" style="padding:8px 5px;border-radius:9px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.2);color:#fde68a;font-size:11px;font-weight:900;cursor:pointer;">🧾 Emitir NF</button>
+          <button type="button" id="nf-tipo-btn-entrada_material" onclick="nfMudarTipoModal('entrada_material')" style="padding:8px 5px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">📥 NF Entrada</button>
+          <button type="button" id="nf-tipo-btn-saida_material" onclick="nfMudarTipoModal('saida_material')" style="padding:8px 5px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">📤 NF Saída</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Nº da Nota Fiscal *:</label>
+            <input type="text" id="nf-inp-numero" placeholder="Ex: NF-0001" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fde047;font-size:12.5px;font-weight:900;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Data Emissão:</label>
+            <input type="date" id="nf-inp-data" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12.5px;" />
+          </div>
+        </div>
+
+        <div>
+          <label id="nf-lbl-entidade" style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Cliente / Destinatário *:</label>
+          <select id="nf-sel-cliente" onchange="if(this.value)document.getElementById('nf-inp-entidade').value=this.value" style="width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:#15182b;color:#fff;font-size:12px;margin-bottom:5px;"></select>
+          <input type="text" id="nf-inp-entidade" placeholder="Nome do cliente / fornecedor..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12.5px;" />
+        </div>
+
+        <div id="nf-box-doc-os" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">CPF / CNPJ:</label>
+            <input type="text" id="nf-inp-doc" placeholder="000.000.000-00" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">O.S. Vinculada (Opcional):</label>
+            <select id="nf-sel-os" onchange="nfPreencherPorOs(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#15182b;color:#fff;font-size:12px;"></select>
+          </div>
+        </div>
+
+        <div id="nf-box-material-estoque" style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.3);border-radius:11px;padding:10px;">
+          <div style="font-size:11px;font-weight:900;color:#7dd3fc;margin-bottom:6px;">📦 Vincular com Material do Estoque</div>
+          <select id="nf-sel-mat-estoque" onchange="nfAoSelecionarMaterialEstoque(this.value)" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:#15182b;color:#fff;font-size:12px;margin-bottom:6px;"></select>
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:#a7f3d0;font-weight:800;cursor:pointer;">
+            <input type="checkbox" id="nf-chk-vincular-estoque" checked style="accent-color:#10b981;width:15px;height:15px;" />
+            <span>Atualizar Estoque de Materiais automaticamente (Entrada / Saída)</span>
+          </label>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Descrição do Produto / Material / Serviço *:</label>
+          <input type="text" id="nf-inp-desc" placeholder="Ex: Chapa MDF 15mm, Móvel Planejado..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12.5px;" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 90px 1fr;gap:7px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Qtd:</label>
+            <input type="number" step="0.01" id="nf-inp-qtd" value="1" oninput="nfAtualizarValorTotalModal()" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Unid.:</label>
+            <input type="text" id="nf-inp-un" value="un" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Valor Unit. (R$):</label>
+            <input type="text" id="nf-inp-vunit" placeholder="0,00" inputmode="decimal" oninput="nfAtualizarValorTotalModal()" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#4ade80;font-size:12.5px;font-weight:800;" />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Valor Total NF (R$):</label>
+            <input type="text" id="nf-inp-total" placeholder="0,00" inputmode="decimal" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:#080811;color:#fde047;font-size:13px;font-weight:900;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Forma Pagamento:</label>
+            <select id="nf-inp-forma" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#15182b;color:#fff;font-size:12px;">
+              <option value="PIX">⚡ PIX</option>
+              <option value="Dinheiro Espécie">💵 Dinheiro Espécie</option>
+              <option value="Cartão Crédito">💳 Cartão Crédito</option>
+              <option value="Cartão Débito">💳 Cartão Débito</option>
+              <option value="Boleto / Faturado">📄 Boleto / Faturado</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;color:#cbd5e1;font-weight:800;margin-bottom:3px;">Chave de Acesso / Observações (Opcional):</label>
+          <input type="text" id="nf-inp-obs" placeholder="Chave NF-e 44 dígitos ou observações..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#080811;color:#fff;font-size:12px;" />
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" onclick="document.getElementById('modal-emitir-nota-fiscal').style.display='none'" style="flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Cancelar</button>
+        <button type="button" onclick="salvarNotaFiscalEmitida()" style="flex:1.8;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#d97706,#f59e0b);color:#000;font-weight:900;font-size:13px;cursor:pointer;">✅ Emitir / Salvar Nota Fiscal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ATALHO NF NO ESTOQUE -->
+  <div id="modal-nf-estoque-atalho" class="modal-overlay" style="display:none;z-index:1000279;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:400px;width:92%;background:#0e1020;border:1.5px solid #f59e0b;border-radius:16px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.92);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:15.5px;font-weight:900;color:#fde68a;">🧾 Nota Fiscal — Estoque</div>
+        <button type="button" class="modal-close" onclick="document.getElementById('modal-nf-estoque-atalho').style.display='none'">✕</button>
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">Escolha uma ação vinculada automaticamente ao Estoque de Materiais e ao painel Nota Fiscal:</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" onclick="document.getElementById('modal-nf-estoque-atalho').style.display='none';abrirModalNotaFiscal('entrada_material');" style="padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:13px;font-weight:900;cursor:pointer;">📥 NF Entrada de Material (+ Estoque)</button>
+        <button type="button" onclick="document.getElementById('modal-nf-estoque-atalho').style.display='none';abrirModalNotaFiscal('saida_material');" style="padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;font-size:13px;font-weight:900;cursor:pointer;">📤 NF Saída de Material (- Estoque)</button>
+        <button type="button" onclick="document.getElementById('modal-nf-estoque-atalho').style.display='none';goTab('nota-fiscal');" style="padding:11px;border-radius:10px;border:1.5px solid rgba(245,158,11,0.55);background:rgba(245,158,11,0.16);color:#fde68a;font-size:13px;font-weight:900;cursor:pointer;">🧾 Abrir Painel Nota Fiscal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
   <!-- PANEL: DETECTOR DE DANOS ELÉTRICOS E HIDRÁULICO -->
   <!-- ══════════════════════════════════════════ -->
   <div id="panel-detector" class="panel">
@@ -6847,6 +7031,9 @@
           <div style="font-size:12.5px;color:var(--muted);">Evite perfurar canos de água e conduítes elétricos energizados antes de furar a parede para fixar armários e painéis.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sec" onclick="goTab('ferramentas')" style="padding:10px 14px;font-size:12.5px;font-weight:800;border-color:rgba(212,175,55,0.45);color:#fde68a;display:inline-flex;align-items:center;gap:4px;">
+            ⬅️ Voltar p/ Ferramentas
+          </button>
           <button type="button" class="btn btn-primary" id="btn-toggle-sensor-detector" onclick="alternarSensorDetector()" style="padding:10px 16px;font-size:13px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;box-shadow:0 4px 15px rgba(56,189,248,0.4);display:inline-flex;align-items:center;gap:6px;">
             📡 Iniciar Detector ao Vivo
           </button>
@@ -11032,10 +11219,20 @@
         </div>
       </div>
 
-      <div>
-        <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Nota Fiscal / Comprovante ou Obs:</label>
-        <input type="text" id="entrada-input-obs" placeholder="ex: NF 14592 - Lote novo" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Nº Nota Fiscal (Opcional):</label>
+          <input type="text" id="entrada-input-nf" placeholder="ex: NF-14592" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(245,158,11,0.4);border-radius:8px;color:#fde047;font-size:13px;font-weight:800;box-sizing:border-box;" />
+        </div>
+        <div>
+          <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Comprovante / Obs:</label>
+          <input type="text" id="entrada-input-obs" placeholder="ex: Lote novo" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;" />
+        </div>
       </div>
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:#fde68a;font-weight:800;cursor:pointer;">
+        <input type="checkbox" id="entrada-chk-gerar-nf" checked style="accent-color:#f59e0b;width:15px;height:15px;" />
+        <span>🧾 Vincular e registrar automaticamente em Nota Fiscal (Entrada)</span>
+      </label>
     </div>
 
     <div style="display:flex;gap:10px;justify-content:flex-end;">
@@ -11100,10 +11297,20 @@
         </div>
       </div>
 
-      <div>
-        <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Observações:</label>
-        <input type="text" id="saida-input-obs" placeholder="ex: Retirado para corte das gavetas" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Nº Nota Fiscal (Opcional):</label>
+          <input type="text" id="saida-input-nf" placeholder="ex: NF-0001" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(245,158,11,0.4);border-radius:8px;color:#fde047;font-size:13px;font-weight:800;box-sizing:border-box;" />
+        </div>
+        <div>
+          <label style="font-size:11.5px;font-weight:800;color:var(--text2);display:block;margin-bottom:4px;">Observações:</label>
+          <input type="text" id="saida-input-obs" placeholder="ex: Corte das gavetas" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;" />
+        </div>
       </div>
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:#fde68a;font-weight:800;cursor:pointer;">
+        <input type="checkbox" id="saida-chk-gerar-nf" checked style="accent-color:#f59e0b;width:15px;height:15px;" />
+        <span>🧾 Vincular e emitir automaticamente em Nota Fiscal (Saída)</span>
+      </label>
     </div>
 
     <div style="display:flex;gap:10px;justify-content:flex-end;">
@@ -12973,7 +13180,7 @@ function goTab(t, bypassAuth = false) {
   if (abaAtiva && t !== 'orcamento' && typeof salvarRascunhoOrcamento === 'function') {
     salvarRascunhoOrcamento();
   }
-  ['orcamento','historico','financeiro','estoque','detector','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material'].forEach(p => {
+  ['orcamento','historico','financeiro','estoque','detector','nota-fiscal','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material'].forEach(p => {
     const pan = document.getElementById('panel-'+p);
     if (pan) pan.classList.toggle('active', p===t);
     const tab = document.getElementById('tab-'+p);
@@ -12991,6 +13198,7 @@ function goTab(t, bypassAuth = false) {
   }
   if (t==='estoque')    { renderEstoqueView(); }
   if (t==='detector')   { initDetectorDanosView(); }
+  if (t==='nota-fiscal') { if (typeof renderNotaFiscalView === 'function') renderNotaFiscalView(); }
   if (t==='historico')  { renderHist(); sincronizarStatusContratos(); }
   if (t==='financeiro') { renderFinanceiro(); }
   if (t==='agenda')     { renderAgenda(); }
@@ -40444,7 +40652,7 @@ const ABAS_PADRAO_INFO = {
   'tab-historico': { icone: '🗂️', nome: 'Histórico' },
   'tab-financeiro': { icone: '💰', nome: 'Financeiro' },
   'tab-estoque': { icone: '📦', nome: 'Estoque' },
-  'tab-detector': { icone: '⚡💧', nome: 'Detector Danos' },
+  'tab-nota-fiscal': { icone: '🧾', nome: 'Nota Fiscal' },
   'tab-agenda': { icone: '📅', nome: 'Agenda' },
   'tab-agenda-pessoal': { icone: '📅', nome: 'Agenda Pessoal' },
   'tab-produtos': { icone: '📦', nome: 'Produtos/Serviços' },
@@ -40688,7 +40896,7 @@ function restaurarOrdemAbasPadrao() {
   localStorage.removeItem('sdm_tabs_custom_order');
   const padrao = [
     'tab-orcamento', 'tab-historico', 'tab-financeiro', 'tab-estoque',
-    'tab-detector', 'tab-agenda', 'tab-agenda-pessoal', 'tab-produtos',
+    'tab-nota-fiscal', 'tab-agenda', 'tab-agenda-pessoal', 'tab-produtos',
     'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
     'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
@@ -45249,7 +45457,8 @@ const FERRAMENTAS_PADRAO = [
   { id:'movel',    icon:'🪑', nome:'Móveis / MDF',         sub:'Chapas e cortes',      cor:'#c084fc', bg:'rgba(168,85,247,0.1)', bd:'rgba(168,85,247,0.35)'  },
   { id:'conversao',icon:'📏', nome:'Conversão',            sub:'mm ↔ cm ↔ m ↔ pol',  cor:'#34d399', bg:'rgba(16,185,129,0.1)', bd:'rgba(16,185,129,0.35)'  },
   { id:'desconto', icon:'💰', nome:'Desconto / Margem',    sub:'% de lucro e desconto',cor:'#fbbf24', bg:'rgba(245,158,11,0.1)', bd:'rgba(245,158,11,0.35)'  },
-  { id:'calc',     icon:'🔢', nome:'Calculadora',          sub:'Cálculos rápidos',     cor:'#f87171', bg:'rgba(239,68,68,0.1)',  bd:'rgba(239,68,68,0.35)'   }
+  { id:'calc',     icon:'🔢', nome:'Calculadora',          sub:'Cálculos rápidos',     cor:'#f87171', bg:'rgba(239,68,68,0.1)',  bd:'rgba(239,68,68,0.35)'   },
+  { id:'detector', icon:'⚡💧', nome:'Detector Danos',       sub:'Elétrico e Hidráulico',cor:'#38bdf8', bg:'rgba(56,189,248,0.12)', bd:'rgba(56,189,248,0.4)'   }
 ];
 
 function obterConfigFerramentas() {
@@ -45257,7 +45466,12 @@ function obterConfigFerramentas() {
     const s = localStorage.getItem('sdv_ferramentas_config');
     if (s) {
       const cfg = JSON.parse(s);
-      if (Array.isArray(cfg) && cfg.length) return cfg;
+      if (Array.isArray(cfg) && cfg.length) {
+        if (!cfg.some(f => f && f.id === 'detector')) {
+          cfg.push({ id:'detector', icon:'⚡💧', nome:'Detector Danos', sub:'Elétrico e Hidráulico', cor:'#38bdf8', bg:'rgba(56,189,248,0.12)', bd:'rgba(56,189,248,0.4)' });
+        }
+        return cfg;
+      }
     }
   } catch(_) {}
   return JSON.parse(JSON.stringify(FERRAMENTAS_PADRAO));
@@ -45545,6 +45759,10 @@ function setUnidadeFerr(tipo, novaUnidade) {
 }
 
 function abrirFerramenta(tipo) {
+  if (tipo === 'detector') {
+    goTab('detector');
+    return;
+  }
   const p = document.getElementById('ferr-painel');
   if (!p) return;
 
@@ -49834,8 +50052,9 @@ function renderEstoqueView() {
         return `
           <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;box-shadow:0 4px 15px rgba(0,0,0,0.25);">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <div style="display:flex;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 ${badge}
+                ${mv.nfNumero ? `<span style="padding:3px 8px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-weight:800;font-size:10.5px;">🧾 ${esc(mv.nfNumero)}</span>` : ''}
                 <span style="font-size:11.5px;color:var(--muted);font-weight:700;">📅 ${esc(mv.dataHora || '')}</span>
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
@@ -50119,13 +50338,17 @@ function abrirModalEntradaEstoque(idPreSelecionado) {
   const valInput = document.getElementById('entrada-input-valor');
   const fornInput = document.getElementById('entrada-input-fornecedor');
   const dataInput = document.getElementById('entrada-input-data');
+  const nfInput = document.getElementById('entrada-input-nf');
   const obsInput = document.getElementById('entrada-input-obs');
+  const chkNf = document.getElementById('entrada-chk-gerar-nf');
 
   if (qtdInput) qtdInput.value = '';
   if (valInput) valInput.value = '';
   if (fornInput) fornInput.value = '';
   if (dataInput) dataInput.value = new Date().toISOString().slice(0, 10);
+  if (nfInput) nfInput.value = '';
   if (obsInput) obsInput.value = '';
+  if (chkNf) chkNf.checked = true;
 
   modal.style.display = 'flex';
 }
@@ -50141,7 +50364,9 @@ function confirmarEntradaEstoque() {
   const valorUnit = parseFloat(document.getElementById('entrada-input-valor')?.value) || 0;
   const fornecedor = (document.getElementById('entrada-input-fornecedor')?.value || '').trim();
   const data = document.getElementById('entrada-input-data')?.value || new Date().toISOString().slice(0, 10);
+  const nfNumero = (document.getElementById('entrada-input-nf')?.value || '').trim();
   const obs = (document.getElementById('entrada-input-obs')?.value || '').trim();
+  const gerarNf = Boolean(document.getElementById('entrada-chk-gerar-nf')?.checked);
 
   if (!matId) {
     if (typeof showToast === 'function') showToast('Selecione um material.', 'error');
@@ -50164,6 +50389,22 @@ function confirmarEntradaEstoque() {
   if (fornecedor) mat.fornecedor = fornecedor;
   salvarMateriaisEstoque(materiais);
 
+  let nfVinculada = null;
+  if ((gerarNf || nfNumero) && typeof nfRegistrarVinculoEstoque === 'function') {
+    nfVinculada = nfRegistrarVinculoEstoque({
+      tipo: 'entrada_material',
+      numero: nfNumero,
+      data,
+      entidade: fornecedor || mat.fornecedor || 'Fornecedor',
+      materialId: mat.id,
+      materialNome: mat.nome,
+      qtd,
+      unidade: mat.unidade || 'un',
+      valorUnit: valorUnit || mat.custo || 0,
+      obs
+    });
+  }
+
   const movs = obterMovimentacoesEstoque();
   movs.push({
     id: 'mov-' + Date.now(),
@@ -50174,6 +50415,8 @@ function confirmarEntradaEstoque() {
     qtd,
     valorUnit: valorUnit || mat.custo || 0,
     entidade: fornecedor || 'Fornecedor',
+    nfId: nfVinculada ? nfVinculada.id : '',
+    nfNumero: nfVinculada ? nfVinculada.numero : nfNumero,
     obs: obs || 'Entrada de compra / reposição',
     responsavel: 'Compras'
   });
@@ -50181,7 +50424,8 @@ function confirmarEntradaEstoque() {
 
   fecharModalEntradaEstoque();
   renderEstoqueView();
-  if (typeof showToast === 'function') showToast(`Entrada de ${qtd} ${mat.unidade || ''} confirmada com sucesso!`, 'success');
+  if (typeof renderNotaFiscalView === 'function') { try { renderNotaFiscalView(); } catch(_) {} }
+  if (typeof showToast === 'function') showToast(`Entrada de ${qtd} ${mat.unidade || ''} confirmada${nfVinculada ? ' e vinculada à ' + nfVinculada.numero : ''}!`, 'success');
 }
 
 function abrirModalSaidaEstoque(idPreSelecionado) {
@@ -50214,13 +50458,17 @@ function abrirModalSaidaEstoque(idPreSelecionado) {
   const dataInput = document.getElementById('saida-input-data');
   const destInput = document.getElementById('saida-input-destino');
   const respInput = document.getElementById('saida-input-responsavel');
+  const nfInput = document.getElementById('saida-input-nf');
   const obsInput = document.getElementById('saida-input-obs');
+  const chkNf = document.getElementById('saida-chk-gerar-nf');
 
   if (qtdInput) qtdInput.value = '';
   if (dataInput) dataInput.value = new Date().toISOString().slice(0, 10);
   if (destInput) destInput.value = '';
   if (respInput) respInput.value = '';
+  if (nfInput) nfInput.value = '';
   if (obsInput) obsInput.value = '';
+  if (chkNf) chkNf.checked = true;
 
   atualizarSaldoDisponivelSaida();
   modal.style.display = 'flex';
@@ -50260,7 +50508,9 @@ function confirmarSaidaEstoque() {
   const destino = (document.getElementById('saida-input-destino')?.value || '').trim();
   const motivo = document.getElementById('saida-select-motivo')?.value || 'Produção / Marcenaria';
   const responsavel = (document.getElementById('saida-input-responsavel')?.value || '').trim();
+  const nfNumero = (document.getElementById('saida-input-nf')?.value || '').trim();
   const obs = (document.getElementById('saida-input-obs')?.value || '').trim();
+  const gerarNf = Boolean(document.getElementById('saida-chk-gerar-nf')?.checked);
 
   if (!matId) {
     if (typeof showToast === 'function') showToast('Selecione um material.', 'error');
@@ -50292,6 +50542,22 @@ function confirmarSaidaEstoque() {
   mat.qtd = Math.max(0, Number(mat.qtd) - qtd);
   salvarMateriaisEstoque(materiais);
 
+  let nfVinculada = null;
+  if ((gerarNf || nfNumero) && typeof nfRegistrarVinculoEstoque === 'function') {
+    nfVinculada = nfRegistrarVinculoEstoque({
+      tipo: 'saida_material',
+      numero: nfNumero,
+      data,
+      entidade: destino,
+      materialId: mat.id,
+      materialNome: mat.nome,
+      qtd,
+      unidade: mat.unidade || 'un',
+      valorUnit: mat.custo || 0,
+      obs: `[${motivo}] ${obs || ''}`.trim()
+    });
+  }
+
   const movs = obterMovimentacoesEstoque();
   movs.push({
     id: 'mov-' + Date.now(),
@@ -50302,6 +50568,8 @@ function confirmarSaidaEstoque() {
     qtd,
     valorUnit: mat.custo || 0,
     entidade: destino,
+    nfId: nfVinculada ? nfVinculada.id : '',
+    nfNumero: nfVinculada ? nfVinculada.numero : nfNumero,
     obs: `[${motivo}] ${obs || ''}`.trim(),
     responsavel: responsavel || 'Marcenaria'
   });
@@ -50309,8 +50577,481 @@ function confirmarSaidaEstoque() {
 
   fecharModalSaidaEstoque();
   renderEstoqueView();
-  if (typeof showToast === 'function') showToast(`Saída de ${qtd} ${mat.unidade || ''} registrada com sucesso!`, 'success');
+  if (typeof renderNotaFiscalView === 'function') { try { renderNotaFiscalView(); } catch(_) {} }
+  if (typeof showToast === 'function') showToast(`Saída de ${qtd} ${mat.unidade || ''} registrada${nfVinculada ? ' e vinculada à ' + nfVinculada.numero : ''}!`, 'success');
 }
+
+// ══════════════════════════════════════════════════════════════════
+// NOTA FISCAL — EMISSÃO & ENTRADA/SAÍDA DE MATERIAL VINCULADA AO ESTOQUE
+// ══════════════════════════════════════════════════════════════════
+const K_NOTAS_FISCAIS = 'sdv_notas_fiscais_v1';
+let _nfFiltroAtual = 'todos';
+let _nfTipoModalAtual = 'emissao';
+
+function nfCarregarLista() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_NOTAS_FISCAIS) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function nfSalvarLista(arr) {
+  try { localStorage.setItem(K_NOTAS_FISCAIS, JSON.stringify(arr || [])); } catch(_) {}
+}
+
+function nfGerarProximoNumero() {
+  const lista = nfCarregarLista();
+  let maxN = 0;
+  lista.forEach(n => {
+    const m = String((n && n.numero) || '').match(/(\d+)/);
+    if (m) {
+      const v = parseInt(m[1], 10);
+      if (v > maxN) maxN = v;
+    }
+  });
+  return 'NF-' + String(maxN + 1).padStart(4, '0');
+}
+
+function nfParseValor(s) {
+  if (typeof s === 'number') return isNaN(s) ? 0 : s;
+  if (typeof _parseValorMoedaAlmoco === 'function') return _parseValorMoedaAlmoco(s);
+  return parseFloat(String(s || '0').replace(/[^\d,\.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+}
+
+function nfFmtMoeda(v) {
+  return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function abrirModalNfEstoqueRapido() {
+  const m = document.getElementById('modal-nf-estoque-atalho');
+  if (m) m.style.display = 'flex';
+}
+window.abrirModalNfEstoqueRapido = abrirModalNfEstoqueRapido;
+
+function nfMudarFiltro(filtro) {
+  _nfFiltroAtual = filtro || 'todos';
+  renderNotaFiscalView();
+}
+window.nfMudarFiltro = nfMudarFiltro;
+
+function nfMudarTipoModal(tipo) {
+  _nfTipoModalAtual = tipo || 'emissao';
+  ['emissao', 'entrada_material', 'saida_material'].forEach(t => {
+    const b = document.getElementById('nf-tipo-btn-' + t);
+    if (!b) return;
+    const at = t === _nfTipoModalAtual;
+    b.style.border = at ? '1.5px solid #f59e0b' : '1px solid rgba(255,255,255,0.16)';
+    b.style.background = at ? 'rgba(245,158,11,0.22)' : 'rgba(255,255,255,0.05)';
+    b.style.color = at ? '#fde68a' : '#cbd5e1';
+    b.style.fontWeight = at ? '900' : '800';
+  });
+
+  const tit = document.getElementById('nf-modal-titulo');
+  const sub = document.getElementById('nf-modal-sub');
+  const lblEnt = document.getElementById('nf-lbl-entidade');
+  const boxMat = document.getElementById('nf-box-material-estoque');
+  const chkVinc = document.getElementById('nf-chk-vincular-estoque');
+  const selCli = document.getElementById('nf-sel-cliente');
+
+  if (_nfTipoModalAtual === 'entrada_material') {
+    if (tit) tit.textContent = '📥 Nota Fiscal — Entrada de Material';
+    if (sub) sub.textContent = 'Adiciona automaticamente o material e a quantidade no Estoque';
+    if (lblEnt) lblEnt.textContent = 'Fornecedor / Emitente *:';
+    if (boxMat) boxMat.style.display = 'block';
+    if (chkVinc) chkVinc.checked = true;
+    if (selCli) selCli.style.display = 'none';
+  } else if (_nfTipoModalAtual === 'saida_material') {
+    if (tit) tit.textContent = '📤 Nota Fiscal — Saída de Material';
+    if (sub) sub.textContent = 'Dá baixa automaticamente do Estoque vinculando ao Cliente / Obra';
+    if (lblEnt) lblEnt.textContent = 'Cliente / Destinatário / Obra *:';
+    if (boxMat) boxMat.style.display = 'block';
+    if (chkVinc) chkVinc.checked = true;
+    if (selCli) selCli.style.display = 'block';
+  } else {
+    if (tit) tit.textContent = '🧾 Emitir Nota Fiscal';
+    if (sub) sub.textContent = 'Emissão fiscal de venda ou serviço (com vínculo opcional ao Estoque)';
+    if (lblEnt) lblEnt.textContent = 'Cliente / Destinatário *:';
+    if (boxMat) boxMat.style.display = 'block';
+    if (chkVinc) chkVinc.checked = false;
+    if (selCli) selCli.style.display = 'block';
+  }
+}
+window.nfMudarTipoModal = nfMudarTipoModal;
+
+function nfAoSelecionarMaterialEstoque(matId) {
+  if (!matId) return;
+  const mats = (typeof obterMateriaisEstoque === 'function') ? obterMateriaisEstoque() : [];
+  const m = mats.find(x => String(x.id) === String(matId));
+  if (!m) return;
+  const inpDesc = document.getElementById('nf-inp-desc');
+  const inpUn = document.getElementById('nf-inp-un');
+  const inpVunit = document.getElementById('nf-inp-vunit');
+  if (inpDesc && !inpDesc.value.trim()) inpDesc.value = m.nome || '';
+  else if (inpDesc) inpDesc.value = m.nome || '';
+  if (inpUn) inpUn.value = m.unidade || 'un';
+  if (inpVunit && Number(m.custo || 0) > 0) inpVunit.value = Number(m.custo).toFixed(2).replace('.', ',');
+  nfAtualizarValorTotalModal();
+}
+window.nfAoSelecionarMaterialEstoque = nfAoSelecionarMaterialEstoque;
+
+function nfPreencherPorOs(osId) {
+  if (!osId) return;
+  const osObj = (typeof historico !== 'undefined' && Array.isArray(historico)) ? historico.find(o => String(o.id) === String(osId)) : null;
+  if (!osObj) return;
+  const nome = osObj.cliente || osObj.nome || (osObj.dados && osObj.dados.nome) || '';
+  const total = parseNum(osObj.total || (osObj.dados && osObj.dados.total) || 0);
+  const inpEnt = document.getElementById('nf-inp-entidade');
+  const inpDesc = document.getElementById('nf-inp-desc');
+  const inpVunit = document.getElementById('nf-inp-vunit');
+  const inpQtd = document.getElementById('nf-inp-qtd');
+  const inpTot = document.getElementById('nf-inp-total');
+  if (inpEnt && nome) inpEnt.value = nome;
+  if (inpDesc) inpDesc.value = `Serviço / Móveis Planejados · O.S. #${String(osObj.numero || osObj.id).replace(/^#+/, '')}`;
+  if (total > 0) {
+    if (inpQtd) inpQtd.value = '1';
+    if (inpVunit) inpVunit.value = total.toFixed(2).replace('.', ',');
+    if (inpTot) inpTot.value = total.toFixed(2).replace('.', ',');
+  }
+}
+window.nfPreencherPorOs = nfPreencherPorOs;
+
+function nfAtualizarValorTotalModal() {
+  const q = parseFloat(document.getElementById('nf-inp-qtd')?.value || '1') || 0;
+  const vu = nfParseValor(document.getElementById('nf-inp-vunit')?.value || '0');
+  const tot = Math.max(0, q * vu);
+  const inpTot = document.getElementById('nf-inp-total');
+  if (inpTot && tot > 0) inpTot.value = tot.toFixed(2).replace('.', ',');
+}
+window.nfAtualizarValorTotalModal = nfAtualizarValorTotalModal;
+
+function abrirModalNotaFiscal(tipo = 'emissao') {
+  const modal = document.getElementById('modal-emitir-nota-fiscal');
+  if (!modal) return;
+  document.getElementById('nf-inp-numero').value = nfGerarProximoNumero();
+  document.getElementById('nf-inp-data').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('nf-inp-entidade').value = '';
+  document.getElementById('nf-inp-doc').value = '';
+  document.getElementById('nf-inp-desc').value = '';
+  document.getElementById('nf-inp-qtd').value = '1';
+  document.getElementById('nf-inp-un').value = 'un';
+  document.getElementById('nf-inp-vunit').value = '';
+  document.getElementById('nf-inp-total').value = '';
+  document.getElementById('nf-inp-obs').value = '';
+
+  const selCli = document.getElementById('nf-sel-cliente');
+  if (selCli) {
+    const clis = (typeof obterClientesParaEstoque === 'function') ? obterClientesParaEstoque() : [];
+    selCli.innerHTML = '<option value="">-- Selecionar Cliente Cadastrado (Opcional) --</option>' +
+      clis.filter(c => c && c.nome).map(c => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('');
+  }
+  const selOs = document.getElementById('nf-sel-os');
+  if (selOs) {
+    const ords = (typeof historico !== 'undefined' && Array.isArray(historico)) ? historico.filter(o => o && (o.status === 'aprovado' || o.status === 'modificacao_aprovada')) : [];
+    selOs.innerHTML = '<option value="">-- Nenhuma O.S. --</option>' +
+      ords.map(o => `<option value="${esc(String(o.id))}">O.S. #${esc(String(o.numero || o.id).replace(/^#+/, ''))} — ${esc(o.cliente || o.nome || '')}</option>`).join('');
+  }
+  const selMat = document.getElementById('nf-sel-mat-estoque');
+  if (selMat) {
+    const mats = (typeof obterMateriaisEstoque === 'function') ? obterMateriaisEstoque() : [];
+    selMat.innerHTML = '<option value="">-- Selecionar Material do Estoque (ou digite abaixo) --</option>' +
+      mats.map(m => `<option value="${esc(String(m.id))}">${esc(m.nome)} (Saldo: ${m.qtd} ${esc(m.unidade || 'un')})</option>`).join('');
+  }
+
+  nfMudarTipoModal(tipo);
+  modal.style.display = 'flex';
+}
+window.abrirModalNotaFiscal = abrirModalNotaFiscal;
+
+function nfRegistrarVinculoEstoque(dados) {
+  const lista = nfCarregarLista();
+  const num = (dados.numero || '').trim() || nfGerarProximoNumero();
+  const qtd = Number(dados.qtd || 1) || 1;
+  const vUnit = Number(dados.valorUnit || 0) || 0;
+  const reg = {
+    id: 'nf_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    numero: num,
+    tipo: dados.tipo || 'entrada_material',
+    data: dados.data || new Date().toISOString().slice(0, 10),
+    entidade: dados.entidade || 'Fornecedor',
+    doc: '',
+    osId: '',
+    materialId: dados.materialId || '',
+    desc: dados.materialNome || 'Material',
+    qtd,
+    unidade: dados.unidade || 'un',
+    valorUnit: vUnit,
+    valorTotal: Math.round((qtd * vUnit) * 100) / 100,
+    forma: 'PIX',
+    obs: dados.obs || '',
+    vinculadaEstoque: true,
+    criadoEm: new Date().toISOString()
+  };
+  lista.unshift(reg);
+  nfSalvarLista(lista);
+  return reg;
+}
+window.nfRegistrarVinculoEstoque = nfRegistrarVinculoEstoque;
+
+function salvarNotaFiscalEmitida() {
+  const numero = (document.getElementById('nf-inp-numero')?.value || '').trim() || nfGerarProximoNumero();
+  const data = document.getElementById('nf-inp-data')?.value || new Date().toISOString().slice(0, 10);
+  const entidade = (document.getElementById('nf-inp-entidade')?.value || '').trim();
+  const doc = (document.getElementById('nf-inp-doc')?.value || '').trim();
+  const osId = document.getElementById('nf-sel-os')?.value || '';
+  const matIdSel = document.getElementById('nf-sel-mat-estoque')?.value || '';
+  const vincularEstoque = Boolean(document.getElementById('nf-chk-vincular-estoque')?.checked);
+  const desc = (document.getElementById('nf-inp-desc')?.value || '').trim();
+  const qtd = Math.max(0.01, parseFloat(document.getElementById('nf-inp-qtd')?.value || '1') || 1);
+  const unidade = (document.getElementById('nf-inp-un')?.value || 'un').trim() || 'un';
+  const valorUnit = nfParseValor(document.getElementById('nf-inp-vunit')?.value || '0');
+  let valorTotal = nfParseValor(document.getElementById('nf-inp-total')?.value || '0');
+  if (valorTotal <= 0 && valorUnit > 0) valorTotal = Math.round((qtd * valorUnit) * 100) / 100;
+  const forma = document.getElementById('nf-inp-forma')?.value || 'PIX';
+  const obs = (document.getElementById('nf-inp-obs')?.value || '').trim();
+
+  if (!entidade) { alert('Informe o nome do Cliente ou Fornecedor.'); return; }
+  if (!desc) { alert('Informe a descrição do produto, material ou serviço.'); return; }
+
+  const nfId = 'nf_' + Date.now();
+  let matIdFinal = matIdSel;
+  let vinculadaOk = false;
+
+  if (vincularEstoque && (_nfTipoModalAtual === 'entrada_material' || _nfTipoModalAtual === 'saida_material' || matIdSel)) {
+    const materiais = (typeof obterMateriaisEstoque === 'function') ? obterMateriaisEstoque() : [];
+    const movs = (typeof obterMovimentacoesEstoque === 'function') ? obterMovimentacoesEstoque() : [];
+    const isEntrada = _nfTipoModalAtual === 'entrada_material';
+
+    let mat = matIdSel ? materiais.find(m => String(m.id) === String(matIdSel)) : null;
+    if (!mat) {
+      const descNorm = desc.toLowerCase().trim();
+      mat = materiais.find(m => String(m.nome || '').toLowerCase().trim() === descNorm) || null;
+    }
+
+    if (isEntrada) {
+      if (!mat) {
+        mat = {
+          id: 'mat-' + Date.now(),
+          nome: desc,
+          categoria: 'Outro',
+          unidade,
+          qtd: 0,
+          min: 2,
+          custo: valorUnit > 0 ? valorUnit : (valorTotal / qtd),
+          fornecedor: entidade,
+          codigo: numero,
+          local: 'Almoxarifado'
+        };
+        materiais.push(mat);
+      }
+      mat.qtd = Math.round((Number(mat.qtd || 0) + qtd) * 100) / 100;
+      if (valorUnit > 0) mat.custo = valorUnit;
+      if (entidade) mat.fornecedor = entidade;
+      matIdFinal = mat.id;
+      salvarMateriaisEstoque(materiais);
+      movs.push({
+        id: 'mov-' + Date.now(),
+        tipo: 'entrada',
+        dataHora: data + ' ' + new Date().toTimeString().slice(0, 5),
+        materialId: mat.id,
+        materialNome: mat.nome,
+        qtd,
+        valorUnit: valorUnit || mat.custo || 0,
+        entidade,
+        nfId,
+        nfNumero: numero,
+        obs: obs || `Vinculado à ${numero} (Entrada)`,
+        responsavel: 'Nota Fiscal'
+      });
+      salvarMovimentacoesEstoque(movs);
+      vinculadaOk = true;
+    } else if (_nfTipoModalAtual === 'saida_material' || mat) {
+      if (!mat) {
+        mat = {
+          id: 'mat-' + Date.now(),
+          nome: desc,
+          categoria: 'Outro',
+          unidade,
+          qtd: 0,
+          min: 2,
+          custo: valorUnit > 0 ? valorUnit : (valorTotal / qtd),
+          fornecedor: '',
+          codigo: numero,
+          local: 'Almoxarifado'
+        };
+        materiais.push(mat);
+      }
+      mat.qtd = Math.max(0, Math.round((Number(mat.qtd || 0) - qtd) * 100) / 100);
+      matIdFinal = mat.id;
+      salvarMateriaisEstoque(materiais);
+      movs.push({
+        id: 'mov-' + Date.now(),
+        tipo: 'saida',
+        dataHora: data + ' ' + new Date().toTimeString().slice(0, 5),
+        materialId: mat.id,
+        materialNome: mat.nome,
+        qtd,
+        valorUnit: valorUnit || mat.custo || 0,
+        entidade,
+        nfId,
+        nfNumero: numero,
+        obs: obs || `Vinculado à ${numero} (Saída)`,
+        responsavel: 'Nota Fiscal'
+      });
+      salvarMovimentacoesEstoque(movs);
+      vinculadaOk = true;
+    }
+  }
+
+  const lista = nfCarregarLista();
+  lista.unshift({
+    id: nfId,
+    numero,
+    tipo: _nfTipoModalAtual,
+    data,
+    entidade,
+    doc,
+    osId,
+    materialId: matIdFinal,
+    desc,
+    qtd,
+    unidade,
+    valorUnit,
+    valorTotal,
+    forma,
+    obs,
+    vinculadaEstoque: vinculadaOk,
+    criadoEm: new Date().toISOString()
+  });
+  nfSalvarLista(lista);
+
+  document.getElementById('modal-emitir-nota-fiscal').style.display = 'none';
+  renderNotaFiscalView();
+  if (typeof renderEstoqueView === 'function') { try { renderEstoqueView(); } catch(_) {} }
+  if (typeof showToast === 'function') {
+    showToast(`🧾 ${numero} salva${vinculadaOk ? ' e vinculada ao Estoque!' : '!'}`, 'success');
+  }
+}
+window.salvarNotaFiscalEmitida = salvarNotaFiscalEmitida;
+
+function nfExcluirNota(id) {
+  if (!confirm('Deseja excluir esta Nota Fiscal?')) return;
+  const lista = nfCarregarLista().filter(n => String(n.id) !== String(id));
+  nfSalvarLista(lista);
+  renderNotaFiscalView();
+}
+window.nfExcluirNota = nfExcluirNota;
+
+function nfImprimirNota(id) {
+  const n = nfCarregarLista().find(x => String(x.id) === String(id));
+  if (!n) return;
+  let emp = { nome: 'SD Móveis Projetados', cnpj: '', tel: '(85) 99611-9824', end: '' };
+  try {
+    const dEmp = JSON.parse(localStorage.getItem('sdv_dados_empresa') || '{}');
+    if (dEmp.nome) emp.nome = dEmp.nome;
+    if (dEmp.cnpj) emp.cnpj = dEmp.cnpj;
+    if (dEmp.telefone || dEmp.tel) emp.tel = dEmp.telefone || dEmp.tel;
+    if (dEmp.endereco) emp.end = dEmp.endereco;
+  } catch(_) {}
+  const dataBr = n.data && n.data.includes('-') ? n.data.split('-').reverse().join('/') : (n.data || '');
+  const tipoLabel = n.tipo === 'entrada_material' ? 'NF ENTRADA DE MATERIAL' : (n.tipo === 'saida_material' ? 'NF SAÍDA DE MATERIAL' : 'NOTA FISCAL DE SAÍDA / SERVIÇO');
+  const win = window.open('', '_blank');
+  if (!win) { alert('Permita pop-ups para imprimir ou salvar PDF.'); return; }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(n.numero)} - ${esc(emp.nome)}</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px;color:#111;max-width:760px;margin:auto}.box{border:2px solid #222;border-radius:8px;padding:14px;margin-bottom:12px}.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #444;padding:8px;font-size:13px;text-align:left}th{background:#f3f4f6}</style>
+    </head><body>
+    <div class="box"><div class="row"><div><h2 style="margin:0">${esc(emp.nome)}</h2><div>${emp.cnpj ? 'CNPJ: ' + esc(emp.cnpj) + ' · ' : ''}${esc(emp.tel)}</div>${emp.end ? '<div>' + esc(emp.end) + '</div>' : ''}</div><div style="text-align:right"><div style="font-size:12px;font-weight:700">${tipoLabel}</div><div style="font-size:22px;font-weight:900">${esc(n.numero)}</div><div>Emissão: ${esc(dataBr)}</div></div></div></div>
+    <div class="box"><strong>${n.tipo === 'entrada_material' ? 'Fornecedor / Emitente' : 'Destinatário / Cliente'}:</strong> ${esc(n.entidade)}${n.doc ? ' · <strong>CPF/CNPJ:</strong> ' + esc(n.doc) : ''}<br><strong>Pagamento:</strong> ${esc(n.forma || 'PIX')}${n.vinculadaEstoque ? ' · <strong>Estoque:</strong> Vinculado ✅' : ''}</div>
+    <table><thead><tr><th>Descrição</th><th>Qtd</th><th>Unid.</th><th>Valor Unit.</th><th style="text-align:right">Total</th></tr></thead><tbody><tr><td>${esc(n.desc)}</td><td>${n.qtd}</td><td>${esc(n.unidade)}</td><td>${nfFmtMoeda(n.valorUnit)}</td><td style="text-align:right;font-weight:900">${nfFmtMoeda(n.valorTotal)}</td></tr></tbody></table>
+    ${n.obs ? `<div class="box" style="margin-top:12px"><strong>Chave / Observações:</strong> ${esc(n.obs)}</div>` : ''}
+    <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+window.nfImprimirNota = nfImprimirNota;
+
+function nfEnviarZap(id) {
+  const n = nfCarregarLista().find(x => String(x.id) === String(id));
+  if (!n) return;
+  const dataBr = n.data && n.data.includes('-') ? n.data.split('-').reverse().join('/') : (n.data || '');
+  const tipoTxt = n.tipo === 'entrada_material' ? 'NF Entrada de Material' : (n.tipo === 'saida_material' ? 'NF Saída de Material' : 'Nota Fiscal');
+  const txt = `🧾 *${tipoTxt} — ${n.numero}*\n📅 Data: ${dataBr}\n👤 ${n.tipo === 'entrada_material' ? 'Fornecedor' : 'Cliente'}: ${n.entidade}\n📦 Item: ${n.desc} (${n.qtd} ${n.unidade})\n💰 Total: ${nfFmtMoeda(n.valorTotal)}${n.obs ? '\n📝 Obs: ' + n.obs : ''}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+window.nfEnviarZap = nfEnviarZap;
+
+function renderNotaFiscalView() {
+  const lista = nfCarregarLista();
+  const entCount = lista.filter(n => n.tipo === 'entrada_material').length;
+  const saiCount = lista.filter(n => n.tipo === 'saida_material').length;
+  const totVal = lista.reduce((s, n) => s + Number(n.valorTotal || 0), 0);
+
+  const elTot = document.getElementById('nf-kpi-total');
+  const elEnt = document.getElementById('nf-kpi-entradas');
+  const elSai = document.getElementById('nf-kpi-saidas');
+  const elVal = document.getElementById('nf-kpi-valor');
+  if (elTot) elTot.textContent = lista.length;
+  if (elEnt) elEnt.textContent = entCount;
+  if (elSai) elSai.textContent = saiCount;
+  if (elVal) elVal.textContent = nfFmtMoeda(totVal);
+
+  document.querySelectorAll('.nf-filtro-btn').forEach(b => {
+    const at = b.getAttribute('data-filtro') === _nfFiltroAtual;
+    b.style.border = at ? '1.5px solid #f59e0b' : '1px solid rgba(255,255,255,0.14)';
+    b.style.background = at ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.05)';
+    b.style.color = at ? '#fde68a' : '#cbd5e1';
+  });
+
+  const busca = ((document.getElementById('nf-busca') || {}).value || '').toLowerCase().trim();
+  let filtrados = lista.slice();
+  if (_nfFiltroAtual !== 'todos') filtrados = filtrados.filter(n => n.tipo === _nfFiltroAtual);
+  if (busca) {
+    filtrados = filtrados.filter(n =>
+      String(n.numero || '').toLowerCase().includes(busca) ||
+      String(n.entidade || '').toLowerCase().includes(busca) ||
+      String(n.desc || '').toLowerCase().includes(busca) ||
+      String(n.obs || '').toLowerCase().includes(busca)
+    );
+  }
+
+  const cont = document.getElementById('nf-lista-container');
+  if (!cont) return;
+  if (!filtrados.length) {
+    cont.innerHTML = '<div class="empty">Nenhuma Nota Fiscal emitida neste filtro. Toque em <strong>🧾 Emitir Nota Fiscal</strong>, <strong>📥 NF Entrada Material</strong> ou <strong>📤 NF Saída Material</strong> acima.</div>';
+    return;
+  }
+
+  cont.innerHTML = filtrados.map(n => {
+    const isEnt = n.tipo === 'entrada_material';
+    const isSai = n.tipo === 'saida_material';
+    const cor = isEnt ? '#10b981' : (isSai ? '#ef4444' : '#f59e0b');
+    const badge = isEnt ? '📥 NF Entrada Material' : (isSai ? '📤 NF Saída Material' : '🧾 Nota Fiscal');
+    const dataBr = n.data && n.data.includes('-') ? n.data.split('-').reverse().join('/') : (n.data || '');
+    return `
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-left:4px solid ${cor};border-radius:12px;padding:12px 13px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:190px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong style="color:#fde047;font-size:13.5px;">${esc(n.numero)}</strong>
+              <span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.07);border:1px solid ${cor};color:${cor};font-weight:800;">${badge}</span>
+              ${n.vinculadaEstoque ? '<span style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;font-weight:800;">📦 Vinculada ao Estoque</span>' : ''}
+              <span style="font-size:10.5px;color:var(--muted);">📅 ${esc(dataBr)}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:800;color:#fff;">${esc(n.desc)} <span style="color:#7dd3fc;font-size:12px;">(${n.qtd} ${esc(n.unidade || 'un')})</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">${isEnt ? 'Fornecedor' : 'Cliente/Destino'}: <strong>${esc(n.entidade)}</strong> · ${esc(n.forma || 'PIX')}</div>
+            ${n.obs ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">📝 ${esc(n.obs)}</div>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:16px;font-weight:900;color:#4ade80;">${nfFmtMoeda(n.valorTotal)}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+          <button type="button" onclick="nfImprimirNota('${esc(n.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;">🖨️ PDF / Imprimir</button>
+          <button type="button" onclick="nfEnviarZap('${esc(n.id)}')" class="btn btn-sec btn-sm" style="padding:4px 9px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">📲 WhatsApp</button>
+          <button type="button" onclick="nfExcluirNota('${esc(n.id)}')" class="btn btn-danger btn-sm" style="padding:4px 9px;font-size:11px;">🗑️ Excluir</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+window.renderNotaFiscalView = renderNotaFiscalView;
 
 // ══════════════════════════════════════════════════════════════════
 // GESTÃO DE SAÍDA VINCULADA AO CLIENTE / OBRA
