@@ -56,7 +56,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.179').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.180').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -33851,6 +33851,88 @@ function renderFinanceiro() {
   }
   if (contaFiltro) {
     listaMista = listaMista.filter(m => _finItemPertenceConta(m, contaFiltro));
+    if (contaFiltro.startsWith('BANCO::')) {
+      const nomeContaDir = contaFiltro.slice(7).trim();
+      const bnDir = nomeContaDir.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      try {
+        const resDirHist = (typeof _finCalcularResumoCategoriasDirecionamento === 'function')
+          ? _finCalcularResumoCategoriasDirecionamento()
+          : null;
+        if (resDirHist) {
+          const mapaDatasOs = new Map();
+          (historico || []).forEach(o => {
+            if (o && o.id != null) {
+              mapaDatasOs.set(String(o.id), o.data_orc || o.data || (o.dados && o.dados.data) || '');
+            }
+          });
+          if (bnDir.includes('lucro') && !bnDir.includes('extra')) {
+            (resDirHist.lucro_empresa && resDirHist.lucro_empresa.itens || []).forEach(it => {
+              const vLuc = Math.max(0, Number(it.confirmado > 0 ? it.confirmado : it.valor) || 0);
+              if (vLuc <= 0) return;
+              listaMista.push({
+                id: 'dir-lucro-' + it.id,
+                origem: 'direcionamento',
+                tipo: 'receita',
+                descricao: `O.S. #${String(it.numero || it.id).replace(/^#+/, '')} - ${it.cliente || 'Cliente'} (Lucro da Empresa)`,
+                categoria: 'Direcionamento · Lucro da Empresa',
+                valor: vLuc,
+                osPago: vLuc,
+                osPendente: 0,
+                data: mapaDatasOs.get(String(it.id)) || '',
+                forma: 'Direcionamento Automático',
+                banco: nomeContaDir,
+                osId: it.id
+              });
+            });
+          } else if (bnDir.includes('fundo') && bnDir.includes('garantia')) {
+            const cfgFg = (typeof _finFgObterCfg === 'function') ? _finFgObterCfg() : { pct: 100 };
+            const pctFg = Math.min(100, Math.max(0, Number(cfgFg.pct != null ? cfgFg.pct : 100)));
+            (resDirHist.lucro_extra && resDirHist.lucro_extra.itens || []).forEach(it => {
+              const vFg = Math.round(((Math.max(0, Number(it.valor || 0)) * pctFg) / 100) * 100) / 100;
+              if (vFg <= 0) return;
+              listaMista.push({
+                id: 'dir-fg-' + it.id,
+                origem: 'direcionamento',
+                tipo: 'receita',
+                descricao: `O.S. #${String(it.numero || it.id).replace(/^#+/, '')} - ${it.cliente || 'Cliente'} (Fundo de Garantia ${pctFg}%)`,
+                categoria: 'Direcionamento · Lucro Extra',
+                valor: vFg,
+                osPago: vFg,
+                osPendente: 0,
+                data: mapaDatasOs.get(String(it.id)) || '',
+                forma: 'Lançamento Automático',
+                banco: nomeContaDir,
+                osId: it.id
+              });
+            });
+            const movsFg = (typeof _finFgObterMovs === 'function') ? _finFgObterMovs() : [];
+            movsFg.forEach(fm => {
+              const vFm = Math.max(0, Number(fm.valor || 0));
+              if (vFm <= 0) return;
+              const isEntFm = fm.tipo !== 'saida';
+              listaMista.push({
+                id: 'fg-mov-' + (fm.id || Math.random()),
+                origem: 'fg_manual',
+                tipo: isEntFm ? 'receita' : 'despesa',
+                descricao: fm.descricao || (isEntFm ? 'Entrada no Fundo de Garantia' : 'Retirada do Fundo de Garantia'),
+                categoria: 'Fundo de Garantia',
+                valor: vFm,
+                osPago: isEntFm ? vFm : 0,
+                osPendente: 0,
+                data: fm.data || '',
+                forma: 'Fundo de Garantia',
+                banco: nomeContaDir
+              });
+            });
+          }
+          listaMista.sort((a, b) => {
+            const dA = a.data ? new Date(a.data) : new Date(0);
+            const dB = b.data ? new Date(b.data) : new Date(0);
+            return dB - dA;
+          });
+        }
+      } catch(_) {}
+    }
   }
 
   // Filtrar
@@ -33885,9 +33967,13 @@ function renderFinanceiro() {
     const corVal = isReceita ? '#34d399' : (isTransf ? '#818cf8' : '#f87171');
     const badgeOrigem = m.origem === 'os'
       ? `<span style="font-size:10px;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);color:var(--gold-light);padding:2px 7px;border-radius:999px;font-weight:700;">O.S. Sistema</span>`
-      : (isTransf
-        ? `<span style="font-size:10px;background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.4);color:#c7d2fe;padding:2px 7px;border-radius:999px;font-weight:700;">Transferência</span>`
-        : `<span style="font-size:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--muted);padding:2px 7px;border-radius:999px;font-weight:700;">Manual</span>`);
+      : (m.origem === 'direcionamento'
+        ? `<span style="font-size:10px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7;padding:2px 7px;border-radius:999px;font-weight:700;">🎯 Direcionamento</span>`
+        : (m.origem === 'fg_manual'
+          ? `<span style="font-size:10px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;padding:2px 7px;border-radius:999px;font-weight:700;">🛡️ Fundo Garantia</span>`
+          : (isTransf
+            ? `<span style="font-size:10px;background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.4);color:#c7d2fe;padding:2px 7px;border-radius:999px;font-weight:700;">Transferência</span>`
+            : `<span style="font-size:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--muted);padding:2px 7px;border-radius:999px;font-weight:700;">Manual</span>`)));
 
     const infoFatStatus = (m.origem === 'os' && isReceita)
       ? `<div style="font-size:11px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -33903,10 +33989,12 @@ function renderFinanceiro() {
 
     const acao = m.origem === 'manual'
       ? `<button class="item-del" onclick="excluirLancamentoFinanceiro('${m.id}')" title="Excluir lançamento" style="width:26px;height:26px;font-size:11px;">✕</button>`
-      : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
-           <button class="btn btn-sec btn-xs" onclick="if(typeof abrirModalPortalOs==='function')abrirModalPortalOs('${m.osId}')" title="Informar Valor Pago / Status" style="padding:4px 8px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">💰 Pago</button>
-           <button class="btn btn-gold btn-xs" onclick="fecharModalMovimentacoesFinanceiro();if(typeof editarOs==='function')editarOs('${esc(String(m.osId))}');else goTab('orcamento');" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>
-         </div>`;
+      : (m.origem === 'fg_manual'
+        ? `<span style="font-size:11px;color:#7dd3fc;font-weight:700;">Fundo de Garantia</span>`
+        : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+             ${m.origem === 'os' ? `<button class="btn btn-sec btn-xs" onclick="if(typeof abrirModalPortalOs==='function')abrirModalPortalOs('${m.osId}')" title="Informar Valor Pago / Status" style="padding:4px 8px;font-size:11px;border-color:rgba(34,197,94,0.45);color:#4ade80;">💰 Pago</button>` : ''}
+             <button class="btn btn-gold btn-xs" onclick="fecharModalMovimentacoesFinanceiro();if(typeof editarOs==='function')editarOs('${esc(String(m.osId))}');else goTab('orcamento');" title="Abrir esta O.S." style="padding:4px 8px;font-size:11px;">Ver O.S.</button>
+           </div>`);
 
     return `
       <div style="background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
