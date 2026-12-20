@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.171').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.172').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -64911,16 +64911,6 @@ async function matEnviarPdf() {
     };
     addHeader();
 
-    // Resumo de Valores
-    page.drawRectangle({ x: 32, y: y - 62, width: 531, height: 70, color: rgb(0.96, 0.97, 0.99), borderColor: rgb(0.82, 0.85, 0.9), borderWidth: 1 });
-    page.drawText(_matPdfStr(`Valor Total Materiais: ${_matFmtMoeda(resumo.totalMateriais)}`), { x: 42, y: y - 14, size: 10, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
-    page.drawText(_matPdfStr(`Valores Pagos/Quitados: ${_matFmtMoeda(resumo.totalPagos)}`), { x: 310, y: y - 14, size: 10, font: fontBold, color: rgb(0.05, 0.5, 0.22) });
-    page.drawText(_matPdfStr(`Saldo Pendente: ${_matFmtMoeda(resumo.saldoPendenteAbs)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: resumo.saldoPendente > 0.009 ? rgb(0.05, 0.45, 0.25) : rgb(0.75, 0.38, 0.04) });
-    page.drawText(_matPdfStr(`Valores Emprestados: ${_matFmtMoeda(resumo.totalEmprestados)}`), { x: 310, y: y - 34, size: 10, font: fontBold, color: rgb(0.05, 0.4, 0.7) });
-    const pagoCompTxt = resumo.totalPagoComprovantes > 0 ? ` | Pago Comprov.: ${_matFmtMoeda(resumo.totalPagoComprovantes)}` : '';
-    page.drawText(_matPdfStr(`${resumo.textoSaldoPendente} (Receber: ${_matFmtMoeda(resumo.totalAReceber)} | Pagar: ${_matFmtMoeda(resumo.totalAPagar)}${pagoCompTxt})`), { x: 42, y: y - 52, size: 8.5, font: fontBold, color: rgb(0.25, 0.28, 0.36) });
-    y -= 82;
-
     page.drawText(_matPdfStr(`Registros (${itens.length}):`), { x: 34, y, size: 11, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
     y -= 16;
 
@@ -64950,6 +64940,21 @@ async function matEnviarPdf() {
       page.drawText(_matPdfStr(valTxt), { x: 478, y: y - 13, size: 9.5, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
       y -= 31;
     }
+
+    // Resumo de Valores na parte inferior
+    y -= 8;
+    if (y < 76) {
+      page = pdfDoc.addPage([595.28, 841.89]);
+      y = 795;
+      addHeader();
+    }
+    const valorPagoTotal = Math.round(((Number(resumo.totalPagos || 0)) + (Number(resumo.totalPagoComprovantes || 0))) * 100) / 100;
+    page.drawRectangle({ x: 32, y: y - 44, width: 531, height: 52, color: rgb(0.96, 0.97, 0.99), borderColor: rgb(0.82, 0.85, 0.9), borderWidth: 1 });
+    page.drawText(_matPdfStr(`Valor Total Materiais: ${_matFmtMoeda(resumo.totalMateriais)}`), { x: 42, y: y - 14, size: 10, font: fontBold, color: rgb(0.1, 0.12, 0.2) });
+    page.drawText(_matPdfStr(`Valor Pago: ${_matFmtMoeda(valorPagoTotal)}`), { x: 310, y: y - 14, size: 10, font: fontBold, color: rgb(0.05, 0.5, 0.22) });
+    page.drawText(_matPdfStr(`Saldo Pendente: ${_matFmtMoeda(resumo.saldoPendenteAbs)}`), { x: 42, y: y - 34, size: 10, font: fontBold, color: resumo.saldoPendente > 0.009 ? rgb(0.05, 0.45, 0.25) : rgb(0.75, 0.38, 0.04) });
+    page.drawText(_matPdfStr(`Valores Emprestados: ${_matFmtMoeda(resumo.totalEmprestados)}`), { x: 310, y: y - 34, size: 10, font: fontBold, color: rgb(0.05, 0.4, 0.7) });
+    y -= 60;
 
     const bytes = await pdfDoc.save();
     const blob = new Blob([bytes], { type: 'application/pdf' });
