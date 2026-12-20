@@ -1,5 +1,5 @@
 // Service Worker PWA – SD Móveis Projetados v9.5.104 (Envio de assinatura pelo WhatsApp Business 85985749686 + visualizar e corrigir salvamento de Alterar Senha da Empresa)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.175';
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.176';
 const ASSETS = [
   '/',
   '/index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   '/assinar.html',
   '/alarme.wav',
   '/manifest.json',
+  '/manifest-material.json',
   '/icon-192.png',
   '/icon-512.png',
   '/pdf-lib.min.js',
