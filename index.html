@@ -56,7 +56,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.177').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.178').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2608,11 +2608,10 @@
           <div onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <button type="button" onclick="abrirModalContasCaixa()" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(99,102,241,0.45);background:rgba(99,102,241,0.18);color:#c7d2fe;font-size:10px;font-weight:800;cursor:pointer;">⚙️ Formas & Bancos</button>
             <button type="button" onclick="abrirModalConfigCaixa()" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(16,185,129,0.5);background:rgba(16,185,129,0.16);color:#6ee7b7;font-size:10px;font-weight:800;cursor:pointer;">⚙️ Configuração</button>
-            <span onclick="direcionarCardFinanceiro('saldo')" style="font-size:10.5px;color:#818cf8;font-weight:800;cursor:pointer;">↗️ Ver</span>
+            <button type="button" onclick="event.stopPropagation();direcionarCardFinanceiro('saldo')" style="padding:3px 8px;border-radius:7px;border:1px solid rgba(129,140,248,0.45);background:rgba(99,102,241,0.16);color:#a5b4fc;font-size:10.5px;font-weight:800;cursor:pointer;">↗️ Ver</button>
           </div>
         </div>
         <div id="fin-kpi-saldo" style="font-size:22px;font-weight:900;color:#fff;margin-top:4px;">R$ 0,00</div>
-        <div id="fin-kpi-saldo-sub" style="font-size:11px;color:var(--muted);margin-top:3px;">Pago − Desp − Direcionado</div>
 
         <!-- Contas / Bancos do Caixa (Caixa Empresa, Dinheiro Espécie e Bancos Cadastrados) -->
         <div id="fin-caixa-formas-bar" onclick="event.stopPropagation()" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);">
