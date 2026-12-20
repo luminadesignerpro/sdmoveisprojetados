@@ -8,17 +8,35 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- PWA: Manifest + Meta Tags + Service Worker -->
-  <link rel="manifest" href="/manifest.json">
+  <link id="app-manifest-link" rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#080811">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SDMoveis">
+  <meta id="apple-app-title" name="apple-mobile-web-app-title" content="SDMoveis">
   <link rel="apple-touch-icon" href="/icon-192.png">
+  <script>
+    (function() {
+      try {
+        var p = new URLSearchParams(window.location.search);
+        if (p.get('apenas') === 'material') {
+          var empP = p.get('empresa');
+          if (empP) {
+            try { localStorage.setItem('sdv_mat_compartilhado_emp', empP); } catch(_) {}
+          }
+          var ml = document.getElementById('app-manifest-link');
+          if (ml) ml.setAttribute('href', '/manifest-material.json');
+          var at = document.getElementById('apple-app-title');
+          if (at) at.setAttribute('content', 'Material');
+          document.title = 'Material – SD Móveis Projetados';
+        }
+      } catch(_) {}
+    })();
+  </script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.175').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.176').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -65167,7 +65185,7 @@ window.matSelecionarEmpresaCompartilhar = matSelecionarEmpresaCompartilhar;
 
 function matGerarLinkCompartilhar() {
   const empId = _matShareEmpId || 'todos';
-  const baseUrl = window.location.origin + window.location.pathname;
+  const baseUrl = window.location.origin + '/index.html';
   const params = new URLSearchParams();
   params.set('apenas', 'material');
   params.set('empresa', empId);
@@ -65263,7 +65281,11 @@ function matAplicarModoCompartilhadoUrl() {
     if (p.get('apenas') !== 'material') return;
 
     window._matModoApenasMaterial = true;
-    const empParam = p.get('empresa') || 'todos';
+    const empParamUrl = p.get('empresa');
+    if (empParamUrl) {
+      try { localStorage.setItem('sdv_mat_compartilhado_emp', empParamUrl); } catch(_) {}
+    }
+    const empParam = empParamUrl || (function(){ try { return localStorage.getItem('sdv_mat_compartilhado_emp') || 'todos'; } catch(_) { return 'todos'; } })();
     window._matEmpresaCompartilhadaId = empParam;
 
     const dParam = p.get('d');
@@ -65292,7 +65314,7 @@ function matAplicarModoCompartilhadoUrl() {
     if (!document.getElementById('mat-apenas-style')) {
       const st = document.createElement('style');
       st.id = 'mat-apenas-style';
-      st.textContent = '.tabs, .header, .banner-wrap, #barra-organizar-abas, #btn-organizar-abas-wrap, #btn-flutuante-voltar-orc { display: none !important; } body { padding-top: 10px !important; }';
+      st.textContent = '#banner-container-main, .top-nav-bar, .tabs, .header, .banner-wrap, #barra-organizar-abas, #btn-organizar-abas-wrap, #btn-flutuante-voltar-orc { display: none !important; } body { padding-top: 10px !important; }';
       document.head.appendChild(st);
     }
 
