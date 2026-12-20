@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.169').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.170').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2871,8 +2871,10 @@
           <div style="flex:1;min-width:0;font-size:14.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:8px;line-height:1.25;">
             <span style="flex-shrink:0;">📋</span> <span>Movimentações &amp; Extrato Financeiro</span>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <button type="button" onclick="fecharModalMovimentacoesFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.16);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Despesa</button>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap;">
+            <button type="button" onclick="movimentacoesFinanceiroZap()" style="padding:6px 9px;border-radius:8px;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.16);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">📲 Enviar</button>
+            <button type="button" onclick="movimentacoesFinanceiroImprimir()" style="padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.16);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">🖨️ Imprimir</button>
+            <button type="button" onclick="fecharModalMovimentacoesFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="padding:6px 9px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.16);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Despesa</button>
             <button type="button" class="modal-close" onclick="fecharModalMovimentacoesFinanceiro()" style="flex-shrink:0;">✕</button>
           </div>
         </div>
@@ -21265,6 +21267,8 @@ function salvarDirecionamentoOs() {
   save(K.orders, historico);
   renderHist();
   atualizarBadgeBotaoDirecionamentoOrc();
+  if (typeof renderFinanceiro === 'function') renderFinanceiro();
+  if (typeof _finAtualizarKpisCategoriasDirecionamento === 'function') _finAtualizarKpisCategoriasDirecionamento();
 
   if (typeof mostrarToastAprovacao === 'function') {
     mostrarToastAprovacao(`✅ ${nomeBtn} da O.S. #${historico[idx].numero} salvo e definido como padrão!`);
@@ -33470,11 +33474,39 @@ function renderFinanceiro() {
       }
     }
   });
+  const bancosCadastrados = obterBancosFinanceiros();
+  let lucroEmpresaAuto = 0;
+  let fundoGarantiaAuto = 0;
+  try {
+    const resDirCx = (typeof _finCalcularResumoCategoriasDirecionamento === 'function')
+      ? _finCalcularResumoCategoriasDirecionamento()
+      : null;
+    if (resDirCx) {
+      lucroEmpresaAuto = Math.max(0, Number((resDirCx.lucro_empresa && (resDirCx.lucro_empresa.confirmado > 0 ? resDirCx.lucro_empresa.confirmado : resDirCx.lucro_empresa.total)) || 0));
+      const fgResCx = (typeof _finFgCalcularResumo === 'function') ? _finFgCalcularResumo(resDirCx) : null;
+      fundoGarantiaAuto = Math.max(0, Number((fgResCx && fgResCx.lancadoAutoFg) || 0));
+    }
+  } catch(_) {}
+
+  // Descontar automaticamente Lucro da Empresa e Fundo de Garantia da Empresa do Caixa Empresa
+  caixaEmpresaSaidas += lucroEmpresaAuto + fundoGarantiaAuto;
+
+  // Creditar automaticamente nos bancos cadastrados correspondentes (ex: "lucro da empresa" e "fundo de garantia da empresa")
+  const _normBnc = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  bancosCadastrados.forEach(bNome => {
+    const bn = _normBnc(bNome);
+    if (!bn) return;
+    if (lucroEmpresaAuto > 0 && bn.includes('lucro') && !bn.includes('extra')) {
+      addBankMove(bNome, true, lucroEmpresaAuto, false);
+    } else if (fundoGarantiaAuto > 0 && (bn.includes('fundo') && bn.includes('garantia'))) {
+      addBankMove(bNome, true, fundoGarantiaAuto, false);
+    }
+  });
+
   window._finResumoFormasCache = mapFormas;
   window._finResumoBancosCache = mapBancos;
 
   popularSelectBancosFinanceiro('fin-caixa-banco-ativo', obterBancoAtivoFinanceiro());
-  const bancosCadastrados = obterBancosFinanceiros();
   const bancoAtivoAgora = obterBancoAtivoFinanceiro();
   const elEspecie = document.getElementById('fin-saldo-especie');
   if (elEspecie) {
@@ -33545,7 +33577,10 @@ function renderFinanceiro() {
     nomeContaSub = '🏦 Banco ' + bSel;
   } else {
     infoFormaAtiva = caixaEmpresaInfo;
-    nomeContaSub = `🏢 Caixa Empresa · Valores Pago (O.S.: ${fmtMoedaFin(faturadoPagoOs)} + Entradas: ${fmtMoedaFin(receitasManuais)})`;
+    const descLucFg = (lucroEmpresaAuto > 0 || fundoGarantiaAuto > 0)
+      ? ` − Lucro/Fundo: ${fmtMoedaFin(lucroEmpresaAuto + fundoGarantiaAuto)}`
+      : '';
+    nomeContaSub = `🏢 Caixa Empresa · Valores Pago (${fmtMoedaFin(totalFaturamentoPago)})${descLucFg}`;
   }
   const saldoExibido = infoFormaAtiva.saldo;
 
@@ -33705,6 +33740,8 @@ function renderFinanceiro() {
     listaMista = listaMista.filter(x => x.origem === 'os');
   }
 
+  window._finMovimentosFiltradosCache = listaMista;
+
   const container = document.getElementById('fin-lista-movimentos');
   if (!container) return;
 
@@ -33779,6 +33816,63 @@ function filtrarFinTipo(tipo) {
   });
   renderFinanceiro();
 }
+
+function movimentacoesFinanceiroZap() {
+  const lista = window._finMovimentosFiltradosCache || [];
+  let ent = 0, sai = 0;
+  lista.forEach(m => {
+    const v = m.tipo === 'receita' ? (finFiltroAtual === 'faturamento_pago' ? Number(m.osPago || 0) : (finFiltroAtual === 'faturamento_pendente' ? Number(m.osPendente || 0) : parseNum(m.valor))) : parseNum(m.valor);
+    if (m.tipo === 'receita') ent += v;
+    else if (m.tipo === 'despesa') sai += v;
+  });
+  const linhas = [
+    '*📋 MOVIMENTAÇÕES & EXTRATO FINANCEIRO — SD MÓVEIS*',
+    `⬇️ Entradas: ${fmtMoedaFin(ent)}`,
+    `⬆️ Saídas: ${fmtMoedaFin(sai)}`,
+    `📊 Registros (${lista.length}):`,
+    ''
+  ];
+  lista.slice(0, 35).forEach(m => {
+    const sinal = m.tipo === 'receita' ? '+' : (m.tipo === 'transferencia_caixa' ? '⇄' : '−');
+    const dataBr = m.data ? (m.data.includes('-') ? m.data.split('-').reverse().join('/') : m.data) : 'Sem data';
+    const val = finFiltroAtual === 'faturamento_pago' ? Number(m.osPago || 0) : (finFiltroAtual === 'faturamento_pendente' ? Number(m.osPendente || 0) : parseNum(m.valor));
+    linhas.push(`• ${dataBr} | ${m.descricao} | ${sinal} ${fmtMoedaFin(val)}${m.forma ? ' (' + m.forma + (m.banco ? ' · ' + m.banco : '') + ')' : ''}`);
+  });
+  window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank');
+}
+window.movimentacoesFinanceiroZap = movimentacoesFinanceiroZap;
+
+function movimentacoesFinanceiroImprimir() {
+  const lista = window._finMovimentosFiltradosCache || [];
+  let ent = 0, sai = 0;
+  const rows = lista.map(m => {
+    const isRec = m.tipo === 'receita';
+    const isTrf = m.tipo === 'transferencia_caixa';
+    const val = finFiltroAtual === 'faturamento_pago' ? Number(m.osPago || 0) : (finFiltroAtual === 'faturamento_pendente' ? Number(m.osPendente || 0) : parseNum(m.valor));
+    if (isRec) ent += val;
+    else if (m.tipo === 'despesa') sai += val;
+    const sinal = isRec ? '+' : (isTrf ? '⇄' : '−');
+    const dataBr = m.data ? (m.data.includes('-') ? m.data.split('-').reverse().join('/') : m.data) : 'Sem data';
+    return `<tr>
+      <td>${esc(dataBr)}</td>
+      <td><strong>${esc(m.descricao || '')}</strong><br><small style="color:#555">${esc(m.categoria || '')}</small></td>
+      <td>${esc([m.forma, m.banco].filter(Boolean).join(' · ') || '-')}</td>
+      <td style="text-align:right;font-weight:700;color:${isRec ? '#15803d' : (isTrf ? '#4338ca' : '#b91c1c')}">${sinal} ${fmtMoedaFin(val)}</td>
+    </tr>`;
+  }).join('');
+  const win = window.open('', '_blank');
+  if (!win) { alert('Permita pop-ups para imprimir ou salvar PDF.'); return; }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Movimentações Financeiras - SD Móveis</title>
+    <style>body{font-family:Arial,sans-serif;padding:20px;color:#111}h2{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f3f4f6}.tot{display:flex;gap:18px;margin:10px 0;font-size:13px}</style>
+    </head><body>
+    <h2>📋 Movimentações &amp; Extrato Financeiro — SD Móveis Projetados</h2>
+    <div>Emitido em ${new Date().toLocaleDateString('pt-BR')} · Filtro: ${esc(finFiltroAtual)}</div>
+    <div class="tot"><span><strong>Entradas:</strong> ${fmtMoedaFin(ent)}</span><span><strong>Saídas:</strong> ${fmtMoedaFin(sai)}</span><span><strong>Registros:</strong> ${lista.length}</span></div>
+    <table><thead><tr><th>Data</th><th>Descrição / Categoria</th><th>Forma / Banco</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Nenhum registro</td></tr>'}</tbody></table>
+    <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+window.movimentacoesFinanceiroImprimir = movimentacoesFinanceiroImprimir;
 
 function abrirModalNovoLancamentoFinanceiro(tipoPadrao = 'receita') {
   const tipoFinal = (tipoPadrao === 'despesa') ? 'despesa' : 'receita';
@@ -56048,6 +56142,20 @@ function toggleConfirmarCategoriaDirOs(idx) {
     c.confirmado = false;
   }
   renderizarRateioVisualOs();
+  if (typeof dirOsAtiva !== 'undefined' && dirOsAtiva) {
+    const hIdx = (historico || []).findIndex(x => String(x.id) === String(dirOsAtiva.id) || String(x.numero) === String(dirOsAtiva.numero));
+    if (hIdx !== -1) {
+      historico[hIdx].direcionamento = {
+        categorias: dirOsCategorias,
+        valorTotal: dirOsValorTotal,
+        lucroExtra: typeof _calcularLucroExtraDirecionamento === 'function' ? _calcularLucroExtraDirecionamento(dirOsCategorias, dirOsValorTotal, true) : null,
+        atualizado_em: new Date().toISOString()
+      };
+      if (typeof save === 'function' && typeof K !== 'undefined' && K.orders) save(K.orders, historico);
+      if (typeof renderFinanceiro === 'function') renderFinanceiro();
+      if (typeof _finAtualizarKpisCategoriasDirecionamento === 'function') _finAtualizarKpisCategoriasDirecionamento();
+    }
+  }
 }
 
 function aoMudarValorConfirmadoDirOs(idx, valStr) {
@@ -56059,13 +56167,25 @@ function aoMudarValorConfirmadoDirOs(idx, valStr) {
   _atualizarDomLinhaDirOs(idx);
   _atualizarResumoCaixaDirOs();
   if (typeof _atualizarUiLucroExtra === 'function') _atualizarUiLucroExtra('os');
+  if (typeof dirOsAtiva !== 'undefined' && dirOsAtiva) {
+    const hIdx = (historico || []).findIndex(x => String(x.id) === String(dirOsAtiva.id) || String(x.numero) === String(dirOsAtiva.numero));
+    if (hIdx !== -1) {
+      historico[hIdx].direcionamento = {
+        categorias: dirOsCategorias,
+        valorTotal: dirOsValorTotal,
+        lucroExtra: typeof _calcularLucroExtraDirecionamento === 'function' ? _calcularLucroExtraDirecionamento(dirOsCategorias, dirOsValorTotal, true) : null,
+        atualizado_em: new Date().toISOString()
+      };
+      if (typeof save === 'function' && typeof K !== 'undefined' && K.orders) save(K.orders, historico);
+      if (typeof renderFinanceiro === 'function') renderFinanceiro();
+      if (typeof _finAtualizarKpisCategoriasDirecionamento === 'function') _finAtualizarKpisCategoriasDirecionamento();
+    }
+  }
 }
 
 function confirmarTodasCategoriasDirOs() {
   dirOsCategorias.forEach(c => {
     if (!c) return;
-    const nm = String(c.nome || '').toLowerCase();
-    if (nm.includes('lucro')) return;
     c.confirmado = true;
     const gasto = _finCalcGastoCategoriaDir(c);
     if (typeof c.valorConfirmado !== 'number' || isNaN(c.valorConfirmado) || c.valorConfirmado <= 0) {
@@ -56276,6 +56396,7 @@ function salvarDirecionamentoDaOsAtiva() {
 
   if (typeof renderHist === 'function') renderHist();
   if (typeof renderFinanceiro === 'function') renderFinanceiro();
+  if (typeof _finAtualizarKpisCategoriasDirecionamento === 'function') _finAtualizarKpisCategoriasDirecionamento();
   if (typeof mostrarToastAprovacao === 'function') {
     mostrarToastAprovacao('✅ Direcionamento da O.S. ' + (dirOsAtiva.numero || '') + ' salvo com sucesso!');
   } else {
