@@ -56,7 +56,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.178').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.179').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2919,13 +2919,18 @@
             <button type="button" onclick="fecharModalMovimentacoesFinanceiro();abrirModalNovoLancamentoFinanceiro('despesa');" style="padding:7px 8px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.16);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">➕ Despesa</button>
           </div>
         </div>
+        <div id="fin-mov-conta-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(99,102,241,0.14);border:1px solid rgba(99,102,241,0.4);border-radius:10px;padding:7px 10px;margin-bottom:10px;">
+          <div id="fin-mov-conta-lbl" style="font-size:12px;font-weight:900;color:#c7d2fe;">🏢 Conta: Caixa Empresa</div>
+          <button type="button" onclick="limparFiltroContaFin()" style="padding:3px 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;">Ver Todas</button>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:12px;">
           <button type="button" class="btn-filter-fin active" id="btn-fin-filtro-todos" onclick="filtrarFinTipo('todos')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">Todos</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-receitas" onclick="filtrarFinTipo('receita')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">Entradas</button>
+          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-despesas" onclick="filtrarFinTipo('despesa')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">Saídas</button>
+          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-transferencias" onclick="filtrarFinTipo('transferencia_caixa')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">⇄ Transferências</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-faturamento_pago" onclick="filtrarFinTipo('faturamento_pago')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">✅ Pago</button>
           <button type="button" class="btn-filter-fin" id="btn-fin-filtro-faturamento_pendente" onclick="filtrarFinTipo('faturamento_pendente')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">⏳ Pendentes</button>
-          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-despesas" onclick="filtrarFinTipo('despesa')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">Saídas</button>
-          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-os" onclick="filtrarFinTipo('os')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;">O.S. Sistema</button>
+          <button type="button" class="btn-filter-fin" id="btn-fin-filtro-os" onclick="filtrarFinTipo('os')" style="width:100%;padding:7px 4px;font-size:11px;font-weight:800;border-radius:8px;text-align:center;grid-column:1 / -1;">O.S. Sistema</button>
         </div>
         <div id="fin-lista-movimentos" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;padding-right:2px;">
           <div class="empty">Nenhum lançamento registrado ainda.</div>
@@ -33830,6 +33835,24 @@ function renderFinanceiro() {
     btnMovBadge.textContent = listaMista.length + ' reg. ↗';
   }
 
+  // Filtrar por conta selecionada (quando aberto pelo Ver do Saldo Líquido / Caixa)
+  const contaFiltro = String(window._finContaFiltroAtual || '');
+  const contaBar = document.getElementById('fin-mov-conta-bar');
+  const contaLbl = document.getElementById('fin-mov-conta-lbl');
+  if (contaBar && contaLbl) {
+    if (contaFiltro) {
+      const iconConta = contaFiltro === 'Dinheiro Espécie' ? '💵' : (contaFiltro.startsWith('BANCO::') ? '🏦' : '🏢');
+      const nomeConta = contaFiltro.startsWith('BANCO::') ? contaFiltro.slice(7) : contaFiltro;
+      contaLbl.textContent = `${iconConta} Histórico: ${nomeConta}`;
+      contaBar.style.display = 'flex';
+    } else {
+      contaBar.style.display = 'none';
+    }
+  }
+  if (contaFiltro) {
+    listaMista = listaMista.filter(m => _finItemPertenceConta(m, contaFiltro));
+  }
+
   // Filtrar
   if (finFiltroAtual === 'receita') {
     listaMista = listaMista.filter(x => x.tipo === 'receita');
@@ -33839,6 +33862,8 @@ function renderFinanceiro() {
     listaMista = listaMista.filter(x => x.tipo === 'receita' && Number(x.osPendente || 0) > 0);
   } else if (finFiltroAtual === 'despesa') {
     listaMista = listaMista.filter(x => x.tipo === 'despesa');
+  } else if (finFiltroAtual === 'transferencia_caixa') {
+    listaMista = listaMista.filter(x => x.tipo === 'transferencia_caixa');
   } else if (finFiltroAtual === 'os') {
     listaMista = listaMista.filter(x => x.origem === 'os');
   }
@@ -33911,11 +33936,49 @@ function renderFinanceiro() {
   }).join('');
 }
 
+function _finItemPertenceConta(m, conta) {
+  if (!m || !conta) return true;
+  const c = String(conta);
+  if (c === 'Caixa Empresa') {
+    if (m.origem === 'os') return true;
+    if (m.tipo === 'transferencia_caixa') {
+      return m.saidaConta === 'Caixa Empresa' || m.entradaConta === 'Caixa Empresa' || m.direcao === 'origem_para_caixa' || (!m.saidaConta && !m.direcao);
+    }
+    if (m.tipo === 'receita') return true;
+    if (m.tipo === 'despesa') return String(m.forma || '').toLowerCase() === 'caixa empresa' || m.descontarCaixa !== false;
+    return false;
+  }
+  if (c === 'Dinheiro Espécie') {
+    if (_finNormalizarForma(m.forma) === 'Dinheiro Espécie') return true;
+    if (m.tipo === 'transferencia_caixa') {
+      return m.saidaConta === 'Dinheiro Espécie' || m.entradaConta === 'Dinheiro Espécie' || m.origemTipo === 'especie' || m.destinoTipo === 'especie';
+    }
+    return false;
+  }
+  if (c.startsWith('BANCO::')) {
+    const nomeB = c.slice(7).trim().toLowerCase();
+    const bItem = String(m.banco || '').trim().toLowerCase();
+    if (bItem && bItem === nomeB) return true;
+    if (m.tipo === 'transferencia_caixa') {
+      return String(m.saidaConta || '').trim().toLowerCase() === c.toLowerCase() ||
+        String(m.entradaConta || '').trim().toLowerCase() === c.toLowerCase();
+    }
+    return false;
+  }
+  return true;
+}
+
+function limparFiltroContaFin() {
+  window._finContaFiltroAtual = '';
+  renderFinanceiro();
+}
+window.limparFiltroContaFin = limparFiltroContaFin;
+
 function filtrarFinTipo(tipo) {
   finFiltroAtual = tipo;
-  ['todos','receitas','faturamento_pago','faturamento_pendente','despesas','os'].forEach(f => {
+  ['todos','receitas','faturamento_pago','faturamento_pendente','despesas','transferencias','os'].forEach(f => {
     const b = document.getElementById('btn-fin-filtro-' + f);
-    if (b) b.classList.toggle('active', (tipo === 'todos' && f === 'todos') || (tipo === 'receita' && f === 'receitas') || (tipo === 'faturamento_pago' && f === 'faturamento_pago') || (tipo === 'faturamento_pendente' && f === 'faturamento_pendente') || (tipo === 'despesa' && f === 'despesas') || (tipo === 'os' && f === 'os'));
+    if (b) b.classList.toggle('active', (tipo === 'todos' && f === 'todos') || (tipo === 'receita' && f === 'receitas') || (tipo === 'faturamento_pago' && f === 'faturamento_pago') || (tipo === 'faturamento_pendente' && f === 'faturamento_pendente') || (tipo === 'despesa' && f === 'despesas') || (tipo === 'transferencia_caixa' && f === 'transferencias') || (tipo === 'os' && f === 'os'));
   });
   renderFinanceiro();
 }
@@ -34142,7 +34205,8 @@ function finRenderizarModalDetalheMaterial() {
     </div>`).join('');
 }
 
-function abrirModalMovimentacoesFinanceiro(tipo = 'todos') {
+function abrirModalMovimentacoesFinanceiro(tipo = 'todos', conta = '') {
+  window._finContaFiltroAtual = conta || '';
   filtrarFinTipo(tipo || 'todos');
   const m = document.getElementById('modal-fin-movimentacoes');
   if (m) m.style.display = 'flex';
@@ -34180,7 +34244,7 @@ function direcionarCardFinanceiro(destino) {
     return;
   }
   if (destino === 'saldo') {
-    abrirModalMovimentacoesFinanceiro('todos');
+    abrirModalMovimentacoesFinanceiro('todos', _finCaixaFormaAtiva || 'Caixa Empresa');
     return;
   }
   if (destino === 'despesas') {
