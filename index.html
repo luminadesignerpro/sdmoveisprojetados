@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.172').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.173').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7456,6 +7456,7 @@
   <!-- PANEL: MATERIAL (EMPRESAS: SD MÓVEIS / TC MÓVEIS / PERSONALIZADAS) -->
   <!-- ══════════════════════════════════════════ -->
   <div id="panel-material" class="panel">
+    <div id="mat-modo-compartilhado-banner" style="display:none;background:linear-gradient(135deg,rgba(14,165,233,0.18),rgba(14,16,30,0.95));border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px;font-weight:800;color:#7dd3fc;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
     <!-- Cabeçalho + Botão Configuração -->
     <div style="background:linear-gradient(135deg,rgba(201,168,76,0.14),rgba(14,16,30,0.95));border:1.5px solid rgba(201,168,76,0.38);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
@@ -7472,6 +7473,9 @@
           </button>
           <button type="button" onclick="matAbrirModalEnviar()" class="btn btn-sm" style="padding:8px 13px;font-size:12px;font-weight:900;border:1px solid rgba(34,197,94,0.55);background:linear-gradient(135deg,#059669,#10b981);color:#fff;">
             📲 Enviar
+          </button>
+          <button type="button" id="mat-btn-compartilhar-link" onclick="matAbrirModalCompartilhar()" class="btn btn-sm" style="padding:8px 13px;font-size:12px;font-weight:900;border:1px solid rgba(56,189,248,0.55);background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;" title="Compartilhar link apenas do botão Material">
+            🔗 Compartilhar
           </button>
         </div>
       </div>
@@ -7723,6 +7727,46 @@
           <div style="font-size:11.5px;font-weight:800;color:#cbd5e1;margin-bottom:6px;">✏️ Editar Lançamentos / Materiais Salvos:</div>
           <div id="mat-cfg-lista-movs" style="display:flex;flex-direction:column;gap:6px;"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARTILHAR APENAS O BOTÃO MATERIAL -->
+  <div id="modal-mat-compartilhar-link" class="modal-overlay" style="display:none;z-index:1000266;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:520px;width:95%;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #38bdf8;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:900;color:#7dd3fc;">🔗 Compartilhar Só o Material</div>
+          <div style="font-size:11.5px;color:#cbd5e1;">Escolha qual empresa compartilhar. Quem abrir verá apenas o módulo Material.</div>
+        </div>
+        <button type="button" class="modal-close" onclick="document.getElementById('modal-mat-compartilhar-link').style.display='none'">✕</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:800;color:var(--gold-light);text-transform:uppercase;margin-bottom:6px;">1. Escolher Empresa para Compartilhar:</div>
+        <div id="mat-share-empresas-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;"></div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#e2e8f0;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:9px 11px;margin-bottom:12px;cursor:pointer;">
+        <input type="checkbox" id="mat-share-incluir-dados" checked onchange="matAtualizarLinkCompartilhar()" style="width:16px;height:16px;accent-color:#38bdf8;" />
+        <span>Incluir lançamentos e valores atuais no link</span>
+      </label>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label>WhatsApp de Destino (Opcional)</label>
+        <input type="text" id="mat-share-tel" placeholder="Ex: (85) 99999-9999" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;" />
+      </div>
+
+      <div class="field" style="margin-bottom:12px;">
+        <label>Link Exclusivo (Somente Material):</label>
+        <input type="text" id="mat-share-link-input" readonly onclick="this.select()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;font-size:11.5px;font-weight:700;" />
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+        <button type="button" onclick="matCopiarLinkCompartilhar()" class="btn btn-sec btn-sm" style="padding:10px;font-weight:900;border-color:rgba(201,168,76,0.5);color:var(--gold-light);justify-content:center;">📋 Copiar Link</button>
+        <button type="button" onclick="matEnviarLinkCompartilharWhatsApp()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;justify-content:center;">💬 WhatsApp</button>
+        <button type="button" onclick="matCompartilharLinkNativo()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;justify-content:center;">📤 Compartilhar</button>
+        <a id="mat-share-link-abrir" href="#" target="_blank" style="text-decoration:none;padding:10px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px;">🔗 Abrir Link</a>
       </div>
     </div>
   </div>
@@ -63470,14 +63514,26 @@ function renderMaterialEmpresas() {
   const empresas = matCarregarEmpresas();
   const movs = matCarregarMovs();
 
-  if (!_matEmpresaAtivaId || _matEmpresaAtivaId === 'todos' || !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
+  const empRestrita = (window._matModoApenasMaterial && window._matEmpresaCompartilhadaId && window._matEmpresaCompartilhadaId !== 'todos')
+    ? String(window._matEmpresaCompartilhadaId)
+    : '';
+  if (empRestrita && empresas.some(e => String(e.id) === empRestrita)) {
+    _matEmpresaAtivaId = empRestrita;
+  } else if (!_matEmpresaAtivaId || _matEmpresaAtivaId === 'todos' || !empresas.some(e => String(e.id) === String(_matEmpresaAtivaId))) {
     _matEmpresaAtivaId = empresas[0] ? String(empresas[0].id) : 'sd_moveis';
   }
+
+  const btnShareTop = document.getElementById('mat-btn-compartilhar-link');
+  if (btnShareTop) btnShareTop.style.display = window._matModoApenasMaterial ? 'none' : '';
+
+  const empresasExibir = empRestrita
+    ? empresas.filter(e => String(e.id) === empRestrita)
+    : empresas;
 
   // Botões das Empresas (sem botão Todas)
   const tabsEl = document.getElementById('mat-empresas-tabs');
   if (tabsEl) {
-    const cardsHtml = empresas.map(e => {
+    const cardsHtml = empresasExibir.map(e => {
       const ativo = String(_matEmpresaAtivaId) === String(e.id);
       const daEmpresa = movs.filter(m => String(m.empresaId) === String(e.id));
       const pendEmp = daEmpresa.filter(_matEhPendente).length;
@@ -64983,6 +65039,223 @@ async function matEnviarPdf() {
   }
 }
 window.matEnviarPdf = matEnviarPdf;
+
+// ── Compartilhar Apenas o Botão Material (com escolha da empresa) ──
+let _matShareEmpId = '';
+
+function matAbrirModalCompartilhar() {
+  const empresas = matCarregarEmpresas();
+  if (!_matShareEmpId || (_matShareEmpId !== 'todos' && !empresas.some(e => String(e.id) === String(_matShareEmpId)))) {
+    _matShareEmpId = (_matEmpresaAtivaId && _matEmpresaAtivaId !== 'todos')
+      ? String(_matEmpresaAtivaId)
+      : (empresas[0] ? String(empresas[0].id) : 'todos');
+  }
+  matRenderizarEmpresasCompartilhar();
+  matAtualizarLinkCompartilhar();
+  const modal = document.getElementById('modal-mat-compartilhar-link');
+  if (modal) modal.style.display = 'flex';
+}
+window.matAbrirModalCompartilhar = matAbrirModalCompartilhar;
+
+function matRenderizarEmpresasCompartilhar() {
+  const grid = document.getElementById('mat-share-empresas-grid');
+  if (!grid) return;
+  const empresas = matCarregarEmpresas();
+  const opcoes = empresas.map(e => ({
+    id: String(e.id),
+    nome: e.nome,
+    cor: e.cor || '#c9a84c',
+    tel: e.telefone || ''
+  }));
+  opcoes.push({ id: 'todos', nome: 'Todas as Empresas', cor: '#38bdf8', tel: '' });
+
+  grid.innerHTML = opcoes.map(op => {
+    const ativo = String(_matShareEmpId) === String(op.id);
+    return `
+      <button type="button" onclick="matSelecionarEmpresaCompartilhar('${esc(op.id)}')"
+        style="padding:9px 10px;border-radius:10px;border:1.5px solid ${ativo ? op.cor : 'rgba(255,255,255,0.14)'};background:${ativo ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.04)'};color:#fff;font-weight:800;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left;">
+        <span style="width:9px;height:9px;border-radius:50%;background:${op.cor};flex-shrink:0;"></span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(op.nome)}</span>
+      </button>`;
+  }).join('');
+
+  const sel = opcoes.find(o => String(o.id) === String(_matShareEmpId));
+  const telInp = document.getElementById('mat-share-tel');
+  if (telInp && sel && sel.tel) telInp.value = sel.tel;
+}
+
+function matSelecionarEmpresaCompartilhar(empId) {
+  _matShareEmpId = String(empId || 'todos');
+  const empresas = matCarregarEmpresas();
+  const sel = empresas.find(e => String(e.id) === _matShareEmpId);
+  const telInp = document.getElementById('mat-share-tel');
+  if (telInp) telInp.value = (sel && sel.telefone) ? sel.telefone : '';
+  matRenderizarEmpresasCompartilhar();
+  matAtualizarLinkCompartilhar();
+}
+window.matSelecionarEmpresaCompartilhar = matSelecionarEmpresaCompartilhar;
+
+function matGerarLinkCompartilhar() {
+  const empId = _matShareEmpId || 'todos';
+  const baseUrl = window.location.origin + window.location.pathname;
+  const params = new URLSearchParams();
+  params.set('apenas', 'material');
+  params.set('empresa', empId);
+
+  const chkDados = document.getElementById('mat-share-incluir-dados');
+  if (!chkDados || chkDados.checked) {
+    try {
+      const empresas = matCarregarEmpresas();
+      const movs = matCarregarMovs();
+      const empFiltradas = empId === 'todos'
+        ? empresas
+        : empresas.filter(e => String(e.id) === empId || movs.some(m => String(m.empresaId) === empId && (String(m.parceiraId) === String(e.id) || String(m.devedorId) === String(e.id) || String(m.credorId) === String(e.id))));
+      const movsFiltradas = empId === 'todos'
+        ? movs
+        : movs.filter(m => String(m.empresaId) === empId);
+      const payload = { empresas: empFiltradas.length ? empFiltradas : empresas, movs: movsFiltradas };
+      const jsonStr = unescape(encodeURIComponent(JSON.stringify(payload)));
+      const b64 = btoa(jsonStr);
+      if (b64.length <= 12000) {
+        params.set('d', b64);
+      } else {
+        const movsCompact = movsFiltradas.slice(0, 40).map(m => ({
+          id: m.id, empresaId: m.empresaId, parceiraId: m.parceiraId, tipo: m.tipo,
+          data: m.data, desc: m.desc, qtd: m.qtd, unidade: m.unidade,
+          valorUnitario: m.valorUnitario, valor: m.valor, devedorId: m.devedorId,
+          credorId: m.credorId, statusDivida: m.statusDivida, obs: m.obs
+        }));
+        const b64c = btoa(unescape(encodeURIComponent(JSON.stringify({ empresas: empFiltradas.length ? empFiltradas : empresas, movs: movsCompact }))));
+        params.set('d', b64c);
+      }
+    } catch(_) {}
+  }
+  return baseUrl + '?' + params.toString();
+}
+
+function matAtualizarLinkCompartilhar() {
+  const link = matGerarLinkCompartilhar();
+  const inp = document.getElementById('mat-share-link-input');
+  if (inp) inp.value = link;
+  const aAbrir = document.getElementById('mat-share-link-abrir');
+  if (aAbrir) aAbrir.href = link;
+}
+window.matAtualizarLinkCompartilhar = matAtualizarLinkCompartilhar;
+
+async function matCopiarLinkCompartilhar() {
+  const link = matGerarLinkCompartilhar();
+  const inp = document.getElementById('mat-share-link-input');
+  if (inp) { inp.value = link; inp.select(); }
+  try {
+    await navigator.clipboard.writeText(link);
+    if (typeof showToast === 'function') showToast('📋 Link do Material copiado!', 'success');
+    else alert('📋 Link do Material copiado!');
+  } catch(_) {
+    document.execCommand('copy');
+    alert('📋 Link copiado!');
+  }
+}
+window.matCopiarLinkCompartilhar = matCopiarLinkCompartilhar;
+
+function matEnviarLinkCompartilharWhatsApp() {
+  const link = matGerarLinkCompartilhar();
+  const empresas = matCarregarEmpresas();
+  const nomeEmp = _matShareEmpId === 'todos' ? 'Todas as Empresas' : _matNomeEmpresa(_matShareEmpId, empresas);
+  const telRaw = ((document.getElementById('mat-share-tel') || {}).value || '').replace(/\D/g, '');
+  const tel = telRaw ? (telRaw.startsWith('55') ? telRaw : '55' + telRaw) : '';
+  const msg = `🧱 *CONTROLE DE MATERIAL — ${nomeEmp.toUpperCase()}*\n\nAcesse apenas o painel de Material pelo link abaixo:\n${link}`;
+  const url = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+window.matEnviarLinkCompartilharWhatsApp = matEnviarLinkCompartilharWhatsApp;
+
+async function matCompartilharLinkNativo() {
+  const link = matGerarLinkCompartilhar();
+  const empresas = matCarregarEmpresas();
+  const nomeEmp = _matShareEmpId === 'todos' ? 'Todas as Empresas' : _matNomeEmpresa(_matShareEmpId, empresas);
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: `Material - ${nomeEmp}`,
+        text: `Controle de Material (${nomeEmp})`,
+        url: link
+      });
+      return;
+    } catch(_) {}
+  }
+  matCopiarLinkCompartilhar();
+}
+window.matCompartilharLinkNativo = matCompartilharLinkNativo;
+
+function matAplicarModoCompartilhadoUrl() {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('apenas') !== 'material') return;
+
+    window._matModoApenasMaterial = true;
+    const empParam = p.get('empresa') || 'todos';
+    window._matEmpresaCompartilhadaId = empParam;
+
+    const dParam = p.get('d');
+    if (dParam && !window._matDadosUrlImportados) {
+      window._matDadosUrlImportados = true;
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(dParam)));
+        const payload = JSON.parse(jsonStr);
+        if (payload && Array.isArray(payload.empresas) && payload.empresas.length) {
+          const atuEmp = matCarregarEmpresas();
+          const mapEmp = new Map(atuEmp.map(e => [String(e.id), e]));
+          payload.empresas.forEach(e => { if (e && e.id) mapEmp.set(String(e.id), e); });
+          matSalvarEmpresas(Array.from(mapEmp.values()));
+        }
+        if (payload && Array.isArray(payload.movs)) {
+          const atuMovs = matCarregarMovs();
+          const mapMov = new Map(atuMovs.map(m => [String(m.id), m]));
+          payload.movs.forEach(m => { if (m && m.id) mapMov.set(String(m.id), m); });
+          matSalvarMovs(Array.from(mapMov.values()));
+        }
+      } catch (errDec) {
+        console.warn('Erro ao decodificar dados do Material compartilhado:', errDec);
+      }
+    }
+
+    if (!document.getElementById('mat-apenas-style')) {
+      const st = document.createElement('style');
+      st.id = 'mat-apenas-style';
+      st.textContent = '.tabs, .header, .banner-wrap, #barra-organizar-abas, #btn-organizar-abas-wrap, #btn-flutuante-voltar-orc { display: none !important; } body { padding-top: 10px !important; }';
+      document.head.appendChild(st);
+    }
+
+    if (empParam && empParam !== 'todos') {
+      _matEmpresaAtivaId = empParam;
+    }
+
+    const banner = document.getElementById('mat-modo-compartilhado-banner');
+    if (banner) {
+      const empresas = matCarregarEmpresas();
+      const nomeEmp = empParam === 'todos' ? 'Todas as Empresas' : _matNomeEmpresa(empParam, empresas);
+      banner.style.display = 'flex';
+      banner.innerHTML = `<span>🔗 Modo Compartilhado — Apenas Material (${esc(nomeEmp)})</span>`;
+    }
+
+    const ativar = () => {
+      if (typeof goTab === 'function') goTab('material', true);
+      if (typeof matRenderizarTudo === 'function') matRenderizarTudo();
+    };
+    ativar();
+    setTimeout(ativar, 250);
+    setTimeout(ativar, 800);
+  } catch (e) {
+    console.warn('Erro no modo compartilhado Material:', e);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', matAplicarModoCompartilhadoUrl);
+} else {
+  matAplicarModoCompartilhadoUrl();
+}
+window.addEventListener('load', matAplicarModoCompartilhadoUrl);
 
 </script>
 
