@@ -18,7 +18,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.174').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.175').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7496,7 +7496,7 @@
           💵 Valor Emprestado
         </button>
         <button type="button" onclick="matAbrirModalValores()" class="btn btn-sm" style="padding:10px 10px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#ca8a04,#eab308);border:none;color:#080811;justify-content:center;box-shadow:0 4px 14px rgba(234,179,8,0.32);">
-          💰 Valores
+          💰 Financeiro
         </button>
       </div>
     </div>
@@ -7803,7 +7803,7 @@
     <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
         <div>
-          <div style="font-size:16px;font-weight:900;color:var(--gold-light);">💰 Valores — <span id="mat-val-emp-nome">SD Móveis</span></div>
+          <div style="font-size:16px;font-weight:900;color:var(--gold-light);">💰 Financeiro — <span id="mat-val-emp-nome">SD Móveis</span></div>
           <div style="font-size:11.5px;color:#94a3b8;">Resumo financeiro completo de materiais, pagos, pendentes e emprestados</div>
         </div>
         <button type="button" class="modal-close" onclick="document.getElementById('modal-mat-valores').style.display='none'">✕</button>
@@ -63581,12 +63581,18 @@ function renderMaterialEmpresas() {
     }
   }
 
-  // Filtra estritamente pelos materiais/lançamentos da empresa selecionada
+  // Filtra pelos materiais/lançamentos da empresa selecionada + espelha entradas/saídas vindas da parceira
   const listaScope = movs.filter(m => String(m.empresaId) === String(_matEmpresaAtivaId));
+  const listaEspelhos = movs
+    .filter(m => String(m.empresaId) !== String(_matEmpresaAtivaId) && String(m.parceiraId) === String(_matEmpresaAtivaId) && (m.tipo === 'entrada' || m.tipo === 'saida'))
+    .map(m => ({ ...m, _espelho: true, _tipoExibicao: m.tipo === 'entrada' ? 'saida' : 'entrada' }));
+  const listaComEspelhos = listaScope
+    .map(m => ({ ...m, _espelho: false, _tipoExibicao: m.tipo }))
+    .concat(listaEspelhos);
 
   // KPIs do escopo
-  const entradas = listaScope.filter(m => m.tipo === 'entrada');
-  const saidas = listaScope.filter(m => m.tipo === 'saida');
+  const entradas = listaComEspelhos.filter(m => m._tipoExibicao === 'entrada');
+  const saidas = listaComEspelhos.filter(m => m._tipoExibicao === 'saida');
   const pendMat = listaScope.filter(_matPendenteMaterial);
   const pendVal = listaScope.filter(_matPendenteValor);
 
@@ -63664,9 +63670,11 @@ function renderMaterialEmpresas() {
 
   // Lista filtrada
   const busca = ((document.getElementById('mat-filtro-busca') || {}).value || '').toLowerCase().trim();
-  let listaVis = listaScope.slice();
-  if (_matFiltroTipo === 'entrada') listaVis = listaVis.filter(m => m.tipo === 'entrada');
-  else if (_matFiltroTipo === 'saida') listaVis = listaVis.filter(m => m.tipo === 'saida');
+  let listaVis = (_matFiltroTipo === 'todos' || _matFiltroTipo === 'entrada' || _matFiltroTipo === 'saida')
+    ? listaComEspelhos.slice()
+    : listaScope.map(m => ({ ...m, _espelho: false, _tipoExibicao: m.tipo }));
+  if (_matFiltroTipo === 'entrada') listaVis = listaVis.filter(m => m._tipoExibicao === 'entrada');
+  else if (_matFiltroTipo === 'saida') listaVis = listaVis.filter(m => m._tipoExibicao === 'saida');
   else if (_matFiltroTipo === 'devolucao') listaVis = listaVis.filter(m => m.tipo === 'devolucao');
   else if (_matFiltroTipo === 'emprestado') listaVis = listaVis.filter(m => m.tipo === 'emprestado');
   else if (_matFiltroTipo === 'devendo') listaVis = listaVis.filter(_matEhPendente);
@@ -63701,15 +63709,16 @@ function renderMaterialEmpresas() {
     const dataBr = m.data && m.data.includes('-') ? m.data.split('-').reverse().join('/') : (m.data || '—');
     const pend = _matEhPendente(m);
 
-    const badgeTipo = m.tipo === 'saida'
-      ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-weight:800;">📤 Saída</span>'
-      : (m.tipo === 'devolucao'
+    const tipoRender = m._tipoExibicao || m.tipo;
+    const badgeTipo = tipoRender === 'saida'
+      ? `<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-weight:800;">📤 Saída${m._espelho ? ' (p/ ' + esc(nomeEmp) + ')' : ''}</span>`
+      : (tipoRender === 'devolucao'
         ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fde68a;font-weight:800;">🔄 Devolução</span>'
-        : (m.tipo === 'emprestado'
+        : (tipoRender === 'emprestado'
           ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(14,165,233,0.18);border:1px solid rgba(14,165,233,0.45);color:#7dd3fc;font-weight:800;">💵 Emprestado</span>'
-          : (m.tipo === 'valor'
+          : (tipoRender === 'valor'
             ? '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.45);color:#ddd6fe;font-weight:800;">💰 Valor</span>'
-            : '<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-weight:800;">📥 Entrada</span>')));
+            : `<span style="font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-weight:800;">📥 Entrada${m._espelho ? ' (de ' + esc(nomeEmp) + ')' : ''}</span>`)));
 
     const badgeDivida = !pend
       ? '<span style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#4ade80;font-weight:800;">✅ Quitado</span>'
