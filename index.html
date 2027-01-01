@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.188').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.189').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2307,6 +2307,7 @@
         <input type="file" id="input-portfolio-galeria" accept="image/*" multiple style="display:none;" onchange="aoSelecionarFotosPortfolio(event)">
         <input type="file" id="input-portfolio-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotosPortfolio(event)">
         <input type="file" id="input-portfolio-cliente-fotos" accept="image/*" multiple style="display:none;" onchange="aoSelecionarFotosClientePortfolio(event)">
+        <input type="file" id="input-portfolio-pasta" accept="image/*" webkitdirectory directory multiple style="display:none;" onchange="aoSelecionarPastaPortfolio(event)">
       </div>
 
       <!-- MINIATURAS VISUAIS DE FOTOS E ARQUIVOS ANEXADOS AO ORÇAMENTO -->
@@ -3916,7 +3917,6 @@
             <button type="button" onclick="cadastrarNovaCategoriaProduto()" style="padding:3px 9px;border-radius:7px;border:1px solid rgba(201,168,76,0.55);background:rgba(201,168,76,0.16);color:#fde68a;font-size:10.5px;font-weight:800;cursor:pointer;">➕ Cadastrar Categoria</button>
           </div>
           <input id="p-cat" list="lista-categorias-prod" placeholder="Ex: MDF Branco, Portas, Ferragens..." />
-          <div id="prod-form-cat-chips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;"></div>
           <datalist id="lista-categorias-prod">
             <option value="MDF Branco">
             <option value="MDF Madeirado">
@@ -9137,10 +9137,20 @@
     </div>
     <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;">
       <div id="painel-portfolio-clientes" style="padding:16px;">
-        <div id="barra-acoes-clientes" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
-          <button type="button" onclick="abrirFormAdicionarCliente()" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;font-size:12.5px;border:none;border-radius:9px;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 10px rgba(16,185,129,0.4);">➕ Adicionar Cliente</button>
-          <button type="button" onclick="abrirBuscaFotosPortfolio()" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;font-size:12.5px;border:none;border-radius:9px;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 10px rgba(139,92,246,0.4);">🔍 Buscar Fotos</button>
-          <input type="text" id="inp-busca-cliente-portfolio" placeholder="🔍 Buscar cliente..." oninput="renderizarPastasClientes()" style="flex:1; min-width:150px; background:rgba(0,0,0,0.4); border:1px solid rgba(16,185,129,0.4); border-radius:8px; padding:8px 12px; color:#e5e7eb; font-size:12.5px; outline:none; box-sizing:border-box;">
+        <div id="barra-acoes-clientes" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <button type="button" onclick="abrirFormAdicionarCliente()" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(16,185,129,0.35);">➕ Adicionar Cliente</button>
+          <button type="button" onclick="triggerPortfolioInputPasta()" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(14,165,233,0.35);">📁 Escolher Pasta</button>
+          <button type="button" id="btn-portfolio-multi-pastas" onclick="alternarMultiSelectPastasPortfolio()" style="background:rgba(245,158,11,0.18);color:#fde68a;font-weight:800;font-size:12px;border:1px solid rgba(245,158,11,0.5);border-radius:9px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">☑️ Escolher Vários</button>
+          <button type="button" onclick="abrirBuscaFotosPortfolio()" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(139,92,246,0.35);">🔍 Buscar Fotos</button>
+          <input type="text" id="inp-busca-cliente-portfolio" placeholder="🔍 Buscar cliente..." oninput="renderizarPastasClientes()" style="flex:1; min-width:140px; background:rgba(0,0,0,0.4); border:1px solid rgba(16,185,129,0.4); border-radius:8px; padding:8px 12px; color:#e5e7eb; font-size:12.5px; outline:none; box-sizing:border-box;">
+        </div>
+        <div id="barra-multi-pastas-acoes" style="display:none;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);border-radius:10px;padding:8px 12px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span id="txt-multi-pastas-count" style="font-size:12px;font-weight:800;color:#fde68a;">0 pasta(s) selecionada(s)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="marcarTodasPastasPortfolio()" style="padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Todas</button>
+            <button type="button" onclick="excluirPastasSelecionadasPortfolio()" style="padding:5px 10px;border-radius:7px;border:1px solid #ef4444;background:rgba(239,68,68,0.2);color:#fca5a5;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Excluir</button>
+            <button type="button" onclick="alternarMultiSelectPastasPortfolio(false)" style="padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">Cancelar</button>
+          </div>
         </div>
         <div id="form-cliente-portfolio" style="display:none; background:rgba(16,185,129,0.06); border:1.5px solid rgba(16,185,129,0.3); border-radius:12px; padding:16px; margin-bottom:14px;">
           <div style="font-size:13px; font-weight:800; color:#34d399; margin-bottom:12px;"><span id="form-cliente-titulo-label">➕ Novo Cliente</span></div>
@@ -46186,7 +46196,6 @@ const FERRAMENTAS_PADRAO = [
   { id:'movel',    icon:'🪑', nome:'Móveis / MDF',         sub:'Chapas e cortes',      cor:'#c084fc', bg:'rgba(168,85,247,0.1)', bd:'rgba(168,85,247,0.35)'  },
   { id:'conversao',icon:'📏', nome:'Conversão',            sub:'mm ↔ cm ↔ m ↔ pol',  cor:'#34d399', bg:'rgba(16,185,129,0.1)', bd:'rgba(16,185,129,0.35)'  },
   { id:'desconto', icon:'💰', nome:'Desconto / Margem',    sub:'% de lucro e desconto',cor:'#fbbf24', bg:'rgba(245,158,11,0.1)', bd:'rgba(245,158,11,0.35)'  },
-  { id:'calc',     icon:'🔢', nome:'Calculadora',          sub:'Cálculos rápidos',     cor:'#f87171', bg:'rgba(239,68,68,0.1)',  bd:'rgba(239,68,68,0.35)'   },
   { id:'detector', icon:'⚡💧', nome:'Detector Danos',       sub:'Elétrico e Hidráulico',cor:'#38bdf8', bg:'rgba(56,189,248,0.12)', bd:'rgba(56,189,248,0.4)'   }
 ];
 
@@ -46194,8 +46203,9 @@ function obterConfigFerramentas() {
   try {
     const s = localStorage.getItem('sdv_ferramentas_config');
     if (s) {
-      const cfg = JSON.parse(s);
-      if (Array.isArray(cfg) && cfg.length) {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed) && parsed.length) {
+        const cfg = parsed.filter(f => f && f.id !== 'calc');
         if (!cfg.some(f => f && f.id === 'detector')) {
           cfg.push({ id:'detector', icon:'⚡💧', nome:'Detector Danos', sub:'Elétrico e Hidráulico', cor:'#38bdf8', bg:'rgba(56,189,248,0.12)', bd:'rgba(56,189,248,0.4)' });
         }
@@ -46236,16 +46246,18 @@ function renderGridFerramentas() {
     // ─── LONG PRESS (touch) ──────────────────────────────────────────────────
     let pressTimer = null;
     let pressStarted = false;
+    let longPressDisparou = false;
 
-    el.addEventListener('touchstart', (e) => {
+    el.addEventListener('touchstart', () => {
       pressStarted = true;
+      longPressDisparou = false;
       pressTimer = setTimeout(() => {
         if (!pressStarted) return;
-        e.preventDefault();
+        longPressDisparou = true;
         if (navigator.vibrate) navigator.vibrate(60);
         abrirModalEditarFerramenta(f.id);
-      }, 450);
-    }, { passive: false });
+      }, 650);
+    }, { passive: true });
 
     el.addEventListener('touchend',   () => { pressStarted = false; clearTimeout(pressTimer); });
     el.addEventListener('touchmove',  () => { pressStarted = false; clearTimeout(pressTimer); });
@@ -46255,17 +46267,24 @@ function renderGridFerramentas() {
     let mouseTimer = null;
     el.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
+      longPressDisparou = false;
       mouseTimer = setTimeout(() => {
+        longPressDisparou = true;
         abrirModalEditarFerramenta(f.id);
-      }, 500);
+      }, 650);
     });
     el.addEventListener('mouseup',    () => clearTimeout(mouseTimer));
     el.addEventListener('mouseleave', () => clearTimeout(mouseTimer));
 
     // ─── CLICK (tap rápido) ──────────────────────────────────────────────────
-    el.addEventListener('click', (e) => {
+    el.addEventListener('click', () => {
+      if (longPressDisparou) { longPressDisparou = false; return; }
       if (el.getAttribute('data-dragging') === '1') { el.removeAttribute('data-dragging'); return; }
       abrirFerramenta(f.id);
+      const painel = document.getElementById('ferr-painel');
+      if (painel && f.id !== 'detector') {
+        setTimeout(() => painel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
     });
 
     // ─── DRAG & DROP ─────────────────────────────────────────────────────────
@@ -46795,7 +46814,7 @@ function abrirFerramenta(tipo) {
   }
 }
 
-// Calculadora de Área
+window.abrirFerramenta = abrirFerramenta;
 function calcArea() {
   const l = parseFloat(document.getElementById('ferr-a-larg').value) || 0;
   const a = parseFloat(document.getElementById('ferr-a-alt').value) || 0;
@@ -57164,14 +57183,112 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
     }
   };
 
+  var _pfMultiSelectPastas = false;
+  var _pfPastasSelecionadas = new Set();
+
+  window.triggerPortfolioInputPasta = function() {
+    var inp = document.getElementById('input-portfolio-pasta');
+    if (inp) inp.click();
+  };
+
+  window.aoSelecionarPastaPortfolio = function(event) {
+    var files = Array.from(event.target.files || []).filter(function(f) {
+      return f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''));
+    });
+    event.target.value = '';
+    if (!files.length) {
+      if (typeof mostrarToast === 'function') mostrarToast('⚠️ Nenhuma imagem encontrada na pasta.', 'aviso');
+      return;
+    }
+    var clientes = obterClientesPortfolio();
+    var fotos = obterFotosPortfolio();
+    var mapaPastas = {};
+    clientes.forEach(function(c) { mapaPastas[(c.nome || '').toLowerCase().trim()] = c.id; });
+
+    var total = files.length, processados = 0, novasPastas = 0;
+    files.forEach(function(file) {
+      var rel = file.webkitRelativePath || '';
+      var nomePasta = rel.includes('/') ? rel.split('/')[0].trim() : 'Pasta Importada';
+      if (!nomePasta) nomePasta = 'Pasta Importada';
+      var chave = nomePasta.toLowerCase();
+      var cliId = mapaPastas[chave];
+      if (!cliId) {
+        cliId = 'cli_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+        clientes.push({ id: cliId, nome: nomePasta, tel: '', cidade: '', os: '', obs: 'Importado de pasta', criadoEm: new Date().toISOString() });
+        mapaPastas[chave] = cliId;
+        novasPastas++;
+      }
+      comprimirImagemCanvas(file, 1200, 0.82, function(dataUrl) {
+        if (dataUrl) {
+          fotos.push({
+            id: 'pf_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            src: dataUrl,
+            titulo: (file.name || 'Foto').replace(/\.[^.]+$/, ''),
+            categoria: 'Outro',
+            clienteId: cliId,
+            adicionadoEm: new Date().toISOString()
+          });
+        }
+        if (++processados === total) {
+          salvarClientesPortfolio(clientes);
+          salvarFotosPortfolio(fotos);
+          renderizarPastasClientes();
+          atualizarBadgePortfolio();
+          if (typeof mostrarToast === 'function') {
+            mostrarToast('📁 ' + total + ' foto(s) importada(s)' + (novasPastas ? ' em ' + novasPastas + ' nova(s) pasta(s)' : '') + '!', 'sucesso');
+          }
+        }
+      });
+    });
+  };
+
+  window.alternarMultiSelectPastasPortfolio = function(forcar) {
+    _pfMultiSelectPastas = typeof forcar === 'boolean' ? forcar : !_pfMultiSelectPastas;
+    if (!_pfMultiSelectPastas) _pfPastasSelecionadas.clear();
+    var bar = document.getElementById('barra-multi-pastas-acoes');
+    if (bar) bar.style.display = _pfMultiSelectPastas ? 'flex' : 'none';
+    renderizarPastasClientes();
+  };
+
+  window.alternarSelecaoPastaPortfolio = function(id) {
+    if (_pfPastasSelecionadas.has(id)) _pfPastasSelecionadas.delete(id);
+    else _pfPastasSelecionadas.add(id);
+    renderizarPastasClientes();
+  };
+
+  window.marcarTodasPastasPortfolio = function() {
+    var clientes = obterClientesPortfolio();
+    if (_pfPastasSelecionadas.size === clientes.length) _pfPastasSelecionadas.clear();
+    else clientes.forEach(function(c) { _pfPastasSelecionadas.add(c.id); });
+    renderizarPastasClientes();
+  };
+
+  window.excluirPastasSelecionadasPortfolio = function() {
+    if (!_pfPastasSelecionadas.size) { alert('Selecione pelo menos uma pasta para excluir.'); return; }
+    if (!confirm('Deseja excluir ' + _pfPastasSelecionadas.size + ' pasta(s) selecionada(s) e suas fotos?')) return;
+    var clientes = obterClientesPortfolio().filter(function(c) { return !_pfPastasSelecionadas.has(c.id); });
+    var fotos = obterFotosPortfolio().filter(function(f) { return !_pfPastasSelecionadas.has(f.clienteId); });
+    salvarClientesPortfolio(clientes);
+    salvarFotosPortfolio(fotos);
+    _pfPastasSelecionadas.clear();
+    _pfMultiSelectPastas = false;
+    var bar = document.getElementById('barra-multi-pastas-acoes');
+    if (bar) bar.style.display = 'none';
+    renderizarPastasClientes();
+    atualizarBadgePortfolio();
+    if (typeof mostrarToast === 'function') mostrarToast('🗑️ Pastas excluídas com sucesso!', 'info');
+  };
+
   window.renderizarPastasClientes = function() {
     var grid=document.getElementById('grid-pastas-clientes');
     if (!grid || grid.style.display==='none') return;
+    var txtCnt=document.getElementById('txt-multi-pastas-count');
+    if (txtCnt) txtCnt.textContent = _pfPastasSelecionadas.size + ' pasta(s) selecionada(s)';
     var clientes=obterClientesPortfolio();
     var busca=((document.getElementById('inp-busca-cliente-portfolio')||{}).value||'').toLowerCase().trim();
     if (busca) clientes=clientes.filter(function(c){ return (c.nome||'').toLowerCase().includes(busca)||(c.cidade||'').toLowerCase().includes(busca)||(c.os||'').toLowerCase().includes(busca); });
     if (!clientes.length) {
-      grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#6b7280;"><div style="font-size:46px;margin-bottom:10px;">🗂️</div><div style="font-size:14px;font-weight:700;color:#9ca3af;margin-bottom:4px;">Nenhum cliente ainda</div><div style="font-size:12px;">Clique em <strong style="color:#34d399">➕ Adicionar Cliente</strong> para começar!</div></div>';
+      grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#6b7280;"><div style="font-size:46px;margin-bottom:10px;">🗂️</div><div style="font-size:14px;font-weight:700;color:#9ca3af;margin-bottom:4px;">Nenhum cliente ainda</div><div style="font-size:12px;">Clique em <strong style="color:#34d399">➕ Adicionar Cliente</strong> ou <strong style="color:#38bdf8">📁 Escolher Pasta</strong> para começar!</div></div>';
       return;
     }
     var fotos=obterFotosPortfolio();
@@ -57179,7 +57296,11 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
       var fotosC=fotos.filter(function(f){ return f.clienteId===c.id; });
       var thumb=fotosC.length?fotosC[fotosC.length-1].src:'';
       var inicial=(c.nome||'?').charAt(0).toUpperCase();
-      return '<div onclick="abrirPastaCliente(\'' + c.id + '\')" style="background:#1a1b2e;border:1.5px solid rgba(16,185,129,0.25);border-radius:14px;overflow:hidden;cursor:pointer;transition:box-shadow 0.2s,transform 0.15s;" onmouseover="this.style.boxShadow=\'0 6px 22px rgba(16,185,129,0.3)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.boxShadow=\'none\';this.style.transform=\'none\'">'
+      var sel=_pfMultiSelectPastas && _pfPastasSelecionadas.has(c.id);
+      var clickFn=_pfMultiSelectPastas ? ('alternarSelecaoPastaPortfolio(\'' + c.id + '\')') : ('abrirPastaCliente(\'' + c.id + '\')');
+      var chk=_pfMultiSelectPastas ? ('<div style="position:absolute;top:7px;right:7px;background:rgba(0,0,0,0.72);border-radius:7px;padding:2px 6px;font-size:15px;">'+(sel?'☑️':'⬜')+'</div>') : '';
+      return '<div onclick="'+clickFn+'" style="position:relative;background:#1a1b2e;border:'+(sel?'2px solid #f59e0b':'1.5px solid rgba(16,185,129,0.25)')+';border-radius:14px;overflow:hidden;cursor:pointer;transition:box-shadow 0.2s,transform 0.15s;" onmouseover="this.style.boxShadow=\'0 6px 22px rgba(16,185,129,0.3)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.boxShadow=\'none\';this.style.transform=\'none\'">'
+        +chk
         +'<div style="height:90px;background:'+(thumb?'url(\''+thumb+'\') center/cover no-repeat':'linear-gradient(135deg,rgba(16,185,129,0.2),rgba(5,150,105,0.1))')+';display:flex;align-items:center;justify-content:center;">'+(thumb?'':'<div style="font-size:36px;font-weight:900;color:rgba(16,185,129,0.6);">'+inicial+'</div>')+'</div>'
         +'<div style="padding:10px 12px;"><div style="font-size:13px;font-weight:900;color:#fff;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+(c.nome||'Cliente')+'</div>'
         +'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span style="font-size:10.5px;color:#6ee7b7;">'+(c.cidade?'📍 '+c.cidade:'')+(c.os?(c.cidade?' · ':'')+c.os:'')+'</span><span style="font-size:10px;color:#9ca3af;">'+fotosC.length+' foto'+(fotosC.length!==1?'s':'')+'</span></div></div></div>';
