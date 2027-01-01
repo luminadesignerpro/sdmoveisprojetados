@@ -31,6 +31,14 @@
           if (at) at.setAttribute('content', 'Material');
           document.title = 'Material – SD Móveis Projetados';
         }
+        var botoesParam = p.get('botoes');
+        if (botoesParam) {
+          window._sdvBotoesCompartilhadosIds = botoesParam.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+          if (window._sdvBotoesCompartilhadosIds.length) {
+            document.documentElement.classList.add('modo-botoes-compartilhados');
+            document.title = 'SD Móveis Projetados – Acesso Compartilhado';
+          }
+        }
       } catch(_) {}
     })();
   </script>
@@ -52,11 +60,16 @@
     html.modo-apenas-material body {
       padding-top: 10px !important;
     }
+    html.modo-botoes-compartilhados #barra-organizar-abas,
+    html.modo-botoes-compartilhados #btn-organizar-abas-wrap,
+    html.modo-botoes-compartilhados .tabs > button.tab:not(.sdv-btn-compartilhado-visivel) {
+      display: none !important;
+    }
   </style>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.187').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.188').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -3897,7 +3910,13 @@
       <div class="card-title">➕ Cadastrar / Editar Produto ou Serviço</div>
       <div class="field-row">
         <div class="field"><label>Nome do Produto / Serviço</label><input id="p-nome" placeholder="Ex: Box de Vidro Temperado 8mm" /></div>
-        <div class="field"><label>Categoria</label><input id="p-cat" list="lista-categorias-prod" placeholder="Ex: MDF Branco, Portas, Ferragens..." />
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <label style="margin-bottom:0;">Categoria</label>
+            <button type="button" onclick="cadastrarNovaCategoriaProduto()" style="padding:3px 9px;border-radius:7px;border:1px solid rgba(201,168,76,0.55);background:rgba(201,168,76,0.16);color:#fde68a;font-size:10.5px;font-weight:800;cursor:pointer;">➕ Cadastrar Categoria</button>
+          </div>
+          <input id="p-cat" list="lista-categorias-prod" placeholder="Ex: MDF Branco, Portas, Ferragens..." />
+          <div id="prod-form-cat-chips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;"></div>
           <datalist id="lista-categorias-prod">
             <option value="MDF Branco">
             <option value="MDF Madeirado">
@@ -4020,6 +4039,9 @@
           </button>
           <button type="button" class="btn btn-sec btn-sm" onclick="bloquearDadosEmpresa()" style="font-weight:700;padding:8px 10px;border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;background:rgba(255,255,255,0.06);border-radius:10px;display:inline-flex;align-items:center;gap:4px;" title="Bloquear tela com senha novamente">
             🔐 Bloquear
+          </button>
+          <button type="button" class="btn btn-sm" onclick="abrirModalCompartilharBotoes()" style="font-weight:900;padding:8px 13px;border:1px solid rgba(56,189,248,0.6);color:#fff;background:linear-gradient(135deg,#0284c7,#0ea5e9);border-radius:10px;display:inline-flex;align-items:center;gap:5px;" title="Selecionar botões do sistema para compartilhar por link">
+            🔗 Compartilhar Botões
           </button>
           <span id="cfg-emp-msg-top" style="font-size:12px;font-weight:800;display:none;"></span>
         </div>
@@ -7813,6 +7835,39 @@
         <button type="button" onclick="matEnviarLinkCompartilharWhatsApp()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;justify-content:center;">💬 WhatsApp</button>
         <button type="button" onclick="matCompartilharLinkNativo()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;justify-content:center;">📤 Compartilhar</button>
         <a id="mat-share-link-abrir" href="#" target="_blank" style="text-decoration:none;padding:10px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px;">🔗 Abrir Link</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARTILHAR BOTÕES SELECIONADOS (DADOS DA EMPRESA) -->
+  <div id="modal-compartilhar-botoes" class="modal-overlay" style="display:none;z-index:1000275;" onclick="if(event.target===this)fecharModalCompartilharBotoes()">
+    <div class="modal-box" onclick="event.stopPropagation()" style="max-width:560px;width:95%;max-height:92vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #38bdf8;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,0.94);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:900;color:#7dd3fc;">🔗 Compartilhar Botões</div>
+          <div style="font-size:11.5px;color:#cbd5e1;">Selecione os botões que quem abrir o link poderá visualizar</div>
+        </div>
+        <button type="button" class="modal-close" onclick="fecharModalCompartilharBotoes()">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" onclick="marcarTodosBotoesCompartilhar(true)" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;">✅ Marcar Todos</button>
+        <button type="button" onclick="marcarTodosBotoesCompartilhar(false)" class="btn btn-sec btn-sm" style="padding:5px 10px;font-size:11px;">⬜ Desmarcar Todos</button>
+        <span id="comp-botoes-count" style="font-size:11.5px;color:#7dd3fc;font-weight:800;margin-left:auto;align-self:center;">0 selecionado(s)</span>
+      </div>
+      <div id="comp-botoes-grid" style="overflow-y:auto;max-height:240px;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:7px;padding:4px 2px;margin-bottom:12px;"></div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>WhatsApp de Destino (Opcional)</label>
+        <input type="text" id="comp-botoes-tel" placeholder="Ex: (85) 99999-9999" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.18);color:#fff;font-weight:700;" />
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Link Exclusivo dos Botões Selecionados:</label>
+        <input type="text" id="comp-botoes-link-inp" readonly onclick="this.select()" style="width:100%;padding:9px 10px;border-radius:8px;background:#080811;border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;font-size:11.5px;font-weight:700;" />
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+        <button type="button" onclick="copiarLinkCompartilharBotoes()" class="btn btn-sec btn-sm" style="padding:10px;font-weight:900;border-color:rgba(201,168,76,0.5);color:var(--gold-light);justify-content:center;">📋 Copiar Link</button>
+        <button type="button" onclick="enviarWhatsCompartilharBotoes()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#16a34a,#22c55e);border:none;color:#fff;justify-content:center;">💬 WhatsApp</button>
+        <button type="button" onclick="compartilharNativoBotoes()" class="btn btn-sm" style="padding:10px;font-weight:900;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;color:#fff;justify-content:center;">📤 Compartilhar</button>
+        <a id="comp-botoes-abrir-link" href="#" target="_blank" style="text-decoration:none;padding:10px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px;">🔗 Abrir Link</a>
       </div>
     </div>
   </div>
@@ -22396,6 +22451,7 @@ function salvarProduto() {
     showMsg('prod-msg', '✅ Produto cadastrado no catálogo!', true);
   }
   save(K.products, produtos);
+  if (typeof registrarCategoriaProdutoCustom === 'function') registrarCategoriaProdutoCustom(novo.cat);
   updateDatalistProdutos();
   renderProdutos();
   limparProd();
@@ -22675,6 +22731,102 @@ function selecionarAbaCategoriaProd(cat, btn) {
   });
   renderProdutos();
 }
+
+const PROD_CATEGORIAS_PADRAO = [
+  'MDF Branco',
+  'MDF Madeirado',
+  'MDF Brilhante',
+  'Perfis de Alumínio',
+  'Portas',
+  'Puxadores',
+  'Ferragens'
+];
+
+function obterCategoriasProdutosTodas() {
+  const mapa = new Map();
+  PROD_CATEGORIAS_PADRAO.forEach(c => mapa.set(_normalizarCatProd(c), c));
+  try {
+    const custom = JSON.parse(localStorage.getItem('sdv_prod_categorias_custom') || '[]');
+    if (Array.isArray(custom)) {
+      custom.forEach(c => {
+        const nm = String(c || '').trim();
+        if (nm && _normalizarCatProd(nm) !== 'geral') mapa.set(_normalizarCatProd(nm), nm);
+      });
+    }
+  } catch(_) {}
+  (Array.isArray(produtos) ? produtos : []).forEach(p => {
+    const nm = String((p && p.cat) || '').trim();
+    if (nm && _normalizarCatProd(nm) !== 'geral' && !mapa.has(_normalizarCatProd(nm))) {
+      mapa.set(_normalizarCatProd(nm), nm);
+    }
+  });
+  return Array.from(mapa.values());
+}
+
+function registrarCategoriaProdutoCustom(cat) {
+  const nm = String(cat || '').trim();
+  if (!nm || _normalizarCatProd(nm) === 'geral') return;
+  try {
+    const custom = JSON.parse(localStorage.getItem('sdv_prod_categorias_custom') || '[]');
+    const arr = Array.isArray(custom) ? custom : [];
+    if (!arr.some(c => _normalizarCatProd(c) === _normalizarCatProd(nm))) {
+      arr.push(nm);
+      localStorage.setItem('sdv_prod_categorias_custom', JSON.stringify(arr));
+    }
+  } catch(_) {}
+  renderizarCategoriasProdutoFormEAbas();
+}
+window.registrarCategoriaProdutoCustom = registrarCategoriaProdutoCustom;
+
+function selecionarCategoriaFormProd(cat) {
+  const inp = document.getElementById('p-cat');
+  if (inp) inp.value = cat || '';
+  renderizarCategoriasProdutoFormEAbas();
+}
+window.selecionarCategoriaFormProd = selecionarCategoriaFormProd;
+
+function cadastrarNovaCategoriaProduto() {
+  const nome = prompt('Digite o nome da nova categoria de produto/serviço:');
+  if (!nome || !nome.trim()) return;
+  const nm = nome.trim();
+  registrarCategoriaProdutoCustom(nm);
+  selecionarCategoriaFormProd(nm);
+  if (typeof showToast === 'function') showToast('✅ Categoria "' + nm + '" cadastrada!', 'success');
+}
+window.cadastrarNovaCategoriaProduto = cadastrarNovaCategoriaProduto;
+
+function renderizarCategoriasProdutoFormEAbas() {
+  const cats = obterCategoriasProdutosTodas();
+  const dl = document.getElementById('lista-categorias-prod');
+  if (dl) {
+    dl.innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  }
+  const chipsEl = document.getElementById('prod-form-cat-chips');
+  if (chipsEl) {
+    const valAtu = _normalizarCatProd((document.getElementById('p-cat') || {}).value || '');
+    chipsEl.innerHTML = cats.map(c => {
+      const at = valAtu && valAtu === _normalizarCatProd(c);
+      return `<button type="button" onclick="selecionarCategoriaFormProd('${esc(c).replace(/'/g, "\\'")}')" style="padding:4px 9px;border-radius:7px;font-size:11px;font-weight:${at ? '800' : '700'};cursor:pointer;border:1px solid ${at ? '#c9a84c' : 'rgba(255,255,255,0.16)'};background:${at ? 'rgba(201,168,76,0.22)' : 'rgba(255,255,255,0.05)'};color:${at ? '#fcd34d' : '#cbd5e1'};">${esc(c)}</button>`;
+    }).join('');
+  }
+  const tabsEl = document.getElementById('prod-cat-tabs');
+  if (tabsEl) {
+    const abaAtiva = window._prodAbaCategoriaAtiva || 'todos';
+    const isTodos = abaAtiva === 'todos';
+    tabsEl.innerHTML =
+      `<button type="button" class="prod-cat-tab${isTodos ? ' active' : ''}" data-cat="todos" onclick="selecionarAbaCategoriaProd('todos', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:${isTodos ? '800' : '700'};cursor:pointer;border:${isTodos ? '1.5px solid #c9a84c' : '1px solid rgba(255,255,255,0.14)'};background:${isTodos ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.04)'};color:${isTodos ? '#fcd34d' : '#cbd5e1'};transition:all 0.15s;">Todos</button>` +
+      cats.map(c => {
+        const at = _normalizarCatProd(abaAtiva) === _normalizarCatProd(c);
+        return `<button type="button" class="prod-cat-tab${at ? ' active' : ''}" data-cat="${esc(c)}" onclick="selecionarAbaCategoriaProd('${esc(c).replace(/'/g, "\\'")}', this)" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:${at ? '800' : '700'};cursor:pointer;border:${at ? '1.5px solid #c9a84c' : '1px solid rgba(255,255,255,0.14)'};background:${at ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.04)'};color:${at ? '#fcd34d' : '#cbd5e1'};transition:all 0.15s;">${esc(c)}</button>`;
+      }).join('');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(renderizarCategoriasProdutoFormEAbas, 120);
+  const inpPCat = document.getElementById('p-cat');
+  if (inpPCat) inpPCat.addEventListener('input', renderizarCategoriasProdutoFormEAbas);
+});
 
 function _produtoPertenceAba(p, aba) {
   const abaNorm = _normalizarCatProd(aba);
@@ -65776,6 +65928,158 @@ if (document.readyState === 'loading') {
   matAplicarModoCompartilhadoUrl();
 }
 window.addEventListener('load', matAplicarModoCompartilhadoUrl);
+
+// ── Compartilhar Botões Selecionados (Dados da Empresa) ──
+let _compBotoesSelecionados = new Set();
+
+function _obterListaBotoesMenuPrincipal() {
+  const btns = Array.from(document.querySelectorAll('.tabs > button.tab'));
+  return btns.map(b => {
+    const spans = b.querySelectorAll('span');
+    const icone = spans[0] ? spans[0].textContent.trim() : '🔘';
+    const nome = spans[1] ? spans[1].textContent.trim() : (b.textContent || b.id).trim();
+    return { id: b.id, icone, nome, dataTab: b.getAttribute('data-tab') || '' };
+  }).filter(x => x.id);
+}
+
+function abrirModalCompartilharBotoes() {
+  const lista = _obterListaBotoesMenuPrincipal();
+  if (_compBotoesSelecionados.size === 0 && lista.length) {
+    _compBotoesSelecionados.add(lista[0].id);
+  }
+  renderizarGridCompartilharBotoes();
+  atualizarLinkCompartilharBotoes();
+  const m = document.getElementById('modal-compartilhar-botoes');
+  if (m) m.style.display = 'flex';
+}
+window.abrirModalCompartilharBotoes = abrirModalCompartilharBotoes;
+
+function fecharModalCompartilharBotoes() {
+  const m = document.getElementById('modal-compartilhar-botoes');
+  if (m) m.style.display = 'none';
+}
+window.fecharModalCompartilharBotoes = fecharModalCompartilharBotoes;
+
+function renderizarGridCompartilharBotoes() {
+  const grid = document.getElementById('comp-botoes-grid');
+  const cnt = document.getElementById('comp-botoes-count');
+  if (!grid) return;
+  const lista = _obterListaBotoesMenuPrincipal();
+  grid.innerHTML = lista.map(b => {
+    const sel = _compBotoesSelecionados.has(b.id);
+    return `
+      <button type="button" onclick="alternarBotaoCompartilhar('${esc(b.id)}')"
+        style="padding:8px 9px;border-radius:10px;border:1.5px solid ${sel ? '#38bdf8' : 'rgba(255,255,255,0.14)'};background:${sel ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.04)'};color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left;">
+        <span style="font-size:13px;flex-shrink:0;">${sel ? '☑️' : '⬜'}</span>
+        <span style="flex-shrink:0;">${esc(b.icone)}</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.nome)}</span>
+      </button>`;
+  }).join('');
+  if (cnt) cnt.textContent = `${_compBotoesSelecionados.size} selecionado(s)`;
+}
+
+function alternarBotaoCompartilhar(id) {
+  if (_compBotoesSelecionados.has(id)) _compBotoesSelecionados.delete(id);
+  else _compBotoesSelecionados.add(id);
+  renderizarGridCompartilharBotoes();
+  atualizarLinkCompartilharBotoes();
+}
+window.alternarBotaoCompartilhar = alternarBotaoCompartilhar;
+
+function marcarTodosBotoesCompartilhar(marcar) {
+  const lista = _obterListaBotoesMenuPrincipal();
+  _compBotoesSelecionados.clear();
+  if (marcar) lista.forEach(b => _compBotoesSelecionados.add(b.id));
+  renderizarGridCompartilharBotoes();
+  atualizarLinkCompartilharBotoes();
+}
+window.marcarTodosBotoesCompartilhar = marcarTodosBotoesCompartilhar;
+
+function gerarLinkCompartilharBotoes() {
+  const ids = Array.from(_compBotoesSelecionados);
+  const baseUrl = window.location.origin + '/index.html';
+  const params = new URLSearchParams();
+  if (ids.length) params.set('botoes', ids.join(','));
+  return baseUrl + '?' + params.toString();
+}
+
+function atualizarLinkCompartilharBotoes() {
+  const link = gerarLinkCompartilharBotoes();
+  const inp = document.getElementById('comp-botoes-link-inp');
+  if (inp) inp.value = link;
+  const aAbrir = document.getElementById('comp-botoes-abrir-link');
+  if (aAbrir) aAbrir.href = link;
+}
+
+async function copiarLinkCompartilharBotoes() {
+  if (_compBotoesSelecionados.size === 0) { alert('Selecione pelo menos um botão para compartilhar.'); return; }
+  const link = gerarLinkCompartilharBotoes();
+  try {
+    await navigator.clipboard.writeText(link);
+    if (typeof showToast === 'function') showToast('📋 Link dos botões copiado!', 'success');
+    else alert('📋 Link copiado!');
+  } catch(_) {
+    const inp = document.getElementById('comp-botoes-link-inp');
+    if (inp) { inp.select(); document.execCommand('copy'); }
+  }
+}
+window.copiarLinkCompartilharBotoes = copiarLinkCompartilharBotoes;
+
+function enviarWhatsCompartilharBotoes() {
+  if (_compBotoesSelecionados.size === 0) { alert('Selecione pelo menos um botão para compartilhar.'); return; }
+  const link = gerarLinkCompartilharBotoes();
+  const telRaw = ((document.getElementById('comp-botoes-tel') || {}).value || '').replace(/\D/g, '');
+  const tel = telRaw ? (telRaw.startsWith('55') ? telRaw : '55' + telRaw) : '';
+  const lista = _obterListaBotoesMenuPrincipal().filter(b => _compBotoesSelecionados.has(b.id)).map(b => b.nome).join(', ');
+  const msg = `🔗 *ACESSO COMPARTILHADO — SD MÓVEIS PROJETADOS*\n\nBotões liberados: *${lista}*\n\nAcesse pelo link:\n${link}`;
+  const url = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+window.enviarWhatsCompartilharBotoes = enviarWhatsCompartilharBotoes;
+
+async function compartilharNativoBotoes() {
+  if (_compBotoesSelecionados.size === 0) { alert('Selecione pelo menos um botão para compartilhar.'); return; }
+  const link = gerarLinkCompartilharBotoes();
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Acesso Compartilhado – SD Móveis', text: 'Acesse os botões selecionados:', url: link });
+      return;
+    } catch(_) {}
+  }
+  copiarLinkCompartilharBotoes();
+}
+window.compartilharNativoBotoes = compartilharNativoBotoes;
+
+function aplicarModoBotoesCompartilhadosUrl() {
+  try {
+    const ids = window._sdvBotoesCompartilhadosIds;
+    if (!Array.isArray(ids) || !ids.length) return;
+    document.documentElement.classList.add('modo-botoes-compartilhados');
+    const setIds = new Set(ids);
+    let primeiroBtn = null;
+    document.querySelectorAll('.tabs > button.tab').forEach(btn => {
+      if (setIds.has(btn.id)) {
+        btn.classList.add('sdv-btn-compartilhado-visivel');
+        if (!primeiroBtn) primeiroBtn = btn;
+      } else {
+        btn.classList.remove('sdv-btn-compartilhado-visivel');
+      }
+    });
+    if (primeiroBtn && !window._sdvBotoesPrimeiroAberto) {
+      window._sdvBotoesPrimeiroAberto = true;
+      const dt = primeiroBtn.getAttribute('data-tab');
+      if (dt && typeof goTab === 'function') goTab(dt, true);
+      else if (typeof primeiroBtn.click === 'function') primeiroBtn.click();
+    }
+  } catch(_) {}
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', aplicarModoBotoesCompartilhadosUrl);
+} else {
+  aplicarModoBotoesCompartilhadosUrl();
+}
+window.addEventListener('load', aplicarModoBotoesCompartilhadosUrl);
 
 </script>
 
