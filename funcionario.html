@@ -4617,6 +4617,19 @@
               🔄 Atualizar Extrato
             </button>
           </div>
+          <!-- Filtro de Período (Semana / Mês / Todos), Status (Pago / Pendente) e Busca -->
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="fin-ext-per-btn" data-per="todos" onclick="filtrarExtratoBatidasPeriodo('todos')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.7);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">📋 Todos</button>
+              <button type="button" class="fin-ext-per-btn" data-per="semana" onclick="filtrarExtratoBatidasPeriodo('semana')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">📅 Semana</button>
+              <button type="button" class="fin-ext-per-btn" data-per="mes" onclick="filtrarExtratoBatidasPeriodo('mes')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">🗓️ Mês</button>
+              <span style="width:1px;height:18px;background:rgba(255,255,255,0.12);margin:0 2px;"></span>
+              <button type="button" class="fin-ext-st-btn" data-st="todos" onclick="filtrarExtratoBatidasStatus('todos')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.7);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Todos Status</button>
+              <button type="button" class="fin-ext-st-btn" data-st="pago" onclick="filtrarExtratoBatidasStatus('pago')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;">✅ Pago</button>
+              <button type="button" class="fin-ext-st-btn" data-st="pendente" onclick="filtrarExtratoBatidasStatus('pendente')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fbbf24;font-size:11px;font-weight:800;cursor:pointer;">⏳ Pendente</button>
+            </div>
+            <input type="text" id="fin-extrato-busca" oninput="renderizarMeuSetorFinanceiro()" placeholder="🔍 Buscar por cliente, data, dia da semana ou descrição..." style="width:100%;background:#080a14;border:1.5px solid rgba(56,189,248,0.35);border-radius:9px;padding:8px 11px;color:#fff;font-size:12px;outline:none;box-sizing:border-box;" />
+          </div>
           <!-- Filtro por Dia da Semana -->
           <div id="fin-extrato-dias-semana-bar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;">
             <button type="button" class="fin-ext-dia-btn" data-dia="todos" onclick="filtrarExtratoBatidasDiaSemana('todos')" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.65);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Todos</button>
@@ -15472,6 +15485,19 @@
       window.excluirBatidaPontoExtrato = excluirBatidaPontoExtrato;
 
       var _extratoDiaSemanaFiltro = 'todos';
+      var _extratoPeriodoFiltro = 'todos';
+      var _extratoStatusFiltro = 'todos';
+
+      function filtrarExtratoBatidasPeriodo(per) {
+        _extratoPeriodoFiltro = per || 'todos';
+        renderizarMeuSetorFinanceiro();
+      }
+      function filtrarExtratoBatidasStatus(st) {
+        _extratoStatusFiltro = st || 'todos';
+        renderizarMeuSetorFinanceiro();
+      }
+      window.filtrarExtratoBatidasPeriodo = filtrarExtratoBatidasPeriodo;
+      window.filtrarExtratoBatidasStatus = filtrarExtratoBatidasStatus;
 
       function obterInfoDiaSemanaPonto(rawData) {
         var s = String(rawData || '').trim();
@@ -15759,12 +15785,81 @@
           btn.style.color = ativo ? '#fff' : '#cbd5e1';
           btn.style.fontWeight = ativo ? '800' : '700';
         });
+        document.querySelectorAll('.fin-ext-per-btn').forEach(function (btn) {
+          var pAttr = btn.getAttribute('data-per');
+          var ativo = _extratoPeriodoFiltro === pAttr;
+          btn.style.background = ativo ? 'rgba(56,189,248,0.26)' : 'rgba(255,255,255,0.05)';
+          btn.style.borderColor = ativo ? 'rgba(56,189,248,0.7)' : 'rgba(255,255,255,0.14)';
+          btn.style.color = ativo ? '#fff' : '#cbd5e1';
+          btn.style.fontWeight = ativo ? '800' : '700';
+        });
+        document.querySelectorAll('.fin-ext-st-btn').forEach(function (btn) {
+          var sAttr = btn.getAttribute('data-st');
+          var ativo = _extratoStatusFiltro === sAttr;
+          btn.style.boxShadow = ativo ? '0 0 0 2px rgba(56,189,248,0.6)' : 'none';
+          btn.style.opacity = ativo ? '1' : '0.78';
+        });
 
-        var batidasExibir = batidasColab;
+        var parseDataPontoObj = function (raw) {
+          var s = String(raw || '').trim();
+          var mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (mIso) return new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+          var mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+          if (mBr) return new Date(Number(mBr[3]), Number(mBr[2]) - 1, Number(mBr[1]));
+          return null;
+        };
+
+        var batidasExibir = batidasColab.slice();
+        if (_extratoPeriodoFiltro === 'semana') {
+          var semExt = obterInicioEFimSemanaAtual();
+          var iniSem = new Date(semExt.inicioSemana.getFullYear(), semExt.inicioSemana.getMonth(), semExt.inicioSemana.getDate(), 0, 0, 0, 0);
+          var fimSem = new Date(semExt.fimSemana.getFullYear(), semExt.fimSemana.getMonth(), semExt.fimSemana.getDate(), 23, 59, 59, 999);
+          batidasExibir = batidasExibir.filter(function (b) {
+            var dt = parseDataPontoObj((b && (b.dataFormatada || b.data)) || (b && b.criadoEm));
+            return dt && dt >= iniSem && dt <= fimSem;
+          });
+        } else if (_extratoPeriodoFiltro === 'mes') {
+          var hojeMes = new Date();
+          var mAtu = hojeMes.getMonth();
+          var aAtu = hojeMes.getFullYear();
+          batidasExibir = batidasExibir.filter(function (b) {
+            var dt = parseDataPontoObj((b && (b.dataFormatada || b.data)) || (b && b.criadoEm));
+            return dt && dt.getMonth() === mAtu && dt.getFullYear() === aAtu;
+          });
+        }
+
         if (_extratoDiaSemanaFiltro !== 'todos') {
-          batidasExibir = batidasColab.filter(function (b) {
+          batidasExibir = batidasExibir.filter(function (b) {
             var infoDia = obterInfoDiaSemanaPonto((b && (b.dataFormatada || b.data)) || '');
             return infoDia.idx === Number(_extratoDiaSemanaFiltro);
+          });
+        }
+
+        if (_extratoStatusFiltro === 'pago') {
+          batidasExibir = batidasExibir.filter(function (b) {
+            var isF = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+            return !isF && (b.statusPagamento || '').toLowerCase().includes('pago');
+          });
+        } else if (_extratoStatusFiltro === 'pendente') {
+          batidasExibir = batidasExibir.filter(function (b) {
+            var isF = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
+            return !isF && !(b.statusPagamento || '').toLowerCase().includes('pago');
+          });
+        }
+
+        var termoBuscaExt = ((document.getElementById('fin-extrato-busca') || {}).value || '').toLowerCase().trim();
+        if (termoBuscaExt) {
+          batidasExibir = batidasExibir.filter(function (b) {
+            var infD = obterInfoDiaSemanaPonto((b && (b.dataFormatada || b.data)) || '');
+            var hay = [
+              b.dataFormatada || b.data || '',
+              infD.nome || '',
+              b.cliente || '',
+              b.jornadaTexto || '',
+              b.descricao || '',
+              (b.almoco && b.almoco.restaurante) || ''
+            ].join(' ').toLowerCase();
+            return hay.includes(termoBuscaExt);
           });
         }
 
@@ -15772,73 +15867,94 @@
           if (batidasColab.length === 0) {
             containerBatidas.innerHTML = '<div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.12);border-radius:12px;padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">Nenhuma batida de ponto registrada ainda para este colaborador. Registre batidas pelo botão <strong>Bater Ponto</strong> na tela principal para calcular automaticamente aqui.</div>';
           } else if (batidasExibir.length === 0) {
-            var nomeDiaFiltro = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][Number(_extratoDiaSemanaFiltro)] || 'este dia';
-            containerBatidas.innerHTML = '<div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(56,189,248,0.28);border-radius:12px;padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">Nenhuma batida encontrada para <strong>' + nomeDiaFiltro + '</strong>. Toque em <strong>Todos</strong> para ver todas as batidas.</div>';
+            containerBatidas.innerHTML = '<div style="background:rgba(255,255,255,0.03);border:1px dashed rgba(56,189,248,0.28);border-radius:12px;padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">Nenhuma batida encontrada para os filtros selecionados.</div>';
           } else {
-            containerBatidas.innerHTML = batidasExibir.map(function (b) {
+            var parseVExt = function (valStr) {
+              if (typeof valStr === 'number') return valStr;
+              var n = parseFloat(String(valStr || '0').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+              return isNaN(n) ? 0 : n;
+            };
+            var fmtMExt = function (v) {
+              return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            };
+            var siglasDia = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+            var totDiaTodo = 0, totAlmoco = 0, totComb = 0;
+
+            var linhasHtml = batidasExibir.map(function (b) {
               var isFalta = (b.jornada === 'falta' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('falta')));
               var isPago = !isFalta && (b.statusPagamento || '').toLowerCase().includes('pago');
-              var corStatus = isFalta ? '#f87171' : (isPago ? '#10b981' : '#f59e0b');
-              var bgStatus = isFalta ? 'rgba(239,68,68,0.16)' : (isPago ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)');
-              var borderStatus = isFalta ? '#ef4444' : (isPago ? '#10b981' : '#f59e0b');
-              var txtStatus = isFalta ? '📢 Empresa Avisada' : (isPago ? '✅ Pago' : '⏳ Pendente');
-
-              var isHE = (b.jornada === 'hora_extra' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('hora extra')));
-              var isTarde = (b.jornada === 'meio_tarde' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('tarde')));
-              var isManha = (b.jornada === 'meio_manha' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('manhã')));
-              var badgeJornada = isFalta
-                ? '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:800;">🚫 Falta Justificada</span>'
-                : (isHE
-                  ? '<span style="background:rgba(168,85,247,0.2);border:1px solid #a855f7;color:#e9d5ff;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:800;">⏰ ' + (b.jornadaTexto || 'Hora Extra') + '</span>'
-                  : ((b.jornada === 'integral' || (b.jornadaTexto && b.jornadaTexto.toLowerCase().includes('integral')))
-                    ? '<span style="background:rgba(37,99,235,0.18);border:1px solid #3b82f6;color:#93c5fd;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">☀️ Dia Trabalhado</span>'
-                    : '<span style="background:rgba(14,165,233,0.18);border:1px solid #38bdf8;color:#bae6fd;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;">' + (isTarde ? '🌆 Meio Dia (Tarde)' : (isManha ? '☀️ Meio Dia (Manhã)' : '🌗 Meio Dia')) + '</span>'));
-
-              var infoAlmoco = '';
-              if (b.almoco && (b.almoco.valor || b.almoco.restaurante)) {
-                var almPago = (b.almoco.status || '').toLowerCase().includes('pago');
-                infoAlmoco = '<div style="margin-top:6px;font-size:11px;color:#cbd5e1;background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">' +
-                  '<span>🍛 <strong>Almoço:</strong> ' + (b.almoco.restaurante || 'Restaurante') + ' · R$ ' + (b.almoco.valor || '0,00') + ' (' + (b.almoco.forma || 'Pix') + ')</span>' +
-                  '<span style="color:' + (almPago ? '#34d399' : '#fbbf24') + ';font-weight:700;">' + (almPago ? 'Pago' : 'Pendente') + '</span>' +
-                  '</div>';
-              }
-
-              var infoCombustivel = '';
-              if (b.combustivel && b.combustivel.valor) {
-                var combPago = (b.combustivel.status || '').toLowerCase().includes('pago');
-                infoCombustivel = '<div style="margin-top:6px;font-size:11px;color:#cbd5e1;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.18);padding:6px 10px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;">' +
-                  '<span>⛽ <strong>Combustível:</strong> R$ ' + b.combustivel.valor + ' (' + (b.combustivel.forma || 'Pix') + (b.combustivel.obs ? ' · ' + b.combustivel.obs : '') + ')</span>' +
-                  '<span style="color:' + (combPago ? '#34d399' : '#fbbf24') + ';font-weight:700;">' + (combPago ? 'Pago' : 'Pendente') + '</span>' +
-                  '</div>';
-              }
-
-              var infoDesc = b.descricao ? '<div style="margin-top:4px;font-size:11px;color:#94a3b8;font-style:italic;">📝 ' + b.descricao + '</div>' : '';
               var infoDiaSem = obterInfoDiaSemanaPonto(b.dataFormatada || b.data);
-              var badgeDiaSemana = infoDiaSem.nome
-                ? '<span style="background:rgba(139,92,246,0.2);border:1px solid rgba(139,92,246,0.45);color:#ddd6fe;font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:800;">🗓️ ' + infoDiaSem.nome + '</span>'
-                : '';
+              var siglaDia = infoDiaSem.idx >= 0 ? (siglasDia[infoDiaSem.idx] || '—') : '—';
+              var dataStr = b.dataFormatada || b.data || '—';
 
-              return '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;flex-direction:column;gap:6px;">' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-                  '<span style="font-size:13px;font-weight:800;color:#fff;">📅 ' + (b.dataFormatada || b.data) + '</span>' +
-                  badgeDiaSemana +
-                '</div>' +
-                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  badgeJornada +
-                  '<span style="font-size:12px;color:#38bdf8;font-weight:700;">👤 ' + (b.cliente || 'Cliente') + '</span>' +
-                '</div>' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-                  '<span style="font-size:15px;font-weight:900;color:#facc15;">R$ ' + (b.valor || '0,00') + '</span>' +
-                  '<span style="font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;background:' + bgStatus + ';border:1px solid ' + borderStatus + ';color:' + corStatus + ';">' + txtStatus + '</span>' +
-                '</div>' +
-                infoAlmoco +
-                infoCombustivel +
-                infoDesc +
-                '<div style="margin-top:2px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:flex-end;">' +
-                  '<button type="button" onclick="excluirBatidaPontoExtrato(\'' + String(b.id || '').replace(/'/g, '') + '\', \'' + String(b.criadoEm || '').replace(/'/g, '') + '\')" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:11px;font-weight:800;padding:5px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🗑️ Excluir</button>' +
-                '</div>' +
-                '</div>';
+              var valDiaria = isFalta ? 0 : parseVExt(b.valor);
+              var valAlmoco = (b.almoco && b.almoco.valor) ? parseVExt(b.almoco.valor) : 0;
+              var valComb = (b.combustivel && b.combustivel.valor) ? parseVExt(b.combustivel.valor) : 0;
+              totDiaTodo += valDiaria;
+              totAlmoco += valAlmoco;
+              totComb += valComb;
+
+              var almPago = b.almoco && (b.almoco.status || '').toLowerCase().includes('pago');
+              var combPago = b.combustivel && (b.combustivel.status || '').toLowerCase().includes('pago');
+
+              var txtDiaria = isFalta
+                ? '<span style="color:#fca5a5;font-weight:800;">Falta</span>'
+                : ('<span style="color:#facc15;font-weight:900;">' + fmtMExt(valDiaria) + '</span>' +
+                  ((b.jornada && b.jornada !== 'integral') ? '<div style="font-size:9.5px;color:#93c5fd;">' + (b.jornadaTexto || 'Meio Dia') + '</div>' : ''));
+
+              var txtAlmoco = valAlmoco > 0
+                ? ('<span style="color:#e2e8f0;font-weight:800;">' + fmtMExt(valAlmoco) + '</span><div style="font-size:9.5px;color:' + (almPago ? '#4ade80' : '#fbbf24') + ';font-weight:700;">' + (almPago ? 'Pago' : 'Pend.') + '</div>')
+                : '<span style="color:#475569;">—</span>';
+
+              var txtComb = valComb > 0
+                ? ('<span style="color:#7dd3fc;font-weight:800;">' + fmtMExt(valComb) + '</span><div style="font-size:9.5px;color:' + (combPago ? '#4ade80' : '#fbbf24') + ';font-weight:700;">' + (combPago ? 'Pago' : 'Pend.') + '</div>')
+                : '<span style="color:#475569;">—</span>';
+
+              var badgeStatus = isFalta
+                ? '<span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;font-weight:800;white-space:nowrap;">Falta</span>'
+                : (isPago
+                  ? '<span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(16,185,129,0.18);border:1px solid #10b981;color:#4ade80;font-weight:800;white-space:nowrap;">✅ Pago</span>'
+                  : '<span style="font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fbbf24;font-weight:800;white-space:nowrap;">⏳ Pendente</span>');
+
+              return '<tr style="border-bottom:1px solid rgba(255,255,255,0.08);">' +
+                '<td style="padding:8px 6px;font-weight:900;color:#ddd6fe;text-align:center;white-space:nowrap;">' + siglaDia + '</td>' +
+                '<td style="padding:8px 6px;color:#fff;font-weight:700;text-align:center;white-space:nowrap;">' + dataStr + '</td>' +
+                '<td style="padding:8px 6px;text-align:right;white-space:nowrap;">' + txtDiaria + '</td>' +
+                '<td style="padding:8px 6px;text-align:right;white-space:nowrap;">' + txtAlmoco + '</td>' +
+                '<td style="padding:8px 6px;text-align:right;white-space:nowrap;">' + txtComb + '</td>' +
+                '<td style="padding:8px 6px;color:#38bdf8;font-weight:700;min-width:90px;">' + (b.cliente || '—') + '</td>' +
+                '<td style="padding:8px 6px;text-align:center;">' + badgeStatus + '</td>' +
+                '<td style="padding:8px 6px;text-align:center;"><button type="button" onclick="excluirBatidaPontoExtrato(\'' + String(b.id || '').replace(/'/g, '') + '\', \'' + String(b.criadoEm || '').replace(/'/g, '') + '\')" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;">🗑️</button></td>' +
+              '</tr>';
             }).join('');
+
+            containerBatidas.innerHTML =
+              '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid rgba(56,189,248,0.3);border-radius:12px;background:#0a0d18;">' +
+                '<table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:560px;">' +
+                  '<thead>' +
+                    '<tr style="background:rgba(56,189,248,0.15);border-bottom:1.5px solid rgba(56,189,248,0.4);color:#e2e8f0;font-weight:900;text-transform:uppercase;font-size:10.5px;">' +
+                      '<th style="padding:9px 6px;text-align:center;">DIA</th>' +
+                      '<th style="padding:9px 6px;text-align:center;">DATA</th>' +
+                      '<th style="padding:9px 6px;text-align:right;">DIA TODO</th>' +
+                      '<th style="padding:9px 6px;text-align:right;">ALMOÇO</th>' +
+                      '<th style="padding:9px 6px;text-align:right;">COMBUSTÍVEL</th>' +
+                      '<th style="padding:9px 6px;text-align:left;">CLIENTE</th>' +
+                      '<th style="padding:9px 6px;text-align:center;">STATUS</th>' +
+                      '<th style="padding:9px 6px;text-align:center;">AÇÃO</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody>' + linhasHtml + '</tbody>' +
+                  '<tfoot>' +
+                    '<tr style="background:rgba(201,168,76,0.16);border-top:2px solid rgba(201,168,76,0.55);font-weight:900;font-size:12px;">' +
+                      '<td colspan="2" style="padding:9px 8px;color:var(--gold-light,#fde047);text-align:left;">VALORES (' + batidasExibir.length + ')</td>' +
+                      '<td style="padding:9px 6px;color:#facc15;text-align:right;white-space:nowrap;">' + fmtMExt(totDiaTodo) + '</td>' +
+                      '<td style="padding:9px 6px;color:#4ade80;text-align:right;white-space:nowrap;">' + fmtMExt(totAlmoco) + '</td>' +
+                      '<td style="padding:9px 6px;color:#7dd3fc;text-align:right;white-space:nowrap;">' + fmtMExt(totComb) + '</td>' +
+                      '<td colspan="3" style="padding:9px 6px;color:#94a3b8;font-size:10.5px;text-align:right;">Total Geral: <strong style="color:#fff;">' + fmtMExt(totDiaTodo + totAlmoco + totComb) + '</strong></td>' +
+                    '</tr>' +
+                  '</tfoot>' +
+                '</table>' +
+              '</div>';
           }
         }
 
