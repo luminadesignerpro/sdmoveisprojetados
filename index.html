@@ -56,7 +56,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.183').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.184').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2086,13 +2086,11 @@
     <button id="tab-produtos" class="tab" data-tab="produtos" onclick="abrirAbaProdutosMenu()"><span>📦</span><span>Produtos e Serviços</span></button>
     <button id="tab-empresa" class="tab" data-tab="empresa" onclick="solicitarAcessoDadosEmpresa()"><span>🏢</span><span>Dados Empresa</span></button>
     <button id="tab-clientes" class="tab" data-tab="clientes" onclick="goTab('clientes')"><span>👤</span><span>Clientes</span></button>
-    <button id="tab-ponto" class="tab" data-tab="ponto" onclick="goTab('ponto')" title="Ponto do Funcionário"><span>👷</span><span>Ponto do Funcionário</span></button>
     <button id="tab-camera" class="tab" data-tab="camera" onclick="abrirOpcoesCamera(event)"><span>📷</span><span>Câmera</span></button>
     <button id="tab-contratos" class="tab" data-tab="contratos" onclick="goTab('contratos')"><span>📄</span><span>Contratos</span></button>
     <button id="tab-usuarios" class="tab" data-tab="usuarios" onclick="goTab('usuarios')"><span>👥</span><span>Usuários</span></button>
     <button type="button" id="tab-portal-cliente" class="tab" onclick="abrirPortalCliente()" title="Acessar Portal do Cliente"><span>🌐</span><span>Portal Cliente</span></button>
     <button type="button" id="tab-portal-empresa" class="tab" onclick="abrirPortalEmpresa()" title="Acessar Portal da Empresa"><span>🏢</span><span>Portal Empresa</span><span class="badge-notif-empresa" id="badge-vales-empresa-count" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
-    <button type="button" id="tab-portal-funcionario" class="tab" onclick="abrirPortalFuncionario()" title="Acessar Portal da Equipe"><span>👷</span><span>Portal Equipe</span></button>
     <button type="button" id="tab-portal-ponto" class="tab" onclick="abrirPortalDoPonto()" title="Acessar Portal do Ponto"><span>🌐</span><span>Portal do Ponto</span></button>
     <button type="button" id="tab-cronograma" class="tab" data-tab="cronograma" onclick="goTab('cronograma')" title="Cronograma e Pedido de Material"><span>📅</span><span>Cronograma</span></button>
     <button type="button" id="tab-relatorio" class="tab" data-tab="relatorio" onclick="goTab('relatorio')" title="Relatório Financeiro"><span>📊</span><span>Relatório</span></button>
@@ -41182,25 +41180,11 @@ function restaurarOrdemAbasSalva() {
     const container = document.querySelector('.tabs');
     if (!container) return;
 
-    // Garantir que tab-portal-funcionario (Portal Equipe) esteja na lista
-    if (!saved.includes('tab-portal-funcionario')) {
-      const idxCli = saved.indexOf('tab-portal-cliente');
-      if (idxCli !== -1) saved.splice(idxCli + 1, 0, 'tab-portal-funcionario');
-      else saved.push('tab-portal-funcionario');
-    }
-
     // Garantir que tab-portal-ponto (Portal do Ponto) esteja na lista
     if (!saved.includes('tab-portal-ponto')) {
-      const idxPortalEq = saved.indexOf('tab-portal-funcionario');
-      if (idxPortalEq !== -1) saved.splice(idxPortalEq + 1, 0, 'tab-portal-ponto');
+      const idxCli = saved.indexOf('tab-portal-cliente');
+      if (idxCli !== -1) saved.splice(idxCli + 1, 0, 'tab-portal-ponto');
       else saved.push('tab-portal-ponto');
-    }
-
-    // Garantir que tab-ponto (Ponto do Funcionário) esteja na lista
-    if (!saved.includes('tab-ponto')) {
-      const idxPP = saved.indexOf('tab-portal-ponto');
-      if (idxPP !== -1) saved.splice(idxPP + 1, 0, 'tab-ponto');
-      else saved.push('tab-ponto');
     }
 
 
@@ -41492,7 +41476,7 @@ function restaurarOrdemAbasPadrao() {
     'tab-nota-fiscal', 'tab-agenda', 'tab-agenda-pessoal', 'tab-produtos',
     'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
     'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
-    'tab-portal-cliente', 'tab-portal-funcionario', 'tab-portal-ponto', 'tab-ponto',
+    'tab-portal-cliente', 'tab-portal-ponto',
     'tab-projetos', 'tab-catalogo-preco',
     'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa',
     'tab-material'
