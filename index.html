@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.191').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.192').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2091,29 +2091,29 @@
   <div class="tabs">
     <button id="tab-orcamento" class="tab active" data-tab="orcamento" onclick="goTab('orcamento')"><span>📋</span><span>Orçamento</span></button>
     <button id="tab-historico" class="tab" data-tab="historico" onclick="goTab('historico')"><span>🗂️</span><span>Histórico</span></button>
-    <button id="tab-financeiro" class="tab" data-tab="financeiro" onclick="goTab('financeiro')"><span>💰</span><span>Financeiro</span></button>
-    <button id="tab-estoque" class="tab" data-tab="estoque" onclick="goTab('estoque')" title="Controle de Estoque, Entrada e Saída"><span>📦</span><span>Estoque</span></button>
-    <button id="tab-nota-fiscal" class="tab" data-tab="nota-fiscal" onclick="goTab('nota-fiscal')" title="Emitir Nota Fiscal e NF de Entrada/Saída de Material"><span>🧾</span><span>Nota Fiscal</span></button>
-    <button id="tab-agenda" class="tab" data-tab="agenda" onclick="goTab('agenda')"><span>📅</span><span>Agenda</span></button>
-    <button id="tab-agenda-pessoal" class="tab" data-tab="agenda-pessoal" onclick="goTab('agenda-pessoal')"><span>📅</span><span>Agenda Pessoal</span></button>
-    <button id="tab-produtos" class="tab" data-tab="produtos" onclick="abrirAbaProdutosMenu()"><span>📦</span><span>Produtos e Serviços</span></button>
-    <button id="tab-empresa" class="tab" data-tab="empresa" onclick="solicitarAcessoDadosEmpresa()"><span>🏢</span><span>Dados Empresa</span></button>
-    <button id="tab-clientes" class="tab" data-tab="clientes" onclick="goTab('clientes')"><span>👤</span><span>Clientes</span></button>
-    <button id="tab-camera" class="tab" data-tab="camera" onclick="abrirOpcoesCamera(event)"><span>📷</span><span>Câmera</span></button>
-    <button id="tab-contratos" class="tab" data-tab="contratos" onclick="goTab('contratos')"><span>📄</span><span>Contratos</span></button>
-    <button id="tab-usuarios" class="tab" data-tab="usuarios" onclick="goTab('usuarios')"><span>👥</span><span>Usuários</span></button>
-    <button type="button" id="tab-portal-cliente" class="tab" onclick="abrirPortalCliente()" title="Acessar Portal do Cliente"><span>🌐</span><span>Portal Cliente</span></button>
-    <button type="button" id="tab-portal-empresa" class="tab" onclick="abrirPortalEmpresa()" title="Acessar Portal da Empresa"><span>🏢</span><span>Portal Empresa</span><span class="badge-notif-empresa" id="badge-vales-empresa-count" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
-    <button type="button" id="tab-portal-ponto" class="tab" onclick="abrirPortalDoPonto()" title="Acessar Portal do Ponto"><span>🌐</span><span>Portal do Ponto</span></button>
     <button type="button" id="tab-cronograma" class="tab" data-tab="cronograma" onclick="goTab('cronograma')" title="Cronograma e Pedido de Material"><span>📅</span><span>Cronograma</span></button>
+    <button id="tab-agenda" class="tab" data-tab="agenda" onclick="goTab('agenda')"><span>📅</span><span>Agenda</span></button>
+    <button id="tab-contratos" class="tab" data-tab="contratos" onclick="goTab('contratos')"><span>📄</span><span>Contratos</span></button>
+    <button id="tab-financeiro" class="tab" data-tab="financeiro" onclick="goTab('financeiro')"><span>💰</span><span>Financeiro</span></button>
+    <button id="tab-nota-fiscal" class="tab" data-tab="nota-fiscal" onclick="goTab('nota-fiscal')" title="Emitir Nota Fiscal e NF de Entrada/Saída de Material"><span>🧾</span><span>Nota Fiscal</span></button>
     <button type="button" id="tab-relatorio" class="tab" data-tab="relatorio" onclick="goTab('relatorio')" title="Relatório Financeiro"><span>📊</span><span>Relatório</span></button>
-    <button type="button" id="tab-ferramentas" class="tab" data-tab="ferramentas" onclick="goTab('ferramentas')" title="Ferramentas de Obra"><span>🔧</span><span>Ferramentas</span></button>
-    <button type="button" id="tab-veiculos" class="tab" data-tab="veiculos" onclick="goTab('veiculos')" title="SD Veículos - Controle de Veículos, Licenciamento e Abastecimento"><span>🚗</span><span>SD Veículos</span></button>
-    <button type="button" id="tab-projetos" class="tab" data-tab="projetos" onclick="goTab('projetos')" title="Projetos - Pastas e Arquivos PDF"><span>📐</span><span>Projetos</span></button>
-    <button type="button" id="tab-catalogo-preco" class="tab" data-tab="catalogo-preco" onclick="goTab('catalogo-preco')" title="Catálogo de Preço e Mostruário por Fabricante"><span>🏷️</span><span>Catálogo de Preço</span></button>
-    <button type="button" id="btn-central-mensagens" class="tab" onclick="abrirModalCentralMensagens()" title="Central de Mensagens com Clientes"><span>💬</span><span>Mensagens</span><span id="badge-msg-clientes" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
-    <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários</span><span id="badge-msgs-funcs" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
+    <button id="tab-agenda-pessoal" class="tab" data-tab="agenda-pessoal" onclick="goTab('agenda-pessoal')"><span>📅</span><span>Agenda Pessoal</span></button>
     <button type="button" id="tab-minha-casa" class="tab" data-tab="minha-casa" onclick="goTab('minha-casa')" title="Minha Casa - Gestão Financeira da Casa"><span>🏠</span><span>Minha Casa</span></button>
+    <button id="tab-produtos" class="tab" data-tab="produtos" onclick="abrirAbaProdutosMenu()"><span>📦</span><span>Produtos/Serviços</span></button>
+    <button id="tab-usuarios" class="tab" data-tab="usuarios" onclick="goTab('usuarios')"><span>👥</span><span>Usuários</span></button>
+    <button id="tab-estoque" class="tab" data-tab="estoque" onclick="goTab('estoque')" title="Controle de Estoque, Entrada e Saída"><span>📦</span><span>Estoque</span></button>
+    <button type="button" id="tab-ferramentas" class="tab" data-tab="ferramentas" onclick="goTab('ferramentas')" title="Ferramentas de Obra"><span>🔧</span><span>Ferramentas</span></button>
+    <button type="button" id="tab-catalogo-preco" class="tab" data-tab="catalogo-preco" onclick="goTab('catalogo-preco')" title="Catálogo de Preço e Mostruário por Fabricante"><span>🏷️</span><span>Catálogo de Preço</span></button>
+    <button id="tab-clientes" class="tab" data-tab="clientes" onclick="goTab('clientes')"><span>👤</span><span>Clientes</span></button>
+    <button id="tab-empresa" class="tab" data-tab="empresa" onclick="solicitarAcessoDadosEmpresa()"><span>🏢</span><span>Dados Empresa</span></button>
+    <button type="button" id="tab-veiculos" class="tab" data-tab="veiculos" onclick="goTab('veiculos')" title="SD Veículos - Controle de Veículos, Licenciamento e Abastecimento"><span>🚗</span><span>SD Veículos</span></button>
+    <button id="tab-camera" class="tab" data-tab="camera" onclick="abrirOpcoesCamera(event)"><span>📷</span><span>Câmera</span></button>
+    <button type="button" id="tab-projetos" class="tab" data-tab="projetos" onclick="goTab('projetos')" title="Projetos - Pastas e Arquivos PDF"><span>📐</span><span>Projetos</span></button>
+    <button type="button" id="tab-portal-cliente" class="tab" onclick="abrirPortalCliente()" title="Acessar Empresa para Cliente"><span>🌐</span><span>Empresa para Cliente</span></button>
+    <button type="button" id="btn-central-mensagens" class="tab" onclick="abrirModalCentralMensagens()" title="Central de Mensagens com Clientes"><span>💬</span><span>Mensagens do cliente</span><span id="badge-msg-clientes" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
+    <button type="button" id="tab-portal-empresa" class="tab" onclick="abrirPortalEmpresa()" title="Acessar Empresa"><span>🏢</span><span>Empresa</span><span class="badge-notif-empresa" id="badge-vales-empresa-count" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
+    <button type="button" id="tab-portal-ponto" class="tab" onclick="abrirPortalDoPonto()" title="Acessar Funcionários"><span>🌐</span><span>Funcionários</span></button>
+    <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários</span><span id="badge-msgs-funcs" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
     <button type="button" id="tab-material" class="tab" data-tab="material" onclick="goTab('material')" title="Material — Controle entre Empresas (SD Móveis / TC Móveis)"><span>🧱</span><span>Material</span></button>
     <button type="button" id="tab-fotos" class="tab" data-tab="fotos" onclick="goTab('fotos')" title="Fotos de Todos os E-mails e Verificação de Repetidas"><span>🖼️</span><span>Fotos</span></button>
   </div>
@@ -41442,29 +41442,29 @@ function restaurarOrdemAbasSalva() {
 const ABAS_PADRAO_INFO = {
   'tab-orcamento': { icone: '📋', nome: 'Orçamento' },
   'tab-historico': { icone: '🗂️', nome: 'Histórico' },
-  'tab-financeiro': { icone: '💰', nome: 'Financeiro' },
-  'tab-estoque': { icone: '📦', nome: 'Estoque' },
-  'tab-nota-fiscal': { icone: '🧾', nome: 'Nota Fiscal' },
-  'tab-agenda': { icone: '📅', nome: 'Agenda' },
-  'tab-agenda-pessoal': { icone: '📅', nome: 'Agenda Pessoal' },
-  'tab-produtos': { icone: '📦', nome: 'Produtos/Serviços' },
-  'tab-empresa': { icone: '🏢', nome: 'Dados Empresa' },
-  'tab-clientes': { icone: '👤', nome: 'Clientes' },
-  'tab-ponto': { icone: '👷', nome: 'Ponto do Funcionário' },
-  'tab-camera': { icone: '📷', nome: 'Câmera' },
-  'tab-contratos': { icone: '📄', nome: 'Contratos' },
-  'tab-usuarios': { icone: '👥', nome: 'Usuários' },
-  'tab-portal-cliente': { icone: '🌐', nome: 'Portal Cliente' },
-  'tab-portal-empresa': { icone: '🏢', nome: 'Portal Empresa' },
-  'tab-portal-funcionario': { icone: '👷', nome: 'Portal Equipe' },
-  'tab-portal-ponto': { icone: '🌐', nome: 'Portal do Ponto' },
   'tab-cronograma': { icone: '📅', nome: 'Cronograma' },
+  'tab-agenda': { icone: '📅', nome: 'Agenda' },
+  'tab-contratos': { icone: '📄', nome: 'Contratos' },
+  'tab-financeiro': { icone: '💰', nome: 'Financeiro' },
+  'tab-nota-fiscal': { icone: '🧾', nome: 'Nota Fiscal' },
   'tab-relatorio': { icone: '📊', nome: 'Relatório' },
-  'tab-ferramentas': { icone: '🔧', nome: 'Ferramentas' },
-  'tab-veiculos': { icone: '🚗', nome: 'SD Veículos' },
-  'btn-central-mensagens': { icone: '💬', nome: 'Mensagens' },
-  'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' },
+  'tab-agenda-pessoal': { icone: '📅', nome: 'Agenda Pessoal' },
   'tab-minha-casa': { icone: '🏠', nome: 'Minha Casa' },
+  'tab-produtos': { icone: '📦', nome: 'Produtos/Serviços' },
+  'tab-usuarios': { icone: '👥', nome: 'Usuários' },
+  'tab-estoque': { icone: '📦', nome: 'Estoque' },
+  'tab-ferramentas': { icone: '🔧', nome: 'Ferramentas' },
+  'tab-catalogo-preco': { icone: '🏷️', nome: 'Catálogo de Preço' },
+  'tab-clientes': { icone: '👤', nome: 'Clientes' },
+  'tab-empresa': { icone: '🏢', nome: 'Dados Empresa' },
+  'tab-veiculos': { icone: '🚗', nome: 'SD Veículos' },
+  'tab-camera': { icone: '📷', nome: 'Câmera' },
+  'tab-projetos': { icone: '📐', nome: 'Projetos' },
+  'tab-portal-cliente': { icone: '🌐', nome: 'Empresa para Cliente' },
+  'btn-central-mensagens': { icone: '💬', nome: 'Mensagens do cliente' },
+  'tab-portal-empresa': { icone: '🏢', nome: 'Empresa' },
+  'tab-portal-ponto': { icone: '🌐', nome: 'Funcionários' },
+  'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' },
   'tab-material': { icone: '🧱', nome: 'Material' },
   'tab-fotos': { icone: '🖼️', nome: 'Fotos' }
 };
@@ -41688,14 +41688,13 @@ function restaurarOrdemAbasPadrao() {
   if (!confirm('Deseja restaurar a ordem original padrão de todas as abas?')) return;
   localStorage.removeItem('sdm_tabs_custom_order');
   const padrao = [
-    'tab-orcamento', 'tab-historico', 'tab-financeiro', 'tab-estoque',
-    'tab-nota-fiscal', 'tab-agenda', 'tab-agenda-pessoal', 'tab-produtos',
-    'tab-empresa', 'tab-clientes', 'tab-camera', 'tab-contratos',
-    'tab-usuarios', 'tab-cronograma', 'tab-relatorio', 'tab-ferramentas', 'tab-veiculos',
-    'tab-portal-cliente', 'tab-portal-ponto',
-    'tab-projetos', 'tab-catalogo-preco',
-    'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa',
-    'tab-material', 'tab-fotos'
+    'tab-orcamento', 'tab-historico', 'tab-cronograma', 'tab-agenda',
+    'tab-contratos', 'tab-financeiro', 'tab-nota-fiscal', 'tab-relatorio',
+    'tab-agenda-pessoal', 'tab-minha-casa', 'tab-produtos', 'tab-usuarios',
+    'tab-estoque', 'tab-ferramentas', 'tab-catalogo-preco', 'tab-clientes',
+    'tab-empresa', 'tab-veiculos', 'tab-camera', 'tab-projetos',
+    'tab-portal-cliente', 'btn-central-mensagens', 'tab-portal-empresa', 'tab-portal-ponto',
+    'tab-msg-funcionarios', 'tab-material', 'tab-fotos'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
