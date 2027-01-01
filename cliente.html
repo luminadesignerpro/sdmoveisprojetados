@@ -7279,14 +7279,7 @@ function mudarAba(tab) {
         const aprovadas = ordens.filter(o => typeof _ordemEhAprovadaPortal === 'function' ? _ordemEhAprovadaPortal(o) : String(o.status || '').toLowerCase() === 'aprovado');
         ordensCliente = aprovadas.length > 0 ? aprovadas : ordens;
       } else if (clienteSessao && clienteSessao.nome && !clienteSessao.isFuncionario) {
-        const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
-        const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
-        const ordensFiltradas = ordens.filter(o => {
-          const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase();
-          const oTel = String(o.telefone || (o.dados && o.dados.telefone) || '').replace(/\D/g, '');
-          return oNome.includes(nLimpo) || (telLimpo && oTel && oTel.includes(telLimpo));
-        });
-        if (ordensFiltradas.length > 0) ordensCliente = ordensFiltradas;
+        ordensCliente = ordens.filter(o => _ordemPertenceAoClienteSessao(o, clienteSessao));
       }
 
       // Aplica filtro de busca
@@ -8125,6 +8118,32 @@ function mudarAba(tab) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function _ordemPertenceAoClienteSessao(o, sessao) {
+      if (!o || !sessao) return false;
+      const nLimpo = String(sessao.nome || '').toLowerCase().trim();
+      const telLimpo = String(sessao.telefone || '').replace(/\D/g, '');
+      const osNumLimpo = String(sessao.os || '').replace(/\D/g, '');
+
+      const oNome = String(o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
+      const oTel = String(o.telefone || (o.dados && (o.dados.tel || o.dados.telefone)) || '').replace(/\D/g, '');
+      const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
+
+      const nomeSessaoValido = !!(nLimpo && nLimpo !== 'cliente');
+      const nomeOrdemValido = !!(oNome && oNome !== 'cliente');
+      const nomesBatem = nomeSessaoValido && nomeOrdemValido &&
+        (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome));
+
+      // Se ambos os nomes existem e são de clientes diferentes, nunca mistura as O.S. (mesmo com telefone igual)
+      if (nomeSessaoValido && nomeOrdemValido && !nomesBatem) {
+        return false;
+      }
+
+      if (nomesBatem) return true;
+      if (osNumLimpo && oNum === osNumLimpo) return true;
+      if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
+      return false;
+    }
+
     function obterOrdensDoClienteLogado() {
       const todasOrdens = (typeof carregarOrdensDoStorage === 'function') ? carregarOrdensDoStorage() : [];
       const ehEmpresa = (typeof _portalEhModoEmpresa === 'function') ? _portalEhModoEmpresa() : false;
@@ -8135,25 +8154,7 @@ function mudarAba(tab) {
       if (!clienteSessao || (!clienteSessao.nome && !clienteSessao.telefone && !clienteSessao.os)) {
         return todasOrdens;
       }
-      const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
-      const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
-      const osNumLimpo = String(clienteSessao.os || '').replace(/\D/g, '');
-
-      const encontradas = todasOrdens.filter(o => {
-        const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
-        const oTel = String(o.telefone || (o.dados && (o.dados.tel || o.dados.telefone)) || '').replace(/\D/g, '');
-        const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
-
-        if (osNumLimpo && oNum === osNumLimpo) return true;
-        if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
-        if (nLimpo && nLimpo !== 'cliente' && oNome) {
-          const pFirst = nLimpo.split(' ')[0];
-          if (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome) || (pFirst && pFirst.length >= 3 && oNome.includes(pFirst))) return true;
-        }
-        return false;
-      });
-
-      return encontradas.length > 0 ? encontradas : todasOrdens;
+      return todasOrdens.filter(o => _ordemPertenceAoClienteSessao(o, clienteSessao));
     }
 
     function toggleFeedOrdensMsg() {
@@ -8651,29 +8652,10 @@ function mudarAba(tab) {
         });
       } else {
         // ── ÁREA EXCLUSIVA DO CLIENTE: FILTRA ESTREITAMENTE AS ORDENS DO CLIENTE DA SESSÃO ATUAL ──
-        ordensBase = ordens;
         if (clienteSessao && (clienteSessao.nome || clienteSessao.telefone || clienteSessao.os)) {
-          const nLimpo = (clienteSessao.nome || '').toLowerCase().trim();
-          const telLimpo = String(clienteSessao.telefone || '').replace(/\D/g, '');
-          const osNumLimpo = String(clienteSessao.os || '').replace(/\D/g, '');
-
-          const encontradas = ordens.filter(o => {
-            const oNome = (o.nome || (o.dados && o.dados.nome) || '').toLowerCase().trim();
-            const oTel = String(o.telefone || (o.dados && o.dados.telefone) || '').replace(/\D/g, '');
-            const oNum = String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '');
-
-            if (osNumLimpo && oNum === osNumLimpo) return true;
-            if (telLimpo && telLimpo.length >= 8 && oTel && (oTel === telLimpo || oTel.endsWith(telLimpo) || telLimpo.endsWith(oTel))) return true;
-            if (nLimpo && nLimpo !== 'cliente' && (oNome === nLimpo || oNome.includes(nLimpo) || nLimpo.includes(oNome))) return true;
-            return false;
-          });
-
-          if (encontradas.length > 0) {
-            ordensBase = encontradas;
-          } else if (osNumLimpo) {
-            const porOs = ordens.filter(o => String(o.numero || (o.dados && o.dados.numero) || '').replace(/\D/g, '') === osNumLimpo);
-            if (porOs.length > 0) ordensBase = porOs;
-          }
+          ordensBase = ordens.filter(o => _ordemPertenceAoClienteSessao(o, clienteSessao));
+        } else {
+          ordensBase = ordens;
         }
       }
 
