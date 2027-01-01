@@ -10334,12 +10334,19 @@
           });
         } catch (_) { }
 
+        const nomesExcluidos = new Set();
+        try {
+          const excRaw = JSON.parse(localStorage.getItem('sdv_funcionarios_excluidos') || '[]');
+          if (Array.isArray(excRaw)) excRaw.forEach(n => { if (n) nomesExcluidos.add(String(n).trim().toLowerCase()); });
+        } catch (_) {}
+
         const nomesFicticios = ['lucas ferreira', 'rafael alencar', 'camila rocha', 'juliana costa', 'empresa (administrador)'];
         if (arr && arr.length > 0) {
           arr = arr.filter(f => {
             if (!f || !f.nome) return false;
             const n = String(f.nome).trim().toLowerCase();
             if (n === 'empresa' || n === 'administrador') return false;
+            if (nomesExcluidos.has(n)) return false;
             return !nomesFicticios.some(b => n.includes(b));
           });
         }
@@ -14639,27 +14646,11 @@
           const nomeColab = (typeof clienteSessao !== 'undefined' && clienteSessao ? clienteSessao.nome : 'Colaborador');
 
           if ('serviceWorker' in navigator) {
-            // Usa .ready para garantir que o SW está ativo antes de enviar mensagem
             navigator.serviceWorker.ready.then(reg => {
-              if (reg.active) {
-                reg.active.postMessage({
-                  action: 'configurarAlarmesPonto',
-                  alarmes: turnos,
-                  nome: nomeColab,
-                  testar: true
-                });
-                mostrarToastNotificacao(
-                  '⏰ Alarme de Ponto Ativado!',
-                  `Você receberá avisos 5 min antes de cada batida mesmo com o celular bloqueado.`,
-                  '🔔'
-                );
-              }
-            }).catch(() => {
-              mostrarToastNotificacao('Erro no Alarme', 'Não foi possível ativar o alarme em segundo plano. Tente novamente.', '⚠️');
-            });
-          } else {
-            alert('Seu navegador não suporta Service Worker. Alarmes em segundo plano indisponíveis.');
+              if (reg.active) reg.active.postMessage({ action: 'desativarAlarmes' });
+            }).catch(() => {});
           }
+          mostrarToastNotificacao('Alarme do Ponto Desativado', 'O alarme do ponto foi desativado.', '🔕');
         });
       }
 
@@ -15057,25 +15048,8 @@
           alert(`Configurações salvas: ${statusTxt}!`);
         }
 
-        // Reenvia configuração atualizada para o Service Worker
-        if (cfg.ativo && 'serviceWorker' in navigator) {
-          navigator.serviceWorker.ready.then(reg => {
-            if (reg.active) {
-              const turnos = [
-                { hora: cfg.ent || '08:00', label: 'Entrada', dias: cfg.diasSemana || [1, 2, 3, 4, 5] },
-                { hora: cfg.alm || '12:00', label: 'Saída para Almoço', dias: cfg.diasSemana || [1, 2, 3, 4, 5] },
-                { hora: cfg.vol || '13:30', label: 'Retorno do Almoço', dias: cfg.diasSemana || [1, 2, 3, 4, 5] },
-                { hora: cfg.sai || '17:30', label: 'Saída Final', dias: cfg.diasSemana || [1, 2, 3, 4, 5] }
-              ];
-              reg.active.postMessage({
-                action: 'configurarAlarmesPonto',
-                alarmes: turnos,
-                nome: (typeof clienteSessao !== 'undefined' && clienteSessao ? clienteSessao.nome : 'Colaborador'),
-                testar: false
-              });
-            }
-          }).catch(() => { });
-        } else if (!cfg.ativo && 'serviceWorker' in navigator) {
+        // Garante alarme do Ponto desativado no Service Worker
+        if ('serviceWorker' in navigator) {
           navigator.serviceWorker.ready.then(reg => {
             if (reg.active) reg.active.postMessage({ action: 'desativarAlarmes' });
           }).catch(() => { });
@@ -19276,6 +19250,8 @@
 
         if (inpNome) inpNome.value = nome || '';
         if (subtitulo) subtitulo.textContent = nome ? ('Configurando dados de ' + nome) : 'Editar diária, almoço e dados cadastrais';
+        var btnExcluir = document.getElementById('btn-excluir-func-config');
+        if (btnExcluir) btnExcluir.style.display = (nome && String(nome).trim()) ? 'inline-flex' : 'none';
 
         var cfg = getDadosConfigFuncionario(nome);
         if (cfg) {
@@ -19349,6 +19325,16 @@
           console.warn(e);
         }
 
+        // Remove da lista de excluídos caso esteja sendo recadastrado
+        try {
+          var excLista = JSON.parse(localStorage.getItem('sdv_funcionarios_excluidos') || '[]');
+          if (Array.isArray(excLista)) {
+            var nLow = nome.toLowerCase();
+            var excFiltrada = excLista.filter(function (x) { return String(x || '').trim().toLowerCase() !== nLow; });
+            localStorage.setItem('sdv_funcionarios_excluidos', JSON.stringify(excFiltrada));
+          }
+        } catch (_) { }
+
         // Atualiza também se existir em sdv_funcionarios_custom
         try {
           var salvos = JSON.parse(localStorage.getItem('sdv_funcionarios_custom') || '[]');
@@ -19370,6 +19356,72 @@
         if (typeof mostrarToast === 'function') mostrarToast('✅ Dados de ' + nome + ' configurados com sucesso!', 'sucesso');
         else alert('Dados de ' + nome + ' configurados com sucesso!');
       }
+
+      function excluirFuncionarioConfigPonto() {
+        var inpNome = document.getElementById('cfg-func-nome');
+        var nome = inpNome ? inpNome.value.trim() : '';
+        if (!nome) {
+          alert('Selecione um funcionário para excluir.');
+          return;
+        }
+        if (!confirm('Tem certeza que deseja excluir o funcionário "' + nome + '"?')) return;
+
+        var nomeLow = nome.toLowerCase();
+
+        // 1. Registra na lista de excluídos para não reaparecer
+        try {
+          var exc = JSON.parse(localStorage.getItem('sdv_funcionarios_excluidos') || '[]');
+          if (!Array.isArray(exc)) exc = [];
+          if (!exc.some(function (x) { return String(x || '').trim().toLowerCase() === nomeLow; })) {
+            exc.push(nome);
+            localStorage.setItem('sdv_funcionarios_excluidos', JSON.stringify(exc));
+          }
+        } catch (_) {}
+
+        // 2. Remove de sdv_dados_funcionarios_config
+        try {
+          var configs = JSON.parse(localStorage.getItem('sdv_dados_funcionarios_config') || '{}');
+          if (configs && typeof configs === 'object') {
+            Object.keys(configs).forEach(function (k) {
+              if (k.toLowerCase() === nomeLow || (configs[k] && String(configs[k].nome || '').trim().toLowerCase() === nomeLow)) {
+                delete configs[k];
+              }
+            });
+            localStorage.setItem('sdv_dados_funcionarios_config', JSON.stringify(configs));
+          }
+        } catch (_) {}
+
+        // 3. Remove de sdv_funcionarios_custom e demais chaves sdv_funcionarios*
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (!key || (key !== 'sdv_funcionarios' && !key.startsWith('sdv_funcionarios_'))) continue;
+            if (key === 'sdv_funcionarios_excluidos') continue;
+            try {
+              var arr = JSON.parse(localStorage.getItem(key) || '[]');
+              if (Array.isArray(arr)) {
+                var filtrado = arr.filter(function (item) {
+                  if (!item) return false;
+                  var nm = typeof item === 'string' ? item : (item.nome || '');
+                  return String(nm).trim().toLowerCase() !== nomeLow;
+                });
+                localStorage.setItem(key, JSON.stringify(filtrado));
+              }
+            } catch (_) {}
+          }
+        } catch (_) {}
+
+        // 4. Atualiza UI
+        fecharModalConfigFuncionarioPonto();
+        if (typeof popularFuncionariosModalPonto === 'function') { try { popularFuncionariosModalPonto(); } catch (_) {} }
+        if (typeof popularSelectFuncionariosLogin === 'function') { try { popularSelectFuncionariosLogin(); } catch (_) {} }
+        if (typeof renderizarSeletorFuncionariosEmpresa === 'function') { try { renderizarSeletorFuncionariosEmpresa(); } catch (_) {} }
+        if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch (_) {} }
+        if (typeof renderizarSetorFinanceiroFuncionarios === 'function') { try { renderizarSetorFinanceiroFuncionarios(); } catch (_) {} }
+        if (typeof mostrarToast === 'function') mostrarToast('🗑️ Funcionário "' + nome + '" excluído!', 'info');
+        else alert('Funcionário "' + nome + '" excluído!');
+      }
+      window.excluirFuncionarioConfigPonto = excluirFuncionarioConfigPonto;
 
       // ── Funcionários ──
       function popularFuncionariosModalPonto(selecionarNome) {
@@ -20463,18 +20515,7 @@
       function abrirModalConfigFuncionarioModoEmpresa() {
         const ativo = (typeof obterFuncionarioAtivoPonto === 'function') ? obterFuncionarioAtivoPonto() : null;
         if (typeof abrirModalConfigFuncionarioPonto === 'function') {
-          abrirModalConfigFuncionarioPonto();
-          if (ativo && ativo.nome) {
-            setTimeout(() => {
-              const inp = document.getElementById('cfg-func-nome');
-              if (inp) {
-                inp.value = ativo.nome;
-                if (typeof carregarDadosConfigNoModal === 'function') {
-                  try { carregarDadosConfigNoModal(ativo.nome); } catch (_) { }
-                }
-              }
-            }, 30);
-          }
+          abrirModalConfigFuncionarioPonto(ativo && ativo.nome ? ativo.nome : '');
         }
       }
 
@@ -22803,12 +22844,16 @@
 
         <!-- Botões -->
         <div
-          style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
-          <button type="button" onclick="fecharModalConfigFuncionarioPonto()"
-            style="background:transparent;border:none;color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer;padding:8px 14px;">Cancelar</button>
-          <button type="button" onclick="salvarConfigFuncionarioPonto()"
-            style="background:linear-gradient(135deg,#eab308,#ca8a04);color:#000;font-size:13.5px;font-weight:900;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(234,179,8,0.35);">💾
-            Salvar Dados</button>
+          style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
+          <button type="button" id="btn-excluir-func-config" onclick="excluirFuncionarioConfigPonto()"
+            style="display:none;align-items:center;gap:5px;background:rgba(239,68,68,0.16);border:1.5px solid #ef4444;color:#fca5a5;font-size:12.5px;font-weight:900;padding:9px 14px;border-radius:10px;cursor:pointer;">🗑️ Excluir</button>
+          <div style="display:flex;gap:10px;margin-left:auto;">
+            <button type="button" onclick="fecharModalConfigFuncionarioPonto()"
+              style="background:transparent;border:none;color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer;padding:8px 14px;">Cancelar</button>
+            <button type="button" onclick="salvarConfigFuncionarioPonto()"
+              style="background:linear-gradient(135deg,#eab308,#ca8a04);color:#000;font-size:13.5px;font-weight:900;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(234,179,8,0.35);">💾
+              Salvar Dados</button>
+          </div>
         </div>
 
       </div>

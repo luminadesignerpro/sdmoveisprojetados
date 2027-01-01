@@ -1,5 +1,5 @@
 // Service Worker PWA – SD Móveis Projetados v9.5.104 (Envio de assinatura pelo WhatsApp Business 85985749686 + visualizar e corrigir salvamento de Alterar Senha da Empresa)
-const CACHE_NAME = 'sdmoveisprojetados-v9.5.180';
+const CACHE_NAME = 'sdmoveisprojetados-v9.5.181';
 const ASSETS = [
   '/',
   '/index.html',
@@ -245,7 +245,7 @@ async function verificarAlarmesAgenda() {
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'sdmoveis-verificar-alarmes') {
-    event.waitUntil(verificarAlarmesAgenda());
+    event.waitUntil(Promise.all([verificarAlarmesAgenda(), verificarMensagensFuncionariosSW()]));
   }
 });
 
@@ -271,39 +271,34 @@ self.addEventListener('message', (event) => {
     return;
   }
 
-  if (data.action === 'configurarAlarmesPonto') {
-    _alarmesPonto = Array.isArray(data.alarmes) ? data.alarmes : [];
-    _nomeColaborador = data.nome || 'Colaborador';
-    _ultimasNotificacoesEnviadas = {};
+  if (data.action === 'ativarAlarmeMsgsFuncionarios') {
+    _iniciarMonitorMsgsFuncionariosSW();
+    return;
+  }
 
-    // Cancela loop anterior se existir
+  if (data.action === 'dispararAlarmeMsgFuncionario') {
+    self.registration.showNotification(data.titulo || '👷💬 Nova Mensagem de Funcionário!', {
+      body: data.corpo || 'Toque para visualizar a mensagem no sistema.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: 'msg-func-' + Date.now(),
+      requireInteraction: true,
+      renotify: true,
+      silent: false,
+      vibrate: [1000, 300, 1000, 300, 1000],
+      data: { url: '/index.html?abrirMsgsFuncs=1', tipo: 'msg_funcionario' }
+    });
+    return;
+  }
+
+  if (data.action === 'configurarAlarmesPonto') {
+    // Alarme do Ponto desativado conforme solicitado
+    _alarmesPonto = [];
     if (_alarmeIntervalId !== null) {
       clearInterval(_alarmeIntervalId);
       _alarmeIntervalId = null;
     }
-
-    if (_alarmesPonto.length === 0) return;
-
-    // Dispara checagem imediata e a cada 30 segundos
-    verificarAlarmesPonto();
-    _alarmeIntervalId = setInterval(verificarAlarmesPonto, 30000);
-
-    // Confirma ativação para a página
-    if (event.source) {
-      event.source.postMessage({ action: 'alarmeConfigurado', total: _alarmesPonto.length });
-    }
-
-    // Teste imediato (notificação de confirmação)
-    if (data.testar) {
-      self.registration.showNotification('⏰ Alarme de Ponto Ativado!', {
-        body: `Olá, ${_nomeColaborador}! Você receberá avisos 5 minutos antes de cada batida de ponto — mesmo com o app fechado.`,
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
-        tag: 'alarme-ponto-ativado',
-        requireInteraction: false,
-        vibrate: [200, 100, 200]
-      });
-    }
+    return;
   }
 
   if (data.action === 'desativarAlarmes') {
@@ -319,6 +314,8 @@ self.addEventListener('message', (event) => {
 //  VERIFICAÇÃO DOS ALARMES – roda a cada 30s
 // ══════════════════════════════════════════════
 function verificarAlarmesPonto() {
+  // Alarme do Ponto desativado conforme solicitado
+  return;
   if (!_alarmesPonto || _alarmesPonto.length === 0) return;
 
   const agora = new Date();
@@ -430,6 +427,70 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+// ══════════════════════════════════════════════
+//  ALARME DE MENSAGENS DOS FUNCIONÁRIOS (TELA FECHADA / BACKGROUND)
+// ══════════════════════════════════════════════
+const NTFY_PORTAL_SW = 'sdvidros_portal_notificacoes';
+let _msgFuncsIntervalId = null;
+let _msgFuncsVistosSW = new Set();
+
+async function verificarMensagensFuncionariosSW() {
+  try {
+    const resp = await fetch(`https://ntfy.sh/${NTFY_PORTAL_SW}/json?poll=1&since=30m`, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const txt = await resp.text();
+    if (!txt) return;
+    const lines = txt.split('\n').filter(Boolean);
+    for (const line of lines) {
+      try {
+        const row = JSON.parse(line);
+        if (row.event !== 'message' || !row.message) continue;
+        const ev = JSON.parse(row.message);
+        const ehMsgFunc = ev && (
+          ev.tipo === 'falta_funcionario' ||
+          ev.tipo === 'mensagem_funcionario' ||
+          ev.tipo === 'msg_funcionario' ||
+          ev.remetente === 'funcionario'
+        );
+        if (!ehMsgFunc) continue;
+        const msgKey = String(ev.faltaId || ev.msgId || ev.id || row.id || '');
+        if (!msgKey || _msgFuncsVistosSW.has(msgKey)) continue;
+        _msgFuncsVistosSW.add(msgKey);
+
+        const nomeF = ev.funcionario || ev.colaborador || 'Funcionário';
+        const titulo = ev.tipo === 'falta_funcionario'
+          ? `🚫 Falta/Aviso: ${nomeF}`
+          : `👷💬 Mensagem de ${nomeF}`;
+        const corpo = ev.justificativa || ev.texto || ev.mensagem || 'Nova mensagem no Portal dos Funcionários.';
+
+        await self.registration.showNotification(titulo, {
+          body: corpo,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: 'msg-func-' + msgKey,
+          requireInteraction: true,
+          renotify: true,
+          silent: false,
+          vibrate: [1000, 300, 1000, 300, 1000],
+          data: { url: '/index.html?abrirMsgsFuncs=1', tipo: 'msg_funcionario' }
+        });
+
+        const cls = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const c of cls) {
+          c.postMessage({ action: 'msgFuncAlarmeDisparar', titulo, corpo });
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+function _iniciarMonitorMsgsFuncionariosSW() {
+  if (_msgFuncsIntervalId !== null) clearInterval(_msgFuncsIntervalId);
+  verificarMensagensFuncionariosSW();
+  _msgFuncsIntervalId = setInterval(verificarMensagensFuncionariosSW, 20000);
+}
+_iniciarMonitorMsgsFuncionariosSW();
 
 // Recarrega alarmes da Agenda do IndexedDB caso o SW acorde após suspensão
 _carregarAgendaSwIDB().then(() => {

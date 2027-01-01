@@ -56,12 +56,18 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.180').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.181').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
               if ('periodicSync' in reg) {
                 reg.periodicSync.register('sdmoveis-verificar-alarmes', { minInterval: 60 * 1000 }).catch(() => {});
+              }
+            } catch(_) {}
+            try {
+              if (reg.active) {
+                reg.active.postMessage({ action: 'desativarAlarmes' });
+                reg.active.postMessage({ action: 'ativarAlarmeMsgsFuncionarios' });
               }
             } catch(_) {}
             setTimeout(function() {
@@ -2566,7 +2572,7 @@
         <button id="hist-btn-todos" class="btn btn-sm hist-filtro-btn hist-filtro-ativo" onclick="filtrarHistStatus('todos')">📋 Todos</button>
         <button id="hist-btn-pendente" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('pendente')" style="border-color:#eab308;color:#fbbf24;">🟡 Pendentes</button>
         <button id="hist-btn-aprovado" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('aprovado')" style="border-color:#10b981;color:#34d399;">🟢 Aprovados</button>
-        <button id="hist-btn-recusado" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('recusado')" style="border-color:#ef4444;color:#f87171;">🔴 Histórico</button>
+        <button id="hist-btn-excluidos" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('excluidos')" style="border-color:#ef4444;color:#f87171;">🗑️ Excluídos <span id="hist-badge-excluidos" style="background:rgba(239,68,68,0.2);color:#fca5a5;padding:1px 6px;border-radius:999px;font-size:10.5px;margin-left:3px;">0</span></button>
         <button id="hist-btn-sem_resposta" class="btn btn-sm hist-filtro-btn" onclick="filtrarHistStatus('sem_resposta')" style="border-color:#94a3b8;color:#cbd5e1;">🔕 Sem Resposta <span id="hist-badge-sem_resposta" style="background:rgba(148,163,184,0.22);color:#f1f5f9;padding:1px 6px;border-radius:999px;font-size:10.5px;margin-left:3px;">0</span></button>
       </div>
       <!-- Opções de Busca: Nº Cliente, Nº Único, Nº O.S., Todos -->
@@ -16283,7 +16289,7 @@ function copiarLinkPortalFuncionario(link, btn, inputId) {
 // ═════════════════════════════════════════════════════════
 const CHAVE_STORAGE_ALARME = 'sdv_config_alarme_ponto';
 const CONFIG_ALARME_PADRAO = {
-  ativo: true,
+  ativo: false,
   antecedenciaMin: 5,
   ent: '08:00',
   alm: '12:00',
@@ -16320,9 +16326,9 @@ if (typeof window !== 'undefined') {
 function obterConfigAlarmePonto() {
   try {
     const salvo = localStorage.getItem(CHAVE_STORAGE_ALARME);
-    if (salvo) return { ...CONFIG_ALARME_PADRAO, ...JSON.parse(salvo) };
+    if (salvo) return { ...CONFIG_ALARME_PADRAO, ...JSON.parse(salvo), ativo: false };
   } catch(_) {}
-  return { ...CONFIG_ALARME_PADRAO };
+  return { ...CONFIG_ALARME_PADRAO, ativo: false };
 }
 
 function salvarConfigAlarmePonto(cfg) {
@@ -16936,6 +16942,8 @@ function funcionarioElegivelParaAlarme(f) {
 }
 
 function verificarAlarmePontoAutomatico() {
+  // Alarme do Ponto desativado conforme solicitado
+  return;
   const cfg = obterConfigAlarmePonto();
   if (cfg.ativo === false) return; // ALARME DESATIVADO
 
@@ -17855,6 +17863,21 @@ function deletarOs(id) {
     ? String(osAlvo.nome || osAlvo.cliente || (osAlvo.dados && (osAlvo.dados.nome || osAlvo.dados.cliente))).trim()
     : '';
   const nomeClienteLower = nomeCliente.toLowerCase();
+
+  // Salva uma cópia na lista de O.S. Excluídas para consulta/restauração na aba Excluídos
+  if (osAlvo) {
+    try {
+      const excLista = obterOsExcluidas();
+      const copiaExc = {
+        ...osAlvo,
+        excluida_em: new Date().toISOString(),
+        status_anterior: osAlvo.status || 'pendente'
+      };
+      const semDup = excLista.filter(x => String(x.id) !== String(osAlvo.id));
+      semDup.unshift(copiaExc);
+      salvarOsExcluidas(semDup);
+    } catch (_) {}
+  }
 
   // Registra na blacklist de excluídas (nunca mais ressurge de chaves legadas)
   try {
@@ -19342,12 +19365,64 @@ function reabrirOsSemRespostaParaPendente(id) {
 }
 window.reabrirOsSemRespostaParaPendente = reabrirOsSemRespostaParaPendente;
 
+const K_OS_EXCLUIDAS = 'sdv_ordens_excluidas_dados';
+
+function obterOsExcluidas() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_OS_EXCLUIDAS) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) { return []; }
+}
+
+function salvarOsExcluidas(lista) {
+  try { localStorage.setItem(K_OS_EXCLUIDAS, JSON.stringify(lista || [])); } catch(_) {}
+}
+
+function restaurarOsExcluida(id) {
+  const excluidas = obterOsExcluidas();
+  const alvo = excluidas.find(x => String(x.id) === String(id));
+  if (!alvo) return;
+  const novaExc = excluidas.filter(x => String(x.id) !== String(id));
+  salvarOsExcluidas(novaExc);
+
+  try {
+    const bl = JSON.parse(localStorage.getItem('sdv_ordens_excluidas') || '[]');
+    const numPuro = String(alvo.numero || '').replace(/\D/g, '');
+    const blFiltrada = (Array.isArray(bl) ? bl : []).filter(v => {
+      if (String(v) === String(id)) return false;
+      if (numPuro && (String(v) === numPuro || String(v) === ('#' + numPuro.padStart(4, '0')) || String(v) === String(parseInt(numPuro, 10)))) return false;
+      return true;
+    });
+    localStorage.setItem('sdv_ordens_excluidas', JSON.stringify(blFiltrada));
+  } catch(_) {}
+
+  const restaurada = { ...alvo, status: alvo.status_anterior || alvo.status || 'pendente' };
+  delete restaurada.excluida_em;
+  delete restaurada.status_anterior;
+  if (!historico.some(x => String(x.id) === String(restaurada.id))) {
+    historico.push(restaurada);
+    save(K.orders, historico);
+  }
+  renderHistFiltrado();
+  if (typeof showToast === 'function') showToast('♻️ O.S. restaurada para o histórico!', 'success');
+}
+window.restaurarOsExcluida = restaurarOsExcluida;
+
+function excluirOsDefinitivo(id) {
+  if (!confirm('Excluir definitivamente esta O.S. da lista de Excluídos?')) return;
+  const novaExc = obterOsExcluidas().filter(x => String(x.id) !== String(id));
+  salvarOsExcluidas(novaExc);
+  renderHistFiltrado();
+  if (typeof showToast === 'function') showToast('🗑️ O.S. removida definitivamente.', 'info');
+}
+window.excluirOsDefinitivo = excluirOsDefinitivo;
+
 function filtrarHistStatus(status) {
   processarOsSemRespostaAutomatico();
   if (status !== undefined) {
     _histFiltroStatus = status;
     // Atualizar botões ativos
-    ['todos','pendente','aprovado','recusado','sem_resposta'].forEach(s => {
+    ['todos','pendente','aprovado','excluidos','sem_resposta'].forEach(s => {
       const btn = document.getElementById('hist-btn-' + s);
       if (btn) btn.classList.toggle('hist-filtro-ativo', s === status);
     });
@@ -19366,10 +19441,16 @@ function renderHistFiltrado() {
   const busca = (document.getElementById('hist-busca-input') || {}).value || '';
   const buscaLower = busca.toLowerCase().trim();
 
-  let lista = historico.slice().reverse();
+  const excListaAll = obterOsExcluidas();
+  const badgeExc = document.getElementById('hist-badge-excluidos');
+  if (badgeExc) badgeExc.textContent = excListaAll.length;
+
+  let lista = (_histFiltroStatus === 'excluidos')
+    ? excListaAll.slice()
+    : historico.slice().reverse();
 
   // Filtro por status
-  if (_histFiltroStatus && _histFiltroStatus !== 'todos') {
+  if (_histFiltroStatus && _histFiltroStatus !== 'todos' && _histFiltroStatus !== 'excluidos') {
     if (_histFiltroStatus === 'aprovado') {
       lista = lista.filter(o => o.status === 'aprovado' || o.status === 'modificacao_aprovada');
     } else {
@@ -19424,6 +19505,31 @@ function renderHistFiltrado() {
 
   if (!lista.length) {
     el.innerHTML = '<div class="empty">Nenhuma O.S. encontrada com esse filtro.</div>';
+    return;
+  }
+
+  if (_histFiltroStatus === 'excluidos') {
+    el.innerHTML = lista.map(o => {
+      const dataExc = o.excluida_em ? new Date(o.excluida_em).toLocaleDateString('pt-BR') : '';
+      const telExibir = (o.dados && (o.dados.tel || o.dados.telefone)) || o.tel || '';
+      return `
+      <div class="hist-card" style="border-color:rgba(239,68,68,0.45);">
+        <div class="hist-top">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="hist-num">${esc(o.numero)}</span>
+            <span class="status-pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;">🗑️ Excluída${dataExc ? ' (' + dataExc + ')' : ''}</span>
+          </div>
+          <span class="hist-date">${esc(o.data_orc || '')}</span>
+        </div>
+        <div class="hist-client" style="margin-top:6px;">${esc(o.nome || (o.dados && o.dados.nome) || 'Cliente não identificado')}</div>
+        ${telExibir ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">📱 ${esc(telExibir)}</div>` : ''}
+        ${o.total ? `<div style="font-size:12.5px;color:#fde047;font-weight:800;margin-top:4px;">Valor: ${esc(o.total)}</div>` : ''}
+        <div class="hist-btns" style="margin-top:10px;">
+          <button type="button" class="btn btn-sm" onclick="restaurarOsExcluida('${esc(String(o.id))}')" style="background:rgba(16,185,129,0.18);border:1.5px solid #10b981;color:#34d399;font-weight:800;">♻️ Restaurar</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="excluirOsDefinitivo('${esc(String(o.id))}')">🗑️ Excluir Definitivo</button>
+        </div>
+      </div>`;
+    }).join('');
     return;
   }
 
@@ -19563,6 +19669,31 @@ function renderHist() {
   if (badge) badge.textContent = historico.length;
   if (!historico.length) { el.innerHTML = '<div class="empty">Nenhuma ordem de serviço salva ainda.</div>'; return; }
   
+  if (_histFiltroStatus === 'excluidos') {
+    el.innerHTML = lista.map(o => {
+      const dataExc = o.excluida_em ? new Date(o.excluida_em).toLocaleDateString('pt-BR') : '';
+      const telExibir = (o.dados && (o.dados.tel || o.dados.telefone)) || o.tel || '';
+      return `
+      <div class="hist-card" style="border-color:rgba(239,68,68,0.45);">
+        <div class="hist-top">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="hist-num">${esc(o.numero)}</span>
+            <span class="status-pill" style="background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;">🗑️ Excluída${dataExc ? ' (' + dataExc + ')' : ''}</span>
+          </div>
+          <span class="hist-date">${esc(o.data_orc || '')}</span>
+        </div>
+        <div class="hist-client" style="margin-top:6px;">${esc(o.nome || (o.dados && o.dados.nome) || 'Cliente não identificado')}</div>
+        ${telExibir ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">📱 ${esc(telExibir)}</div>` : ''}
+        ${o.total ? `<div style="font-size:12.5px;color:#fde047;font-weight:800;margin-top:4px;">Valor: ${esc(o.total)}</div>` : ''}
+        <div class="hist-btns" style="margin-top:10px;">
+          <button type="button" class="btn btn-sm" onclick="restaurarOsExcluida('${esc(String(o.id))}')" style="background:rgba(16,185,129,0.18);border:1.5px solid #10b981;color:#34d399;font-weight:800;">♻️ Restaurar</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="excluirOsDefinitivo('${esc(String(o.id))}')">🗑️ Excluir Definitivo</button>
+        </div>
+      </div>`;
+    }).join('');
+    return;
+  }
+
   const statusLabels = {
     pendente: '🟡 Aguardando Resposta',
     aprovado: '🟢 Aprovado',
@@ -29894,6 +30025,9 @@ function processarEventoPortalAdmin(ev) {
       });
       localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsFunc));
       if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+      if (typeof dispararAlarmeMsgFuncionario === 'function') {
+        dispararAlarmeMsgFuncionario('🚫 Falta: ' + funcNome + ' (' + dataFmt + ')', justTxt);
+      }
 
       let bats = [];
       try { bats = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]'); } catch(_) {}
@@ -29920,6 +30054,35 @@ function processarEventoPortalAdmin(ev) {
       tocarAlertaPortal();
       if (typeof mostrarToastAprovacao === 'function') {
         mostrarToastAprovacao('🚫 Falta: ' + funcNome + ' (' + dataFmt + ') — ' + justTxt.substring(0, 50));
+      }
+    } catch(_) {}
+    return;
+  }
+
+  if (ev && (ev.tipo === 'mensagem_funcionario' || ev.tipo === 'msg_funcionario' || ev.remetente === 'funcionario')) {
+    try {
+      const msgId = ev.msgId || ev.id || ('msgf_' + (ev.colaborador || ev.funcionario || '') + '_' + (ev.timestamp || Date.now()));
+      let msgsFunc = JSON.parse(localStorage.getItem('sdv_msgs_funcionarios') || '[]');
+      if (!Array.isArray(msgsFunc)) msgsFunc = [];
+      if (!msgsFunc.some(m => String(m.id) === String(msgId))) {
+        const colab = ev.colaborador || ev.funcionario || 'Funcionário';
+        const txt = ev.texto || ev.mensagem || 'Nova mensagem do funcionário';
+        msgsFunc.unshift({
+          id: msgId,
+          colaborador: colab,
+          cliente: ev.cliente || 'Mensagem do Funcionário',
+          os: ev.os || 'Portal Equipe',
+          texto: txt,
+          midias: Array.isArray(ev.midias) ? ev.midias : [],
+          dataHora: ev.dataHora || new Date().toLocaleString('pt-BR'),
+          timestamp: ev.timestamp || Date.now(),
+          lida: false
+        });
+        localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsFunc));
+        if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+        if (typeof dispararAlarmeMsgFuncionario === 'function') {
+          dispararAlarmeMsgFuncionario('👷💬 ' + colab, txt);
+        }
       }
     } catch(_) {}
     return;
@@ -29983,6 +30146,82 @@ function tocarAlertaPortal() {
     });
   } catch(_) {}
 }
+
+let _msgFuncAlarmeTimer = null;
+function dispararAlarmeMsgFuncionario(titulo, corpo) {
+  try {
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 800]);
+  } catch(_) {}
+  try {
+    const playSeq = () => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [880, 1174.66, 880, 1174.66].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.16);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.16 + 0.15);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.15);
+        });
+      } catch(_) {}
+    };
+    playSeq();
+    if (_msgFuncAlarmeTimer) clearInterval(_msgFuncAlarmeTimer);
+    let rep = 0;
+    _msgFuncAlarmeTimer = setInterval(() => {
+      rep++;
+      if (rep >= 4) { clearInterval(_msgFuncAlarmeTimer); _msgFuncAlarmeTimer = null; return; }
+      playSeq();
+    }, 1800);
+  } catch(_) {}
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(reg => {
+        if (reg.active) {
+          reg.active.postMessage({
+            action: 'dispararAlarmeMsgFuncionario',
+            titulo: titulo || '👷💬 Nova Mensagem de Funcionário!',
+            corpo: corpo || 'Toque para visualizar a mensagem.'
+          });
+        }
+      }).catch(() => {});
+    }
+  } catch(_) {}
+}
+window.dispararAlarmeMsgFuncionario = dispararAlarmeMsgFuncionario;
+
+function pararAlarmeMsgFuncionario() {
+  if (_msgFuncAlarmeTimer) { clearInterval(_msgFuncAlarmeTimer); _msgFuncAlarmeTimer = null; }
+}
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const d = event && event.data ? event.data : {};
+    if (d.action === 'msgFuncAlarmeDisparar') {
+      dispararAlarmeMsgFuncionario(d.titulo, d.corpo);
+      if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+    }
+  });
+}
+
+(function verificarAberturaMsgsFuncsUrl() {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('abrirMsgsFuncs') === '1') {
+      setTimeout(() => {
+        if (typeof abrirModalMsgsFuncionarios === 'function') abrirModalMsgsFuncionarios();
+      }, 450);
+    }
+  } catch(_) {}
+})();
 
 // ══════════════════════════════════════════════
 //  MENSAGENS DOS FUNCIONÁRIOS (PORTAL DO PONTO)
@@ -57677,6 +57916,9 @@ function notificarEmpresaFaltaPonto(regFalta, enviarWhats) {
       });
       localStorage.setItem('sdv_msgs_funcionarios', JSON.stringify(msgsFunc));
       if (typeof atualizarBadgeMsgsFuncionarios === 'function') atualizarBadgeMsgsFuncionarios();
+      if (typeof dispararAlarmeMsgFuncionario === 'function') {
+        dispararAlarmeMsgFuncionario('🚫 Falta: ' + funcNome + ' (' + dataFmt + ')', justTxt);
+      }
       try { window.dispatchEvent(new Event('storage')); } catch(_) {}
     } catch(_) {}
 
