@@ -4623,6 +4623,27 @@
               <button type="button" class="fin-ext-per-btn" data-per="todos" onclick="filtrarExtratoBatidasPeriodo('todos')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.7);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">📋 Todos</button>
               <button type="button" class="fin-ext-per-btn" data-per="semana" onclick="filtrarExtratoBatidasPeriodo('semana')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">📅 Semana</button>
               <button type="button" class="fin-ext-per-btn" data-per="mes" onclick="filtrarExtratoBatidasPeriodo('mes')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;">🗓️ Mês</button>
+              <select id="fin-extrato-mes-sel" onchange="filtrarExtratoBatidasMesAno()" style="padding:5px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:#0b1020;color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;outline:none;">
+                <option value="todos">📅 Todos os Meses</option>
+                <option value="0">Janeiro</option>
+                <option value="1">Fevereiro</option>
+                <option value="2">Março</option>
+                <option value="3">Abril</option>
+                <option value="4">Maio</option>
+                <option value="5">Junho</option>
+                <option value="6">Julho</option>
+                <option value="7">Agosto</option>
+                <option value="8">Setembro</option>
+                <option value="9">Outubro</option>
+                <option value="10">Novembro</option>
+                <option value="11">Dezembro</option>
+              </select>
+              <select id="fin-extrato-ano-sel" onchange="filtrarExtratoBatidasMesAno()" style="padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:#0b1020;color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;outline:none;">
+                <option value="todos">Todos Anos</option>
+                <option value="2025">2025</option>
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+              </select>
               <span style="width:1px;height:18px;background:rgba(255,255,255,0.12);margin:0 2px;"></span>
               <button type="button" class="fin-ext-st-btn" data-st="todos" onclick="filtrarExtratoBatidasStatus('todos')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.7);background:rgba(56,189,248,0.24);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Todos Status</button>
               <button type="button" class="fin-ext-st-btn" data-st="pago" onclick="filtrarExtratoBatidasStatus('pago')" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;">✅ Pago</button>
@@ -15490,6 +15511,22 @@
 
       function filtrarExtratoBatidasPeriodo(per) {
         _extratoPeriodoFiltro = per || 'todos';
+        var selMes = document.getElementById('fin-extrato-mes-sel');
+        if (_extratoPeriodoFiltro === 'mes') {
+          if (selMes && selMes.value === 'todos') selMes.value = String(new Date().getMonth());
+        } else if (_extratoPeriodoFiltro === 'todos') {
+          if (selMes) selMes.value = 'todos';
+          var selAno = document.getElementById('fin-extrato-ano-sel');
+          if (selAno) selAno.value = 'todos';
+        }
+        renderizarMeuSetorFinanceiro();
+      }
+      function filtrarExtratoBatidasMesAno() {
+        var selMes = document.getElementById('fin-extrato-mes-sel');
+        var selAno = document.getElementById('fin-extrato-ano-sel');
+        var mVal = selMes ? selMes.value : 'todos';
+        var aVal = selAno ? selAno.value : 'todos';
+        _extratoPeriodoFiltro = (mVal !== 'todos' || aVal !== 'todos') ? 'mes' : 'todos';
         renderizarMeuSetorFinanceiro();
       }
       function filtrarExtratoBatidasStatus(st) {
@@ -15497,6 +15534,7 @@
         renderizarMeuSetorFinanceiro();
       }
       window.filtrarExtratoBatidasPeriodo = filtrarExtratoBatidasPeriodo;
+      window.filtrarExtratoBatidasMesAno = filtrarExtratoBatidasMesAno;
       window.filtrarExtratoBatidasStatus = filtrarExtratoBatidasStatus;
 
       function obterInfoDiaSemanaPonto(rawData) {
@@ -15819,12 +15857,15 @@
             return dt && dt >= iniSem && dt <= fimSem;
           });
         } else if (_extratoPeriodoFiltro === 'mes') {
-          var hojeMes = new Date();
-          var mAtu = hojeMes.getMonth();
-          var aAtu = hojeMes.getFullYear();
+          var selMesVal = (document.getElementById('fin-extrato-mes-sel') || {}).value || 'todos';
+          var selAnoVal = (document.getElementById('fin-extrato-ano-sel') || {}).value || 'todos';
+          var mAtu = selMesVal !== 'todos' ? Number(selMesVal) : new Date().getMonth();
           batidasExibir = batidasExibir.filter(function (b) {
             var dt = parseDataPontoObj((b && (b.dataFormatada || b.data)) || (b && b.criadoEm));
-            return dt && dt.getMonth() === mAtu && dt.getFullYear() === aAtu;
+            if (!dt) return false;
+            var okMes = (selMesVal === 'todos') ? true : (dt.getMonth() === mAtu);
+            var okAno = (selAnoVal === 'todos') ? true : (dt.getFullYear() === Number(selAnoVal));
+            return okMes && okAno;
           });
         }
 
