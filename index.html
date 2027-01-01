@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.190').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.191').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2115,6 +2115,7 @@
     <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários</span><span id="badge-msgs-funcs" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
     <button type="button" id="tab-minha-casa" class="tab" data-tab="minha-casa" onclick="goTab('minha-casa')" title="Minha Casa - Gestão Financeira da Casa"><span>🏠</span><span>Minha Casa</span></button>
     <button type="button" id="tab-material" class="tab" data-tab="material" onclick="goTab('material')" title="Material — Controle entre Empresas (SD Móveis / TC Móveis)"><span>🧱</span><span>Material</span></button>
+    <button type="button" id="tab-fotos" class="tab" data-tab="fotos" onclick="goTab('fotos')" title="Fotos de Todos os E-mails e Verificação de Repetidas"><span>🖼️</span><span>Fotos</span></button>
   </div>
 
   <!-- ══════════════════════════════════════════ -->
@@ -7522,6 +7523,51 @@
   </div>
 
   <!-- ══════════════════════════════════════════ -->
+  <!-- PANEL: FOTOS (CONTAS DE E-MAIL + REPETIDAS + SALVAMENTO PERMANENTE) -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="panel-fotos" class="panel">
+    <div style="background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(14,16,30,0.96));border:1.5px solid rgba(56,189,248,0.42);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;font-weight:900;color:#7dd3fc;letter-spacing:0.08em;text-transform:uppercase;">Central de Fotos</div>
+          <h2 style="font-size:21px;font-weight:900;color:#fff;margin:2px 0 4px 0;display:flex;align-items:center;gap:8px;">
+            <span>🖼️</span> <span>Fotos</span>
+            <span id="fotos-total-badge" style="font-size:11.5px;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.5);color:#bae6fd;padding:2px 9px;border-radius:999px;">0 foto(s)</span>
+          </h2>
+          <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;">Organize e salve permanentemente no aparelho as fotos de todas as suas contas de e-mail/Google Fotos, com detector de fotos repetidas.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="fotosAdicionarEmailConta()" class="btn btn-sec btn-sm" style="padding:8px 12px;font-size:11.5px;font-weight:800;border-color:rgba(201,168,76,0.5);color:#fde68a;">➕ Adicionar E-mail</button>
+          <button type="button" onclick="fotosAcionarImportar()" class="btn btn-sm" style="padding:8px 13px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;">📥 Importar Fotos</button>
+          <button type="button" onclick="fotosVerificarRepetidas()" class="btn btn-sm" style="padding:8px 13px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#d97706,#f59e0b);border:none;color:#080811;">🔍 Verificar Repetidas</button>
+        </div>
+      </div>
+
+      <input type="file" id="input-fotos-contas-upload" accept="image/*" multiple style="display:none;" onchange="fotosAoSelecionarArquivos(event)" />
+
+      <div id="fotos-dup-banner" style="display:none;background:rgba(239,68,68,0.14);border:1.5px solid rgba(239,68,68,0.5);border-radius:11px;padding:10px 12px;margin-bottom:10px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div id="fotos-dup-txt" style="font-size:12px;font-weight:800;color:#fca5a5;">0 foto(s) repetida(s) encontrada(s).</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="fotosExcluirTodasRepetidas()" class="btn btn-danger btn-sm" style="padding:6px 12px;font-size:11.5px;font-weight:900;">🗑️ Excluir Repetidas</button>
+          <button type="button" onclick="fotosLimparModoRepetidas()" class="btn btn-sec btn-sm" style="padding:6px 10px;font-size:11px;">Mostrar Todas</button>
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:800;color:#cbd5e1;margin-bottom:6px;text-transform:uppercase;">Contas de E-mail:</div>
+      <div id="fotos-contas-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="fotos-busca-inp" oninput="renderFotosContasPanel()" placeholder="🔍 Buscar por nome da foto ou e-mail..." style="flex:1;min-width:160px;background:#080811;border:1px solid rgba(56,189,248,0.35);border-radius:9px;padding:8px 11px;color:#fff;font-size:12px;outline:none;" />
+        <button type="button" onclick="fotosAbrirGoogleFotosExterno()" class="btn btn-sec btn-sm" style="padding:8px 11px;font-size:11px;font-weight:800;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">↗️ Abrir Google Fotos</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <div id="fotos-grid-container" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
   <!-- PANEL: MATERIAL (EMPRESAS: SD MÓVEIS / TC MÓVEIS / PERSONALIZADAS) -->
   <!-- ══════════════════════════════════════════ -->
   <div id="panel-material" class="panel">
@@ -9140,7 +9186,6 @@
       <div id="painel-portfolio-clientes" style="padding:16px;">
         <div id="barra-acoes-clientes" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
           <button type="button" onclick="abrirFormAdicionarCliente()" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(16,185,129,0.35);">➕ Adicionar Cliente</button>
-          <button type="button" onclick="triggerPortfolioInputPasta()" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(14,165,233,0.35);">📁 Escolher Pasta</button>
           <button type="button" onclick="triggerPortfolioInputAte2025()" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:#080811;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(245,158,11,0.35);">📅 Importar até 2025</button>
           <button type="button" id="btn-portfolio-multi-pastas" onclick="alternarMultiSelectPastasPortfolio()" style="background:rgba(245,158,11,0.18);color:#fde68a;font-weight:800;font-size:12px;border:1px solid rgba(245,158,11,0.5);border-radius:9px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">☑️ Escolher Vários</button>
           <button type="button" onclick="abrirBuscaFotosPortfolio()" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(139,92,246,0.35);">🔍 Buscar Fotos</button>
@@ -13316,7 +13361,7 @@ function goTab(t, bypassAuth = false) {
   if (abaAtiva && t !== 'orcamento' && typeof salvarRascunhoOrcamento === 'function') {
     salvarRascunhoOrcamento();
   }
-  ['orcamento','historico','financeiro','estoque','detector','nota-fiscal','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material'].forEach(p => {
+  ['orcamento','historico','financeiro','estoque','detector','nota-fiscal','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material','fotos'].forEach(p => {
     const pan = document.getElementById('panel-'+p);
     if (pan) pan.classList.toggle('active', p===t);
     const tab = document.getElementById('tab-'+p);
@@ -13362,6 +13407,7 @@ function goTab(t, bypassAuth = false) {
   }
   if (t==='minha-casa') { if (typeof renderMinhaCasa === 'function') renderMinhaCasa(); }
   if (t==='material')   { if (typeof renderMaterialEmpresas === 'function') renderMaterialEmpresas(); }
+  if (t==='fotos')      { if (typeof renderFotosContasPanel === 'function') renderFotosContasPanel(); }
 
   // Rola para o topo do painel correspondente
   const panAtivo = document.getElementById('panel-' + t);
@@ -41374,6 +41420,11 @@ function restaurarOrdemAbasSalva() {
     } else if (!saved.includes('tab-material')) {
       saved.push('tab-material');
     }
+    if (!saved.includes('tab-fotos')) {
+      const idxMat = saved.indexOf('tab-material');
+      if (idxMat !== -1) saved.splice(idxMat + 1, 0, 'tab-fotos');
+      else saved.push('tab-fotos');
+    }
 
     saved.forEach(id => {
       const el = document.getElementById(id);
@@ -41414,7 +41465,8 @@ const ABAS_PADRAO_INFO = {
   'btn-central-mensagens': { icone: '💬', nome: 'Mensagens' },
   'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' },
   'tab-minha-casa': { icone: '🏠', nome: 'Minha Casa' },
-  'tab-material': { icone: '🧱', nome: 'Material' }
+  'tab-material': { icone: '🧱', nome: 'Material' },
+  'tab-fotos': { icone: '🖼️', nome: 'Fotos' }
 };
 
 function getCustomLabelsAbas() {
@@ -41643,7 +41695,7 @@ function restaurarOrdemAbasPadrao() {
     'tab-portal-cliente', 'tab-portal-ponto',
     'tab-projetos', 'tab-catalogo-preco',
     'btn-central-mensagens', 'tab-msg-funcionarios', 'tab-minha-casa',
-    'tab-material'
+    'tab-material', 'tab-fotos'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
@@ -57193,7 +57245,11 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
     if (inp) inp.click();
   };
 
+  var _pfAte2025IgnorarData = false;
+
   window.triggerPortfolioInputAte2025 = function() {
+    var escolhaTodas = confirm('Como deseja importar as fotos?\n\n• OK = Escolher TODAS as fotos selecionadas (Google Fotos / Galeria, qualquer data)\n• Cancelar = Filtrar somente fotos com data até 2025');
+    _pfAte2025IgnorarData = escolhaTodas;
     var inp = document.getElementById('input-portfolio-ate-2025');
     if (inp) inp.click();
   };
@@ -57205,12 +57261,16 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
     event.target.value = '';
     if (!allFiles.length) return;
 
-    var limiteFim2025 = new Date(2025, 11, 31, 23, 59, 59, 999).getTime();
-    var filesFiltrados = allFiles.filter(function(f) {
-      var mod = Number(f.lastModified || 0);
-      return mod > 0 && mod <= limiteFim2025;
-    });
-    var ignoradas = allFiles.length - filesFiltrados.length;
+    var filesFiltrados = allFiles;
+    var ignoradas = 0;
+    if (!_pfAte2025IgnorarData) {
+      var limiteFim2025 = new Date(2025, 11, 31, 23, 59, 59, 999).getTime();
+      filesFiltrados = allFiles.filter(function(f) {
+        var mod = Number(f.lastModified || 0);
+        return mod > 0 && mod <= limiteFim2025;
+      });
+      ignoradas = allFiles.length - filesFiltrados.length;
+    }
 
     if (!filesFiltrados.length) {
       if (typeof mostrarToast === 'function') {
@@ -57363,7 +57423,7 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
     var busca=((document.getElementById('inp-busca-cliente-portfolio')||{}).value||'').toLowerCase().trim();
     if (busca) clientes=clientes.filter(function(c){ return (c.nome||'').toLowerCase().includes(busca)||(c.cidade||'').toLowerCase().includes(busca)||(c.os||'').toLowerCase().includes(busca); });
     if (!clientes.length) {
-      grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#6b7280;"><div style="font-size:46px;margin-bottom:10px;">🗂️</div><div style="font-size:14px;font-weight:700;color:#9ca3af;margin-bottom:4px;">Nenhum cliente ainda</div><div style="font-size:12px;">Clique em <strong style="color:#34d399">➕ Adicionar Cliente</strong> ou <strong style="color:#38bdf8">📁 Escolher Pasta</strong> para começar!</div></div>';
+      grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#6b7280;"><div style="font-size:46px;margin-bottom:10px;">🗂️</div><div style="font-size:14px;font-weight:700;color:#9ca3af;margin-bottom:4px;">Nenhum cliente ainda</div><div style="font-size:12px;">Clique em <strong style="color:#34d399">➕ Adicionar Cliente</strong> ou <strong style="color:#fbbf24">📅 Importar até 2025</strong> para começar!</div></div>';
       return;
     }
     var fotos=obterFotosPortfolio();
@@ -66276,6 +66336,326 @@ if (document.readyState === 'loading') {
   aplicarModoBotoesCompartilhadosUrl();
 }
 window.addEventListener('load', aplicarModoBotoesCompartilhadosUrl);
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  ABA FOTOS — CONTAS DE E-MAIL, INDEXEDDB E DETECÇÃO DE FOTOS REPETIDAS
+// ═══════════════════════════════════════════════════════════════════════════
+const K_FOTOS_CONTAS = 'sdv_fotos_contas_emails';
+const DB_FOTOS_CONTAS = 'sdv_fotos_contas_db';
+const FOTOS_CONTAS_PADRAO = [
+  'sdmoveis7@gmail.com',
+  'sdmoveis2025@gmail.com',
+  'sdmoveisproj@gmail.com',
+  'autobrilhoautobrilho@gmail.com',
+  'sdmoveis48@gmail.com',
+  'sdmoveis8@gmail.com',
+  'sdacessorios35@gmail.com',
+  'sdacessorios52@gmail.com',
+  'sdacessorio783@gmail.com',
+  'projetossd8@gmail.com',
+  'samueltaciane39@gmail.com'
+];
+
+let _fotosContaAtiva = 'todas';
+let _fotosSoRepetidas = false;
+let _fotosCacheLista = [];
+let _fotosDuplicadasIds = new Set();
+
+function _fotosObterContas() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_FOTOS_CONTAS) || 'null');
+    if (Array.isArray(arr) && arr.length) return arr;
+  } catch(_) {}
+  try { localStorage.setItem(K_FOTOS_CONTAS, JSON.stringify(FOTOS_CONTAS_PADRAO)); } catch(_) {}
+  return FOTOS_CONTAS_PADRAO.slice();
+}
+
+function _fotosSalvarContas(arr) {
+  try { localStorage.setItem(K_FOTOS_CONTAS, JSON.stringify(arr || [])); } catch(_) {}
+}
+
+function _fotosAbrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+    const req = indexedDB.open(DB_FOTOS_CONTAS, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('fotos')) {
+        db.createObjectStore('fotos', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _fotosListarDB() {
+  try {
+    const db = await _fotosAbrirDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('fotos', 'readonly');
+      const r = tx.objectStore('fotos').getAll();
+      r.onsuccess = () => resolve(Array.isArray(r.result) ? r.result : []);
+      r.onerror = () => reject(r.error);
+    });
+  } catch(_) {
+    return [];
+  }
+}
+
+async function _fotosSalvarItemDB(item) {
+  const db = await _fotosAbrirDB();
+  return await new Promise((resolve, reject) => {
+    const tx = db.transaction('fotos', 'readwrite');
+    tx.objectStore('fotos').put(item);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function _fotosExcluirItemDB(id) {
+  const db = await _fotosAbrirDB();
+  return await new Promise((resolve, reject) => {
+    const tx = db.transaction('fotos', 'readwrite');
+    tx.objectStore('fotos').delete(id);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function _fotosHashRapido(dataUrl) {
+  const s = String(dataUrl || '');
+  let h = 2166136261;
+  const step = Math.max(1, Math.floor(s.length / 2000));
+  for (let i = 0; i < s.length; i += step) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16) + '_' + s.length;
+}
+
+function fotosSelecionarConta(email) {
+  _fotosContaAtiva = email || 'todas';
+  renderFotosContasPanel();
+}
+window.fotosSelecionarConta = fotosSelecionarConta;
+
+function fotosAdicionarEmailConta() {
+  const email = prompt('Digite o e-mail da conta (ex: meuemail@gmail.com):');
+  if (!email || !email.trim()) return;
+  const eLimpo = email.trim().toLowerCase();
+  const contas = _fotosObterContas();
+  if (!contas.includes(eLimpo)) {
+    contas.push(eLimpo);
+    _fotosSalvarContas(contas);
+  }
+  _fotosContaAtiva = eLimpo;
+  renderFotosContasPanel();
+  if (typeof showToast === 'function') showToast('✅ Conta "' + eLimpo + '" adicionada!', 'success');
+}
+window.fotosAdicionarEmailConta = fotosAdicionarEmailConta;
+
+function fotosAcionarImportar() {
+  if (_fotosContaAtiva === 'todas') {
+    const contas = _fotosObterContas();
+    const escolha = prompt(
+      'Em qual conta de e-mail deseja salvar as fotos?\n\n' +
+      contas.map((c, i) => `${i + 1}. ${c}`).join('\n') +
+      '\n\nDigite o número da conta (ou deixe em branco para ' + (contas[0] || 'Geral') + '):'
+    );
+    if (escolha === null) return;
+    const idx = parseInt(String(escolha).trim(), 10) - 1;
+    window._fotosDestinoImport = (idx >= 0 && idx < contas.length) ? contas[idx] : (contas[0] || 'geral');
+  } else {
+    window._fotosDestinoImport = _fotosContaAtiva;
+  }
+  const inp = document.getElementById('input-fotos-contas-upload');
+  if (inp) inp.click();
+}
+window.fotosAcionarImportar = fotosAcionarImportar;
+
+async function fotosAoSelecionarArquivos(event) {
+  const files = Array.from(event.target.files || []).filter(f => f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || '')));
+  event.target.value = '';
+  if (!files.length) return;
+  const conta = window._fotosDestinoImport || _fotosObterContas()[0] || 'geral';
+
+  let salvas = 0;
+  for (const file of files) {
+    try {
+      const dataUrl = await new Promise((resolve) => {
+        if (typeof _comprimirImagemFile === 'function') {
+          _comprimirImagemFile(file).then(resolve).catch(() => resolve(''));
+        } else {
+          const rd = new FileReader();
+          rd.onload = e => resolve(e.target.result || '');
+          rd.onerror = () => resolve('');
+          rd.readAsDataURL(file);
+        }
+      });
+      if (!dataUrl) continue;
+      const hash = _fotosHashRapido(dataUrl);
+      await _fotosSalvarItemDB({
+        id: 'ft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        email: conta,
+        nome: file.name || 'foto.jpg',
+        dataUrl,
+        hash,
+        tamanhoOrig: file.size || 0,
+        dataFoto: file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString(),
+        criadoEm: Date.now()
+      });
+      salvas++;
+    } catch(_) {}
+  }
+  if (typeof showToast === 'function') showToast(`🖼️ ${salvas} foto(s) salva(s) em ${conta}!`, 'success');
+  await renderFotosContasPanel();
+}
+window.fotosAoSelecionarArquivos = fotosAoSelecionarArquivos;
+
+function _fotosCalcularDuplicadas(lista) {
+  const vistos = new Map();
+  const dups = new Set();
+  lista.slice().sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0)).forEach(f => {
+    const h = f.hash || _fotosHashRapido(f.dataUrl);
+    if (vistos.has(h)) dups.add(f.id);
+    else vistos.set(h, f.id);
+  });
+  return dups;
+}
+
+async function fotosVerificarRepetidas() {
+  const lista = await _fotosListarDB();
+  _fotosCacheLista = lista;
+  _fotosDuplicadasIds = _fotosCalcularDuplicadas(lista);
+  const qtd = _fotosDuplicadasIds.size;
+  _fotosSoRepetidas = qtd > 0;
+  const banner = document.getElementById('fotos-dup-banner');
+  const txt = document.getElementById('fotos-dup-txt');
+  if (banner && txt) {
+    banner.style.display = 'flex';
+    txt.textContent = qtd > 0
+      ? `🔁 ${qtd} foto(s) repetida(s) encontrada(s) entre suas contas!`
+      : '✅ Nenhuma foto repetida encontrada!';
+  }
+  if (typeof showToast === 'function') {
+    showToast(qtd > 0 ? `🔁 ${qtd} foto(s) repetida(s) encontrada(s)!` : '✅ Nenhuma foto repetida!', qtd > 0 ? 'warning' : 'success');
+  }
+  _fotosRenderizarGrid();
+}
+window.fotosVerificarRepetidas = fotosVerificarRepetidas;
+
+function fotosLimparModoRepetidas() {
+  _fotosSoRepetidas = false;
+  const banner = document.getElementById('fotos-dup-banner');
+  if (banner) banner.style.display = 'none';
+  _fotosRenderizarGrid();
+}
+window.fotosLimparModoRepetidas = fotosLimparModoRepetidas;
+
+async function fotosExcluirTodasRepetidas() {
+  if (!_fotosDuplicadasIds.size) { alert('Nenhuma foto repetida para excluir.'); return; }
+  if (!confirm(`Excluir ${_fotosDuplicadasIds.size} foto(s) repetida(s)? Uma cópia original de cada foto será mantida salva.`)) return;
+  for (const id of Array.from(_fotosDuplicadasIds)) {
+    try { await _fotosExcluirItemDB(id); } catch(_) {}
+  }
+  _fotosDuplicadasIds.clear();
+  _fotosSoRepetidas = false;
+  const banner = document.getElementById('fotos-dup-banner');
+  if (banner) banner.style.display = 'none';
+  if (typeof showToast === 'function') showToast('🗑️ Fotos repetidas excluídas!', 'success');
+  await renderFotosContasPanel();
+}
+window.fotosExcluirTodasRepetidas = fotosExcluirTodasRepetidas;
+
+async function fotosExcluirIndividual(id) {
+  if (!confirm('Excluir esta foto?')) return;
+  try { await _fotosExcluirItemDB(id); } catch(_) {}
+  _fotosDuplicadasIds.delete(id);
+  await renderFotosContasPanel();
+}
+window.fotosExcluirIndividual = fotosExcluirIndividual;
+
+function fotosAbrirPreview(id) {
+  const f = _fotosCacheLista.find(x => x.id === id);
+  if (!f) return;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:9999999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;';
+  ov.onclick = () => document.body.removeChild(ov);
+  ov.innerHTML = `<img src="${f.dataUrl}" style="max-width:95vw;max-height:80vh;border-radius:12px;object-fit:contain;" /><div style="color:#fff;font-size:12.5px;font-weight:800;text-align:center;">${esc(f.nome)}<div style="color:#7dd3fc;font-size:11px;">${esc(f.email)}</div></div>`;
+  document.body.appendChild(ov);
+}
+window.fotosAbrirPreview = fotosAbrirPreview;
+
+function fotosAbrirGoogleFotosExterno() {
+  window.open('https://photos.google.com/', '_blank');
+}
+window.fotosAbrirGoogleFotosExterno = fotosAbrirGoogleFotosExterno;
+
+function _fotosRenderizarGrid() {
+  const grid = document.getElementById('fotos-grid-container');
+  const badge = document.getElementById('fotos-total-badge');
+  if (!grid) return;
+  if (badge) badge.textContent = `${_fotosCacheLista.length} foto(s)`;
+
+  const busca = ((document.getElementById('fotos-busca-inp') || {}).value || '').toLowerCase().trim();
+  let lista = _fotosCacheLista.slice().sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  if (_fotosContaAtiva !== 'todas') {
+    lista = lista.filter(f => String(f.email || '').toLowerCase() === _fotosContaAtiva.toLowerCase());
+  }
+  if (_fotosSoRepetidas) {
+    lista = lista.filter(f => _fotosDuplicadasIds.has(f.id));
+  }
+  if (busca) {
+    lista = lista.filter(f => String(f.nome || '').toLowerCase().includes(busca) || String(f.email || '').toLowerCase().includes(busca));
+  }
+
+  if (!lista.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 12px;color:#94a3b8;font-size:12.5px;">
+      <div style="font-size:36px;margin-bottom:8px;">🖼️</div>
+      <div>${_fotosSoRepetidas ? 'Nenhuma foto repetida neste filtro.' : 'Nenhuma foto salva nesta conta ainda.'}</div>
+      <div style="font-size:11.5px;margin-top:4px;">Toque em <strong>📥 Importar Fotos</strong> para adicionar fotos do Google Fotos / Galeria.</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = lista.map(f => {
+    const isDup = _fotosDuplicadasIds.has(f.id);
+    return `
+      <div style="position:relative;border-radius:11px;overflow:hidden;background:#090b14;border:${isDup ? '2px solid #ef4444' : '1px solid rgba(255,255,255,0.12)'};">
+        <img src="${f.dataUrl}" onclick="fotosAbrirPreview('${esc(f.id)}')" style="width:100%;height:115px;object-fit:cover;display:block;cursor:pointer;" />
+        ${isDup ? '<span style="position:absolute;top:5px;left:5px;background:rgba(239,68,68,0.9);color:#fff;font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:6px;">🔁 Repetida</span>' : ''}
+        <button type="button" onclick="fotosExcluirIndividual('${esc(f.id)}')" style="position:absolute;top:5px;right:5px;background:rgba(239,68,68,0.88);border:none;color:#fff;font-size:11px;padding:3px 6px;border-radius:6px;cursor:pointer;">🗑️</button>
+        <div style="padding:5px 7px;font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.nome)}</div>
+        <div style="padding:0 7px 6px 7px;font-size:9.5px;color:#7dd3fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.email)}</div>
+      </div>`;
+  }).join('');
+}
+
+async function renderFotosContasPanel() {
+  const contas = _fotosObterContas();
+  _fotosCacheLista = await _fotosListarDB();
+  _fotosDuplicadasIds = _fotosCalcularDuplicadas(_fotosCacheLista);
+
+  const chipsEl = document.getElementById('fotos-contas-chips');
+  if (chipsEl) {
+    const counts = {};
+    _fotosCacheLista.forEach(f => {
+      const k = String(f.email || '').toLowerCase();
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    const isTodas = _fotosContaAtiva === 'todas';
+    chipsEl.innerHTML =
+      `<button type="button" onclick="fotosSelecionarConta('todas')" style="padding:5px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;border:1.5px solid ${isTodas ? '#38bdf8' : 'rgba(255,255,255,0.14)'};background:${isTodas ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.04)'};color:${isTodas ? '#fff' : '#cbd5e1'};">Todas (${_fotosCacheLista.length})</button>` +
+      contas.map(c => {
+        const at = _fotosContaAtiva.toLowerCase() === c.toLowerCase();
+        const q = counts[c.toLowerCase()] || 0;
+        return `<button type="button" onclick="fotosSelecionarConta('${esc(c)}')" style="padding:5px 10px;border-radius:8px;font-size:10.5px;font-weight:${at ? '800' : '700'};cursor:pointer;border:1px solid ${at ? '#38bdf8' : 'rgba(255,255,255,0.14)'};background:${at ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.04)'};color:${at ? '#fff' : '#cbd5e1'};">${esc(c)} (${q})</button>`;
+      }).join('');
+  }
+  _fotosRenderizarGrid();
+}
+window.renderFotosContasPanel = renderFotosContasPanel;
 
 </script>
 
