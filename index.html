@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.189').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.190').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2308,6 +2308,7 @@
         <input type="file" id="input-portfolio-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotosPortfolio(event)">
         <input type="file" id="input-portfolio-cliente-fotos" accept="image/*" multiple style="display:none;" onchange="aoSelecionarFotosClientePortfolio(event)">
         <input type="file" id="input-portfolio-pasta" accept="image/*" webkitdirectory directory multiple style="display:none;" onchange="aoSelecionarPastaPortfolio(event)">
+        <input type="file" id="input-portfolio-ate-2025" accept="image/*" multiple style="display:none;" onchange="aoSelecionarFotosAte2025Portfolio(event)">
       </div>
 
       <!-- MINIATURAS VISUAIS DE FOTOS E ARQUIVOS ANEXADOS AO ORÇAMENTO -->
@@ -9140,6 +9141,7 @@
         <div id="barra-acoes-clientes" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
           <button type="button" onclick="abrirFormAdicionarCliente()" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(16,185,129,0.35);">➕ Adicionar Cliente</button>
           <button type="button" onclick="triggerPortfolioInputPasta()" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(14,165,233,0.35);">📁 Escolher Pasta</button>
+          <button type="button" onclick="triggerPortfolioInputAte2025()" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:#080811;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(245,158,11,0.35);">📅 Importar até 2025</button>
           <button type="button" id="btn-portfolio-multi-pastas" onclick="alternarMultiSelectPastasPortfolio()" style="background:rgba(245,158,11,0.18);color:#fde68a;font-weight:800;font-size:12px;border:1px solid rgba(245,158,11,0.5);border-radius:9px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">☑️ Escolher Vários</button>
           <button type="button" onclick="abrirBuscaFotosPortfolio()" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;font-size:12px;border:none;border-radius:9px;padding:8px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(139,92,246,0.35);">🔍 Buscar Fotos</button>
           <input type="text" id="inp-busca-cliente-portfolio" placeholder="🔍 Buscar cliente..." oninput="renderizarPastasClientes()" style="flex:1; min-width:140px; background:rgba(0,0,0,0.4); border:1px solid rgba(16,185,129,0.4); border-radius:8px; padding:8px 12px; color:#e5e7eb; font-size:12.5px; outline:none; box-sizing:border-box;">
@@ -57189,6 +57191,79 @@ window.salvarDirecionamentoDaOsAtiva = salvarDirecionamentoDaOsAtiva;
   window.triggerPortfolioInputPasta = function() {
     var inp = document.getElementById('input-portfolio-pasta');
     if (inp) inp.click();
+  };
+
+  window.triggerPortfolioInputAte2025 = function() {
+    var inp = document.getElementById('input-portfolio-ate-2025');
+    if (inp) inp.click();
+  };
+
+  window.aoSelecionarFotosAte2025Portfolio = function(event) {
+    var allFiles = Array.from(event.target.files || []).filter(function(f) {
+      return f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''));
+    });
+    event.target.value = '';
+    if (!allFiles.length) return;
+
+    var limiteFim2025 = new Date(2025, 11, 31, 23, 59, 59, 999).getTime();
+    var filesFiltrados = allFiles.filter(function(f) {
+      var mod = Number(f.lastModified || 0);
+      return mod > 0 && mod <= limiteFim2025;
+    });
+    var ignoradas = allFiles.length - filesFiltrados.length;
+
+    if (!filesFiltrados.length) {
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('⚠️ Nenhuma das ' + allFiles.length + ' foto(s) selecionadas tem data de 2025 para trás.', 'aviso');
+      } else {
+        alert('Nenhuma das ' + allFiles.length + ' foto(s) selecionadas tem data de 2025 para trás.');
+      }
+      return;
+    }
+
+    var clientes = obterClientesPortfolio();
+    var fotos = obterFotosPortfolio();
+    var nomePasta = 'Trabalhos até 2025';
+    var pasta = clientes.find(function(c) { return (c.nome || '').toLowerCase().trim() === nomePasta.toLowerCase(); });
+    if (!pasta) {
+      pasta = {
+        id: 'cli_ate2025_' + Date.now(),
+        nome: nomePasta,
+        tel: '',
+        cidade: '',
+        os: '',
+        obs: 'Fotos importadas com data até 31/12/2025',
+        criadoEm: new Date().toISOString()
+      };
+      clientes.push(pasta);
+    }
+
+    var total = filesFiltrados.length, processados = 0;
+    filesFiltrados.forEach(function(file) {
+      comprimirImagemCanvas(file, 1200, 0.82, function(dataUrl) {
+        if (dataUrl) {
+          var dtFoto = file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString();
+          fotos.push({
+            id: 'pf_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            src: dataUrl,
+            titulo: (file.name || 'Foto').replace(/\.[^.]+$/, ''),
+            categoria: 'Outro',
+            clienteId: pasta.id,
+            adicionadoEm: dtFoto
+          });
+        }
+        if (++processados === total) {
+          salvarClientesPortfolio(clientes);
+          salvarFotosPortfolio(fotos);
+          renderizarPastasClientes();
+          atualizarBadgePortfolio();
+          var msg = '📅 ' + total + ' foto(s) até 2025 importada(s) em "' + nomePasta + '"!';
+          if (ignoradas > 0) msg += ' (' + ignoradas + ' foto(s) de 2026+ ignorada(s))';
+          if (typeof mostrarToast === 'function') mostrarToast(msg, 'sucesso');
+          else alert(msg);
+        }
+      });
+    });
   };
 
   window.aoSelecionarPastaPortfolio = function(event) {
