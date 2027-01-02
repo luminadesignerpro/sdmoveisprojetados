@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.198').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.199').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7340,9 +7340,235 @@
         <button type="button" class="btn btn-sm" id="btn-mc-meu-salario" onclick="abrirModalMeuSalarioMinhaCasa()" style="font-weight:900;padding:8px 13px;background:linear-gradient(135deg,rgba(16,185,129,0.25),rgba(201,168,76,0.22));border:1.5px solid #34d399;color:#6ee7b7;border-radius:10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
           💵 Meu Salário <span id="mc-btn-salario-badge" style="background:rgba(0,0,0,0.35);color:#fde047;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:900;">R$ 0,00</span>
         </button>
+        <button type="button" class="btn btn-sm" id="btn-mc-emprestimo" onclick="abrirModalMcEmprestimo()" style="font-weight:900;padding:8px 13px;background:linear-gradient(135deg,rgba(59,130,246,0.28),rgba(16,185,129,0.22));border:1.5px solid #60a5fa;color:#bfdbfe;border-radius:10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          🤝 Empréstimo
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-mc-veiculos" onclick="abrirModalMcVeiculos()" style="font-weight:900;padding:8px 13px;background:linear-gradient(135deg,rgba(245,158,11,0.25),rgba(239,68,68,0.18));border:1.5px solid #fbbf24;color:#fde68a;border-radius:10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          🚗 Veículos
+        </button>
         <button type="button" class="btn btn-sec btn-sm" onclick="imprimirMinhaCasa()" style="font-weight:700;padding:8px 12px;">
           🖨️ Imprimir
         </button>
+      </div>
+    </div>
+
+    <!-- Modal: Empréstimo — Valor Emprestado & Cobranças (Minha Casa) -->
+    <div id="modal-mc-emprestimo" class="modal-overlay" style="display:none;z-index:100002;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:580px;width:95%;max-height:90vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #60a5fa;border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:17px;font-weight:900;color:#fff;display:flex;align-items:center;gap:7px;"><span>🤝</span> <span>Valor Emprestado &amp; Cobranças</span></div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Controle de valores emprestados, abates, vencimentos e envio pelo WhatsApp.</div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-mc-emprestimo').style.display='none'">✕</button>
+        </div>
+
+        <div style="overflow-y:auto;flex:1;padding-right:2px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" onclick="mcEmpAbrirForm()" style="flex:1;min-width:155px;padding:10px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">⊕ + Novo Empréstimo</button>
+            <button type="button" onclick="mcEmpEnviarResumoGeral()" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(37,211,102,0.55);background:rgba(37,211,102,0.16);color:#4ade80;font-size:12px;font-weight:900;cursor:pointer;">📲 Enviar</button>
+          </div>
+
+          <!-- Toggle A Receber / A Pagar -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:4px;margin-bottom:12px;">
+            <button type="button" id="mc-emp-tab-receber" onclick="mcEmpSetTipo('receber')" style="padding:9px 8px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;">↙ A Receber</button>
+            <button type="button" id="mc-emp-tab-pagar" onclick="mcEmpSetTipo('pagar')" style="padding:9px 8px;border-radius:8px;border:none;background:transparent;color:#cbd5e1;font-size:12.5px;font-weight:800;cursor:pointer;">↗ A Pagar</button>
+          </div>
+
+          <!-- Formulário Novo Empréstimo -->
+          <div id="mc-emp-form" style="display:none;background:#080914;border:1.5px solid rgba(16,185,129,0.45);border-radius:13px;padding:12px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:13px;color:#4ade80;">⊕ Novo Empréstimo</strong>
+              <button type="button" onclick="mcEmpFecharForm()" style="background:transparent;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">×</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Tipo</label>
+                <select id="mc-emp-f-tipo" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;">
+                  <option value="receber">↙ A Receber (Emprestei)</option>
+                  <option value="pagar">↗ A Pagar (Peguei Emprestado)</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Pessoa / Nome *</label>
+                <input type="text" id="mc-emp-f-pessoa" placeholder="Nome da pessoa" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">WhatsApp</label>
+                <input type="text" id="mc-emp-f-tel" placeholder="(85) 99999-9999" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor (R$) *</label>
+                <input type="text" id="mc-emp-f-valor" inputmode="decimal" placeholder="Ex: 2000,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor já Pago (R$)</label>
+                <input type="text" id="mc-emp-f-pago" inputmode="decimal" placeholder="0,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Vencimento</label>
+                <input type="date" id="mc-emp-f-venc" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Observação</label>
+              <input type="text" id="mc-emp-f-obs" placeholder="Detalhes, forma de pagamento..." style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+            </div>
+            <div id="mc-emp-f-msg" style="display:none;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.5);color:#fecaca;border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:800;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" onclick="mcEmpFecharForm()" class="btn btn-sec btn-sm">Cancelar</button>
+              <button type="button" onclick="mcEmpSalvar()" class="btn btn-sm" style="background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;">💾 Salvar Empréstimo</button>
+            </div>
+          </div>
+
+          <!-- 3 KPI Cards no estilo da 2ª imagem -->
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+            <div style="background:rgba(59,130,246,0.1);border:1px solid rgba(96,165,250,0.35);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:10px;font-weight:800;color:#93c5fd;text-transform:uppercase;">Valor Total Emprestado</div>
+                <div id="mc-emp-kpi-total" style="font-size:21px;font-weight:900;color:#60a5fa;margin-top:2px;">R$ 0,00</div>
+                <div id="mc-emp-kpi-total-sub" style="font-size:11px;color:#94a3b8;">0 registro(s) cadastrado(s)</div>
+              </div>
+              <div style="width:40px;height:40px;border-radius:11px;background:rgba(59,130,246,0.18);display:flex;align-items:center;justify-content:center;font-size:19px;">🪙</div>
+            </div>
+            <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.35);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:10px;font-weight:800;color:#6ee7b7;text-transform:uppercase;">Valor Pago</div>
+                <div id="mc-emp-kpi-pago" style="font-size:21px;font-weight:900;color:#4ade80;margin-top:2px;">R$ 0,00</div>
+                <div id="mc-emp-kpi-pago-sub" style="font-size:11px;color:#6ee7b7;">0 empréstimo(s) quitado(s)</div>
+              </div>
+              <div style="width:40px;height:40px;border-radius:11px;background:rgba(16,185,129,0.18);display:flex;align-items:center;justify-content:center;font-size:19px;">✅</div>
+            </div>
+            <div style="background:rgba(239,68,68,0.1);border:1px solid rgba(248,113,113,0.35);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:10px;font-weight:800;color:#fca5a5;text-transform:uppercase;">Valor Restante</div>
+                <div id="mc-emp-kpi-restante" style="font-size:21px;font-weight:900;color:#f87171;margin-top:2px;">R$ 0,00</div>
+                <div id="mc-emp-kpi-restante-sub" style="font-size:11px;color:#fca5a5;">0 em aberto</div>
+              </div>
+              <div style="width:40px;height:40px;border-radius:11px;background:rgba(239,68,68,0.18);display:flex;align-items:center;justify-content:center;font-size:19px;">💳</div>
+            </div>
+          </div>
+
+          <div id="mc-emp-lista" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Veículos — Compra, Venda & Parcelamento (Minha Casa) -->
+    <div id="modal-mc-veiculos" class="modal-overlay" style="display:none;z-index:100003;" onclick="if(event.target===this)this.style.display='none'">
+      <div class="modal-box" onclick="event.stopPropagation()" style="max-width:600px;width:95%;max-height:90vh;display:flex;flex-direction:column;background:#0e1020;border:1.5px solid #fbbf24;border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,0.92);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:17px;font-weight:900;color:#fde68a;display:flex;align-items:center;gap:7px;"><span>🚗</span> <span>Veículos — Compra &amp; Venda</span></div>
+            <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Controle de compra e venda de veículos com opção de parcelamento e envio pelo WhatsApp.</div>
+          </div>
+          <button type="button" class="modal-close" onclick="document.getElementById('modal-mc-veiculos').style.display='none'">✕</button>
+        </div>
+
+        <div style="overflow-y:auto;flex:1;padding-right:2px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" onclick="mcVeicAbrirForm('compra')" style="flex:1;min-width:120px;padding:9px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#080811;font-size:12px;font-weight:900;cursor:pointer;">🛒 Comprar Veículo</button>
+            <button type="button" onclick="mcVeicAbrirForm('venda')" style="flex:1;min-width:120px;padding:9px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">💰 Vender Veículo</button>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <button type="button" id="mc-veic-filtro-todos" onclick="mcVeicSetFiltro('todos')" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1.5px solid #fbbf24;background:rgba(251,191,36,0.2);color:#fff;">Todos</button>
+            <button type="button" id="mc-veic-filtro-compra" onclick="mcVeicSetFiltro('compra')" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.08);color:#7dd3fc;">🛒 Compras</button>
+            <button type="button" id="mc-veic-filtro-venda" onclick="mcVeicSetFiltro('venda')" style="padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.08);color:#4ade80;">💰 Vendas</button>
+          </div>
+
+          <!-- Formulário Compra / Venda de Veículo -->
+          <div id="mc-veic-form" style="display:none;background:#080914;border:1.5px solid rgba(251,191,36,0.45);border-radius:13px;padding:12px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong id="mc-veic-form-titulo" style="font-size:13px;color:#fde68a;">🚗 Novo Veículo</strong>
+              <button type="button" onclick="mcVeicFecharForm()" style="background:transparent;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">×</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Operação</label>
+                <select id="mc-veic-f-op" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;">
+                  <option value="compra">🛒 Compra</option>
+                  <option value="venda">💰 Venda</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Veículo (Marca/Modelo) *</label>
+                <input type="text" id="mc-veic-f-nome" placeholder="Ex: Hilux 2022 Prata" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Placa / Ano</label>
+                <input type="text" id="mc-veic-f-placa" placeholder="ABC-1234 / 2022" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Pessoa / Loja</label>
+                <input type="text" id="mc-veic-f-pessoa" placeholder="Comprador ou vendedor" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">WhatsApp</label>
+                <input type="text" id="mc-veic-f-tel" placeholder="(85) 99999-9999" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor Total (R$) *</label>
+                <input type="text" id="mc-veic-f-valor" inputmode="decimal" oninput="mcVeicAtualizarCalcParcela()" placeholder="Ex: 50000,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Entrada (R$)</label>
+                <input type="text" id="mc-veic-f-entrada" inputmode="decimal" oninput="mcVeicAtualizarCalcParcela()" placeholder="0,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Data</label>
+                <input type="date" id="mc-veic-f-data" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+              </div>
+            </div>
+
+            <!-- Opção de Parcelamento -->
+            <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.35);border-radius:10px;padding:10px;margin-bottom:8px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:800;color:#fde68a;margin:0;">
+                <input type="checkbox" id="mc-veic-f-parcelado" onchange="mcVeicToggleParcelamento()" style="width:16px;height:16px;accent-color:#fbbf24;cursor:pointer;" />
+                <span>Parcelar pagamento</span>
+              </label>
+              <div id="mc-veic-parcelas-wrap" style="display:none;margin-top:9px;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Nº de Parcelas</label>
+                  <input type="number" id="mc-veic-f-qtd" min="1" max="120" value="12" oninput="mcVeicAtualizarCalcParcela()" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">1º Vencimento</label>
+                  <input type="date" id="mc-veic-f-venc1" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+                </div>
+                <div id="mc-veic-calc-preview" style="grid-column:1 / -1;font-size:11.5px;color:#4ade80;font-weight:800;"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+              <label style="display:block;font-size:10px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Observação</label>
+              <input type="text" id="mc-veic-f-obs" placeholder="Detalhes, banco, financiamento..." style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 9px;color:#fff;font-size:12px;" />
+            </div>
+            <div id="mc-veic-f-msg" style="display:none;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.5);color:#fecaca;border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:800;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" onclick="mcVeicFecharForm()" class="btn btn-sec btn-sm">Cancelar</button>
+              <button type="button" onclick="mcVeicSalvar()" class="btn btn-sm" style="background:linear-gradient(135deg,#d97706,#fbbf24);border:none;color:#080811;font-weight:900;">💾 Salvar Veículo</button>
+            </div>
+          </div>
+
+          <!-- KPIs Veículos -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
+            <div style="background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.35);border-radius:11px;padding:9px 11px;">
+              <div style="font-size:10px;font-weight:800;color:#7dd3fc;text-transform:uppercase;">Compras</div>
+              <div id="mc-veic-kpi-compras" style="font-size:16px;font-weight:900;color:#38bdf8;margin-top:2px;">R$ 0,00</div>
+            </div>
+            <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.35);border-radius:11px;padding:9px 11px;">
+              <div style="font-size:10px;font-weight:800;color:#6ee7b7;text-transform:uppercase;">Vendas</div>
+              <div id="mc-veic-kpi-vendas" style="font-size:16px;font-weight:900;color:#4ade80;margin-top:2px;">R$ 0,00</div>
+            </div>
+            <div style="background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.35);border-radius:11px;padding:9px 11px;">
+              <div style="font-size:10px;font-weight:800;color:#fde68a;text-transform:uppercase;">Parcelas Pendentes</div>
+              <div id="mc-veic-kpi-pend" style="font-size:16px;font-weight:900;color:#fbbf24;margin-top:2px;">R$ 0,00</div>
+            </div>
+          </div>
+
+          <div id="mc-veic-lista" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
       </div>
     </div>
 
@@ -67542,6 +67768,469 @@ function abrirPreviewTabelaVisitaAgenda() {
   modal.style.display = 'flex';
 }
 window.abrirPreviewTabelaVisitaAgenda = abrirPreviewTabelaVisitaAgenda;
+
+// ══════════════════════════════════════════════
+//  MINHA CASA — EMPRÉSTIMO (VALOR EMPRESTADO & COBRANÇAS)
+// ══════════════════════════════════════════════
+const MC_EMP_KEY = 'sdv_mc_emprestimos';
+let _mcEmpTipoAtivo = 'receber';
+
+function _mcEmpFmt(v) {
+  return (typeof fmtMoedaFin === 'function') ? fmtMoedaFin(v) : ('R$ ' + Number(v || 0).toFixed(2).replace('.', ','));
+}
+function _mcEmpParse(v) {
+  const s = String(v || '0').replace(/[^\d,\.]/g, '').trim();
+  if (!s) return 0;
+  return s.includes(',') ? (parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0) : (parseFloat(s) || 0);
+}
+function _mcEmpCarregar() {
+  try {
+    const a = JSON.parse(localStorage.getItem(MC_EMP_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch(_) { return []; }
+}
+function _mcEmpSalvarLista(arr) {
+  try { localStorage.setItem(MC_EMP_KEY, JSON.stringify(Array.isArray(arr) ? arr : [])); } catch(_) {}
+}
+
+function abrirModalMcEmprestimo() {
+  const m = document.getElementById('modal-mc-emprestimo');
+  if (m) m.style.display = 'flex';
+  mcEmpRender();
+}
+window.abrirModalMcEmprestimo = abrirModalMcEmprestimo;
+
+function mcEmpSetTipo(tipo) {
+  _mcEmpTipoAtivo = (tipo === 'pagar') ? 'pagar' : 'receber';
+  mcEmpRender();
+}
+window.mcEmpSetTipo = mcEmpSetTipo;
+
+function mcEmpAbrirForm() {
+  const f = document.getElementById('mc-emp-form');
+  if (!f) return;
+  f.style.display = 'block';
+  const tp = document.getElementById('mc-emp-f-tipo');
+  if (tp) tp.value = _mcEmpTipoAtivo;
+  const msg = document.getElementById('mc-emp-f-msg');
+  if (msg) msg.style.display = 'none';
+}
+window.mcEmpAbrirForm = mcEmpAbrirForm;
+
+function mcEmpFecharForm() {
+  const f = document.getElementById('mc-emp-form');
+  if (f) f.style.display = 'none';
+}
+window.mcEmpFecharForm = mcEmpFecharForm;
+
+function mcEmpSalvar() {
+  const tipo = String((document.getElementById('mc-emp-f-tipo') || {}).value || 'receber');
+  const pessoa = String((document.getElementById('mc-emp-f-pessoa') || {}).value || '').trim();
+  const tel = String((document.getElementById('mc-emp-f-tel') || {}).value || '').trim();
+  const valor = _mcEmpParse((document.getElementById('mc-emp-f-valor') || {}).value || '0');
+  const pagoIni = _mcEmpParse((document.getElementById('mc-emp-f-pago') || {}).value || '0');
+  const venc = String((document.getElementById('mc-emp-f-venc') || {}).value || '').trim();
+  const obs = String((document.getElementById('mc-emp-f-obs') || {}).value || '').trim();
+  const msg = document.getElementById('mc-emp-f-msg');
+  if (msg) msg.style.display = 'none';
+
+  if (!pessoa || valor <= 0) {
+    if (msg) {
+      msg.textContent = '⚠️ Informe o nome da pessoa e um valor válido maior que zero.';
+      msg.style.display = 'block';
+    }
+    return;
+  }
+
+  const lista = _mcEmpCarregar();
+  lista.unshift({
+    id: 'emp_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    tipo,
+    pessoa,
+    tel,
+    valor,
+    pago: Math.min(valor, Math.max(0, pagoIni)),
+    data: new Date().toISOString().slice(0, 10),
+    vencimento: venc,
+    obs,
+    abates: pagoIni > 0 ? [{ data: new Date().toISOString().slice(0, 10), valor: Math.min(valor, pagoIni) }] : []
+  });
+  _mcEmpSalvarLista(lista);
+  ['mc-emp-f-pessoa', 'mc-emp-f-tel', 'mc-emp-f-valor', 'mc-emp-f-pago', 'mc-emp-f-venc', 'mc-emp-f-obs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  _mcEmpTipoAtivo = tipo;
+  mcEmpFecharForm();
+  mcEmpRender();
+  if (typeof toast === 'function') toast('✅ Empréstimo salvo com sucesso!', 'ok');
+}
+window.mcEmpSalvar = mcEmpSalvar;
+
+function mcEmpRegistrarAbate(id) {
+  const lista = _mcEmpCarregar();
+  const it = lista.find(x => x.id === id);
+  if (!it) return;
+  const restante = Math.max(0, Number(it.valor || 0) - Number(it.pago || 0));
+  if (restante <= 0) { if (typeof toast === 'function') toast('✅ Este empréstimo já está quitado!', 'ok'); return; }
+  const valStr = prompt(`Valor a abater de ${it.pessoa} (restante: ${_mcEmpFmt(restante)}):`, restante.toFixed(2).replace('.', ','));
+  if (valStr === null) return;
+  const v = _mcEmpParse(valStr);
+  if (v <= 0) return;
+  it.pago = Math.min(Number(it.valor || 0), Number(it.pago || 0) + v);
+  if (!Array.isArray(it.abates)) it.abates = [];
+  it.abates.push({ data: new Date().toISOString().slice(0, 10), valor: v });
+  _mcEmpSalvarLista(lista);
+  mcEmpRender();
+  if (typeof toast === 'function') toast('✅ Pagamento registrado!', 'ok');
+}
+window.mcEmpRegistrarAbate = mcEmpRegistrarAbate;
+
+function mcEmpExcluir(id) {
+  if (!confirm('Deseja excluir este registro de empréstimo?')) return;
+  _mcEmpSalvarLista(_mcEmpCarregar().filter(x => x.id !== id));
+  mcEmpRender();
+}
+window.mcEmpExcluir = mcEmpExcluir;
+
+function mcEmpEnviarZap(id) {
+  const it = _mcEmpCarregar().find(x => x.id === id);
+  if (!it) return;
+  const rest = Math.max(0, Number(it.valor || 0) - Number(it.pago || 0));
+  const tipoTxt = it.tipo === 'pagar' ? 'A Pagar' : 'A Receber';
+  const vencTxt = it.vencimento ? it.vencimento.split('-').reverse().join('/') : 'Não informado';
+  const txt = `*Empréstimo (${tipoTxt}) — Minha Casa*\n` +
+    `👤 Pessoa: *${it.pessoa}*\n` +
+    `💰 Valor Total: ${_mcEmpFmt(it.valor)}\n` +
+    `✅ Valor Pago: ${_mcEmpFmt(it.pago)}\n` +
+    `⏳ Valor Restante: *${_mcEmpFmt(rest)}*\n` +
+    `📅 Vencimento: ${vencTxt}` +
+    (it.obs ? `\n📝 Obs: ${it.obs}` : '');
+  const tel = String(it.tel || '').replace(/\D/g, '');
+  const url = tel.length >= 8
+    ? `https://wa.me/${tel.startsWith('55') ? tel : '55' + tel}?text=${encodeURIComponent(txt)}`
+    : `https://wa.me/?text=${encodeURIComponent(txt)}`;
+  window.open(url, '_blank');
+}
+window.mcEmpEnviarZap = mcEmpEnviarZap;
+
+function mcEmpEnviarResumoGeral() {
+  const lista = _mcEmpCarregar().filter(x => x.tipo === _mcEmpTipoAtivo);
+  if (!lista.length) { if (typeof toast === 'function') toast('Nenhum empréstimo nesta aba para enviar.', 'erro'); return; }
+  const total = lista.reduce((s, x) => s + Number(x.valor || 0), 0);
+  const pago = lista.reduce((s, x) => s + Number(x.pago || 0), 0);
+  const rest = Math.max(0, total - pago);
+  const titulo = _mcEmpTipoAtivo === 'pagar' ? 'A Pagar' : 'A Receber';
+  const linhas = lista.slice(0, 15).map(x => `• ${x.pessoa}: Total ${_mcEmpFmt(x.valor)} | Rest. ${_mcEmpFmt(Math.max(0, x.valor - x.pago))}`).join('\n');
+  const txt = `*Resumo de Empréstimos (${titulo})*\n\n${linhas}\n\n💰 Total: ${_mcEmpFmt(total)}\n✅ Pago: ${_mcEmpFmt(pago)}\n⏳ Restante: *${_mcEmpFmt(rest)}*`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+}
+window.mcEmpEnviarResumoGeral = mcEmpEnviarResumoGeral;
+
+function mcEmpRender() {
+  const bRec = document.getElementById('mc-emp-tab-receber');
+  const bPag = document.getElementById('mc-emp-tab-pagar');
+  if (bRec) {
+    bRec.style.background = _mcEmpTipoAtivo === 'receber' ? '#059669' : 'transparent';
+    bRec.style.color = _mcEmpTipoAtivo === 'receber' ? '#fff' : '#cbd5e1';
+  }
+  if (bPag) {
+    bPag.style.background = _mcEmpTipoAtivo === 'pagar' ? '#2563eb' : 'transparent';
+    bPag.style.color = _mcEmpTipoAtivo === 'pagar' ? '#fff' : '#cbd5e1';
+  }
+
+  const filtrados = _mcEmpCarregar().filter(x => x.tipo === _mcEmpTipoAtivo);
+  const totVal = filtrados.reduce((s, x) => s + Number(x.valor || 0), 0);
+  const totPag = filtrados.reduce((s, x) => s + Number(x.pago || 0), 0);
+  const totRest = Math.max(0, totVal - totPag);
+  const quitados = filtrados.filter(x => Number(x.pago || 0) + 0.001 >= Number(x.valor || 0)).length;
+  const abertos = filtrados.length - quitados;
+
+  const elT = document.getElementById('mc-emp-kpi-total'); if (elT) elT.textContent = _mcEmpFmt(totVal);
+  const elTS = document.getElementById('mc-emp-kpi-total-sub'); if (elTS) elTS.textContent = `${filtrados.length} registro(s) cadastrado(s)`;
+  const elP = document.getElementById('mc-emp-kpi-pago'); if (elP) elP.textContent = _mcEmpFmt(totPag);
+  const elPS = document.getElementById('mc-emp-kpi-pago-sub'); if (elPS) elPS.textContent = `${quitados} empréstimo(s) quitado(s)`;
+  const elR = document.getElementById('mc-emp-kpi-restante'); if (elR) elR.textContent = _mcEmpFmt(totRest);
+  const elRS = document.getElementById('mc-emp-kpi-restante-sub'); if (elRS) elRS.textContent = `${abertos} em aberto`;
+
+  const cont = document.getElementById('mc-emp-lista');
+  if (!cont) return;
+  if (!filtrados.length) {
+    cont.innerHTML = `<div class="empty">Nenhum empréstimo ${_mcEmpTipoAtivo === 'pagar' ? 'a pagar' : 'a receber'} cadastrado.</div>`;
+    return;
+  }
+  cont.innerHTML = filtrados.map(it => {
+    const rest = Math.max(0, Number(it.valor || 0) - Number(it.pago || 0));
+    const quitado = rest <= 0.001;
+    const pct = it.valor > 0 ? Math.min(100, Math.round((it.pago / it.valor) * 100)) : 0;
+    const idE = esc(it.id).replace(/'/g, "\\'");
+    return `
+      <div style="background:rgba(255,255,255,0.035);border:1px solid ${quitado ? 'rgba(34,197,94,0.45)' : 'rgba(96,165,250,0.35)'};border-radius:12px;padding:11px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:13.5px;font-weight:900;color:#fff;">👤 ${esc(it.pessoa)} <span style="font-size:10px;padding:2px 7px;border-radius:999px;background:${quitado ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.18)'};color:${quitado ? '#4ade80' : '#fca5a5'};">${quitado ? 'QUITADO' : 'EM ABERTO'}</span></div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Total: <strong style="color:#93c5fd;">${_mcEmpFmt(it.valor)}</strong> · Pago: <strong style="color:#4ade80;">${_mcEmpFmt(it.pago)}</strong> · Rest.: <strong style="color:#f87171;">${_mcEmpFmt(rest)}</strong></div>
+            ${it.vencimento ? `<div style="font-size:10.5px;color:#fde68a;margin-top:2px;">📅 Vencimento: ${esc(it.vencimento.split('-').reverse().join('/'))}</div>` : ''}
+            ${it.obs ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">📝 ${esc(it.obs)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${!quitado ? `<button type="button" onclick="mcEmpRegistrarAbate('${idE}')" style="padding:5px 9px;border-radius:7px;border:1px solid #22c55e;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;">💵 Abater</button>` : ''}
+            <button type="button" onclick="mcEmpEnviarZap('${idE}')" style="padding:5px 9px;border-radius:7px;border:1px solid #25D366;background:rgba(37,211,102,0.16);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;">📲 Enviar</button>
+            <button type="button" onclick="mcEmpExcluir('${idE}')" style="padding:5px 8px;border-radius:7px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:11px;cursor:pointer;">🗑️</button>
+          </div>
+        </div>
+        <div style="width:100%;height:6px;background:rgba(255,255,255,0.08);border-radius:999px;margin-top:8px;overflow:hidden;">
+          <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,#4ade80);"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+window.mcEmpRender = mcEmpRender;
+
+// ══════════════════════════════════════════════
+//  MINHA CASA — VEÍCULOS (COMPRA, VENDA & PARCELAMENTO)
+// ══════════════════════════════════════════════
+const MC_VEIC_KEY = 'sdv_mc_veiculos';
+let _mcVeicFiltro = 'todos';
+
+function _mcVeicCarregar() {
+  try {
+    const a = JSON.parse(localStorage.getItem(MC_VEIC_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch(_) { return []; }
+}
+function _mcVeicSalvarLista(arr) {
+  try { localStorage.setItem(MC_VEIC_KEY, JSON.stringify(Array.isArray(arr) ? arr : [])); } catch(_) {}
+}
+
+function abrirModalMcVeiculos() {
+  const m = document.getElementById('modal-mc-veiculos');
+  if (m) m.style.display = 'flex';
+  mcVeicRender();
+}
+window.abrirModalMcVeiculos = abrirModalMcVeiculos;
+
+function mcVeicSetFiltro(f) {
+  _mcVeicFiltro = f || 'todos';
+  mcVeicRender();
+}
+window.mcVeicSetFiltro = mcVeicSetFiltro;
+
+function mcVeicAbrirForm(op) {
+  const f = document.getElementById('mc-veic-form');
+  if (!f) return;
+  f.style.display = 'block';
+  const sel = document.getElementById('mc-veic-f-op');
+  if (sel) sel.value = (op === 'venda') ? 'venda' : 'compra';
+  const tit = document.getElementById('mc-veic-form-titulo');
+  if (tit) tit.textContent = (op === 'venda') ? '💰 Vender Veículo' : '🛒 Comprar Veículo';
+  const dt = document.getElementById('mc-veic-f-data');
+  if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+  const v1 = document.getElementById('mc-veic-f-venc1');
+  if (v1 && !v1.value) {
+    const d = new Date(); d.setMonth(d.getMonth() + 1);
+    v1.value = d.toISOString().slice(0, 10);
+  }
+  const msg = document.getElementById('mc-veic-f-msg');
+  if (msg) msg.style.display = 'none';
+  mcVeicToggleParcelamento();
+}
+window.mcVeicAbrirForm = mcVeicAbrirForm;
+
+function mcVeicFecharForm() {
+  const f = document.getElementById('mc-veic-form');
+  if (f) f.style.display = 'none';
+}
+window.mcVeicFecharForm = mcVeicFecharForm;
+
+function mcVeicToggleParcelamento() {
+  const chk = document.getElementById('mc-veic-f-parcelado');
+  const wrap = document.getElementById('mc-veic-parcelas-wrap');
+  if (wrap) wrap.style.display = (chk && chk.checked) ? 'grid' : 'none';
+  mcVeicAtualizarCalcParcela();
+}
+window.mcVeicToggleParcelamento = mcVeicToggleParcelamento;
+
+function mcVeicAtualizarCalcParcela() {
+  const prev = document.getElementById('mc-veic-calc-preview');
+  const chk = document.getElementById('mc-veic-f-parcelado');
+  if (!prev || !chk || !chk.checked) { if (prev) prev.textContent = ''; return; }
+  const total = _mcEmpParse((document.getElementById('mc-veic-f-valor') || {}).value || '0');
+  const entrada = _mcEmpParse((document.getElementById('mc-veic-f-entrada') || {}).value || '0');
+  const qtd = Math.max(1, parseInt((document.getElementById('mc-veic-f-qtd') || {}).value || '1', 10) || 1);
+  const saldo = Math.max(0, total - entrada);
+  const parc = saldo / qtd;
+  prev.textContent = saldo > 0 ? `💡 Saldo a parcelar: ${_mcEmpFmt(saldo)} em ${qtd}x de ${_mcEmpFmt(parc)}` : '💡 Informe o valor total maior que a entrada.';
+}
+window.mcVeicAtualizarCalcParcela = mcVeicAtualizarCalcParcela;
+
+function mcVeicSalvar() {
+  const op = String((document.getElementById('mc-veic-f-op') || {}).value || 'compra');
+  const nome = String((document.getElementById('mc-veic-f-nome') || {}).value || '').trim();
+  const placa = String((document.getElementById('mc-veic-f-placa') || {}).value || '').trim();
+  const pessoa = String((document.getElementById('mc-veic-f-pessoa') || {}).value || '').trim();
+  const tel = String((document.getElementById('mc-veic-f-tel') || {}).value || '').trim();
+  const total = _mcEmpParse((document.getElementById('mc-veic-f-valor') || {}).value || '0');
+  const entrada = _mcEmpParse((document.getElementById('mc-veic-f-entrada') || {}).value || '0');
+  const data = String((document.getElementById('mc-veic-f-data') || {}).value || '').trim() || new Date().toISOString().slice(0, 10);
+  const parcelado = !!(document.getElementById('mc-veic-f-parcelado') && document.getElementById('mc-veic-f-parcelado').checked);
+  const qtd = parcelado ? Math.max(1, Math.min(120, parseInt((document.getElementById('mc-veic-f-qtd') || {}).value || '1', 10) || 1)) : 0;
+  const venc1 = String((document.getElementById('mc-veic-f-venc1') || {}).value || '').trim() || data;
+  const obs = String((document.getElementById('mc-veic-f-obs') || {}).value || '').trim();
+  const msg = document.getElementById('mc-veic-f-msg');
+  if (msg) msg.style.display = 'none';
+
+  if (!nome || total <= 0) {
+    if (msg) {
+      msg.textContent = '⚠️ Informe o nome/modelo do veículo e o valor total.';
+      msg.style.display = 'block';
+    }
+    return;
+  }
+
+  const saldo = Math.max(0, total - entrada);
+  const parcelas = [];
+  if (parcelado && saldo > 0 && qtd > 0) {
+    const valParc = Number((saldo / qtd).toFixed(2));
+    const baseD = new Date(venc1 + 'T12:00:00');
+    for (let i = 0; i < qtd; i++) {
+      const d = new Date(baseD.getTime());
+      d.setMonth(d.getMonth() + i);
+      parcelas.push({
+        num: i + 1,
+        vencimento: d.toISOString().slice(0, 10),
+        valor: (i === qtd - 1) ? Number((saldo - valParc * (qtd - 1)).toFixed(2)) : valParc,
+        pago: false
+      });
+    }
+  }
+
+  const lista = _mcVeicCarregar();
+  lista.unshift({
+    id: 'veic_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    op,
+    nome,
+    placa,
+    pessoa,
+    tel,
+    total,
+    entrada,
+    data,
+    parcelado,
+    qtdParcelas: qtd,
+    parcelas,
+    obs
+  });
+  _mcVeicSalvarLista(lista);
+  ['mc-veic-f-nome', 'mc-veic-f-placa', 'mc-veic-f-pessoa', 'mc-veic-f-tel', 'mc-veic-f-valor', 'mc-veic-f-entrada', 'mc-veic-f-obs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  const chk = document.getElementById('mc-veic-f-parcelado'); if (chk) chk.checked = false;
+  mcVeicFecharForm();
+  mcVeicRender();
+  if (typeof toast === 'function') toast('✅ Veículo salvo com sucesso!', 'ok');
+}
+window.mcVeicSalvar = mcVeicSalvar;
+
+function mcVeicAlternarParcela(veicId, idx) {
+  const lista = _mcVeicCarregar();
+  const v = lista.find(x => x.id === veicId);
+  if (!v || !Array.isArray(v.parcelas) || !v.parcelas[idx]) return;
+  v.parcelas[idx].pago = !v.parcelas[idx].pago;
+  _mcVeicSalvarLista(lista);
+  mcVeicRender();
+}
+window.mcVeicAlternarParcela = mcVeicAlternarParcela;
+
+function mcVeicExcluir(id) {
+  if (!confirm('Deseja excluir este registro de veículo?')) return;
+  _mcVeicSalvarLista(_mcVeicCarregar().filter(x => x.id !== id));
+  mcVeicRender();
+}
+window.mcVeicExcluir = mcVeicExcluir;
+
+function mcVeicEnviarZap(id) {
+  const v = _mcVeicCarregar().find(x => x.id === id);
+  if (!v) return;
+  const opTxt = v.op === 'venda' ? 'Venda de Veículo' : 'Compra de Veículo';
+  const pend = (v.parcelas || []).filter(p => !p.pago).reduce((s, p) => s + Number(p.valor || 0), 0);
+  const txt = `*${opTxt} — SD / Minha Casa*\n` +
+    `🚗 Veículo: *${v.nome}*${v.placa ? ' (' + v.placa + ')' : ''}\n` +
+    (v.pessoa ? `👤 Pessoa/Loja: ${v.pessoa}\n` : '') +
+    `💰 Valor Total: ${_mcEmpFmt(v.total)}\n` +
+    `💵 Entrada: ${_mcEmpFmt(v.entrada)}\n` +
+    (v.parcelado ? `📅 Parcelamento: ${v.qtdParcelas}x | Saldo Pendente: *${_mcEmpFmt(pend)}*\n` : '✅ À vista\n') +
+    (v.obs ? `📝 Obs: ${v.obs}` : '');
+  const tel = String(v.tel || '').replace(/\D/g, '');
+  const url = tel.length >= 8
+    ? `https://wa.me/${tel.startsWith('55') ? tel : '55' + tel}?text=${encodeURIComponent(txt)}`
+    : `https://wa.me/?text=${encodeURIComponent(txt)}`;
+  window.open(url, '_blank');
+}
+window.mcVeicEnviarZap = mcVeicEnviarZap;
+
+function mcVeicRender() {
+  ['todos', 'compra', 'venda'].forEach(f => {
+    const b = document.getElementById('mc-veic-filtro-' + f);
+    if (!b) return;
+    const at = _mcVeicFiltro === f;
+    b.style.borderWidth = at ? '1.5px' : '1px';
+    b.style.background = at ? (f === 'compra' ? 'rgba(56,189,248,0.22)' : (f === 'venda' ? 'rgba(16,185,129,0.22)' : 'rgba(251,191,36,0.22)')) : 'rgba(255,255,255,0.04)';
+  });
+
+  const todos = _mcVeicCarregar();
+  const totCompras = todos.filter(x => x.op === 'compra').reduce((s, x) => s + Number(x.total || 0), 0);
+  const totVendas = todos.filter(x => x.op === 'venda').reduce((s, x) => s + Number(x.total || 0), 0);
+  const totPend = todos.reduce((s, x) => s + (x.parcelas || []).filter(p => !p.pago).reduce((sp, p) => sp + Number(p.valor || 0), 0), 0);
+
+  const elC = document.getElementById('mc-veic-kpi-compras'); if (elC) elC.textContent = _mcEmpFmt(totCompras);
+  const elV = document.getElementById('mc-veic-kpi-vendas'); if (elV) elV.textContent = _mcEmpFmt(totVendas);
+  const elP = document.getElementById('mc-veic-kpi-pend'); if (elP) elP.textContent = _mcEmpFmt(totPend);
+
+  const filtrados = todos.filter(x => _mcVeicFiltro === 'todos' ? true : x.op === _mcVeicFiltro);
+  const cont = document.getElementById('mc-veic-lista');
+  if (!cont) return;
+  if (!filtrados.length) {
+    cont.innerHTML = `<div class="empty">Nenhum veículo cadastrado para este filtro.</div>`;
+    return;
+  }
+  cont.innerHTML = filtrados.map(v => {
+    const isVenda = v.op === 'venda';
+    const idE = esc(v.id).replace(/'/g, "\\'");
+    const parcLista = Array.isArray(v.parcelas) ? v.parcelas : [];
+    const pagas = parcLista.filter(p => p.pago).length;
+    const pend = parcLista.filter(p => !p.pago).reduce((s, p) => s + Number(p.valor || 0), 0);
+    return `
+      <div style="background:rgba(255,255,255,0.035);border:1px solid ${isVenda ? 'rgba(16,185,129,0.4)' : 'rgba(56,189,248,0.4)'};border-radius:12px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:14px;font-weight:900;color:#fff;">
+              🚗 ${esc(v.nome)}
+              <span style="font-size:10px;padding:2px 7px;border-radius:999px;background:${isVenda ? 'rgba(16,185,129,0.2)' : 'rgba(56,189,248,0.2)'};color:${isVenda ? '#4ade80' : '#7dd3fc'};">${isVenda ? '💰 VENDA' : '🛒 COMPRA'}</span>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${v.placa ? `Placa/Ano: ${esc(v.placa)} · ` : ''}${v.pessoa ? `Pessoa: ${esc(v.pessoa)} · ` : ''}📅 ${esc((v.data || '').split('-').reverse().join('/'))}</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">Total: <strong style="color:#fde68a;">${_mcEmpFmt(v.total)}</strong> · Entrada: <strong style="color:#4ade80;">${_mcEmpFmt(v.entrada)}</strong>${parcLista.length ? ` · Pend.: <strong style="color:#fbbf24;">${_mcEmpFmt(pend)}</strong> (${pagas}/${parcLista.length})` : ' · <strong>À vista</strong>'}</div>
+            ${v.obs ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">📝 ${esc(v.obs)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" onclick="mcVeicEnviarZap('${idE}')" style="padding:5px 9px;border-radius:7px;border:1px solid #25D366;background:rgba(37,211,102,0.16);color:#4ade80;font-size:11px;font-weight:800;cursor:pointer;">📲 Enviar</button>
+            <button type="button" onclick="mcVeicExcluir('${idE}')" style="padding:5px 8px;border-radius:7px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:11px;cursor:pointer;">🗑️</button>
+          </div>
+        </div>
+        ${parcLista.length ? `
+          <details style="margin-top:9px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:7px 9px;">
+            <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:#fde68a;">📋 Ver Parcelas (${pagas}/${parcLista.length} pagas)</summary>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;">
+              ${parcLista.map((p, idx) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;background:${p.pago ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.03)'};border:1px solid ${p.pago ? 'rgba(34,197,94,0.35)' : 'rgba(255,255,255,0.08)'};font-size:11px;">
+                  <span><strong>${p.num}/${parcLista.length}</strong> · ${esc((p.vencimento || '').split('-').reverse().join('/'))} · <strong>${_mcEmpFmt(p.valor)}</strong></span>
+                  <button type="button" onclick="mcVeicAlternarParcela('${idE}',${idx})" style="padding:3px 8px;border-radius:6px;border:1px solid ${p.pago ? 'rgba(255,255,255,0.2)' : '#22c55e'};background:${p.pago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${p.pago ? '#cbd5e1' : '#4ade80'};font-size:10px;font-weight:800;cursor:pointer;">${p.pago ? '↩️ Pendente' : '✅ Pagar'}</button>
+                </div>`).join('')}
+            </div>
+          </details>` : ''}
+      </div>`;
+  }).join('');
+}
+window.mcVeicRender = mcVeicRender;
 
 </script>
 
