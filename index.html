@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.197').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.198').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -10855,15 +10855,19 @@
           <input id="agenda-novo-tel" placeholder="(85) 99999-9999" oninput="atualizarBtnWhatsAppAgenda()" style="width:100%;padding:10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;font-family:var(--font);" />
         </div>
         <div class="field">
-          <label>Tipo de Atendimento</label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span>Tipo de Atendimento</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <label id="agenda-btn-tabela-visita" title="Marcar para incluir a tabela/imagem de Visita Técnica (R$ 150,00)" style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;border:1px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.1);color:#fde68a;font-size:10px;font-weight:800;cursor:pointer;text-transform:none;letter-spacing:0;margin:0;user-select:none;">
+                <input type="checkbox" id="agenda-enviar-tabela-visita" onchange="atualizarEstiloBtnTabelaVisitaAgenda()" style="width:12px;height:12px;margin:0;accent-color:#22c55e;cursor:pointer;" />
+                <span>Tabela Visita</span>
+              </label>
+              <button type="button" onclick="abrirPreviewTabelaVisitaAgenda()" title="Ver imagem da Tabela de Visita Técnica" style="padding:2px 5px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10px;cursor:pointer;line-height:1.2;">👁️</button>
+            </span>
+          </label>
           <select id="agenda-novo-tipo" style="width:100%;padding:10px;border-radius:8px;background:#080811;border:1px solid rgba(255,255,255,0.12);color:#fff;font-family:var(--font);">
             <option value="Medição Técnica">📏 Medição Técnica</option>
-            <option value="Instalação de Box">🚿 Instalação de Box</option>
-            <option value="Instalação de Vidro / Janela">🪟 Instalação Vidro/Janela</option>
-            <option value="Entrega de Espelho">🪞 Entrega de Espelho</option>
-            <option value="Manutenção / Regulagem">🔧 Manutenção / Regulagem</option>
-            <option value="Vistoria Técnica">📋 Vistoria Técnica</option>
-            <option value="Outro Atendimento">📍 Outro Atendimento</option>
+            <option value="Visita Técnica">👷 Visita Técnica</option>
           </select>
         </div>
       </div>
@@ -35821,7 +35825,11 @@ function gerarMensagemWhatsAppAgendamento(ev) {
   const linkZapReagenda = `${linkPortalConfirmacao}&acao=reagendar`;
   const linkZapAvalia = `${linkPortalConfirmacao}&acao=avaliar`;
 
-  return `Olá ${cliente}! 😊\n\nConfirmando o seu agendamento de *${tipo}* para o dia *${dataFmt}* às *${hora}* pela *${nomeEmpresa}*.${end ? '\n📍 Local: *' + end + '*' : ''}${obs ? '\n📝 Obs: ' + obs : ''}\n\n👉 *Escolha uma opção tocando no link:*:\n\n✅ *1. CONFIRMAR AGENDAMENTO:*\n👉 ${linkZapConfirma}\n\n🔄 *2. SOLICITAR REAGENDAMENTO:*\n👉 ${linkZapReagenda}\n\n⭐ *3. AVALIAR ATENDIMENTO:*\n👉 ${linkZapAvalia}\n\n📲 *Ou escolha pela página oficial:*\n👉 ${linkPortalConfirmacao}\n\n_Ao tocar em qualquer opção, nossa equipe é notificada na hora!_\n\nAgradecemos a preferência!\n*${nomeEmpresa}* 🏠`;
+  const tabelaBloco = ev.enviarTabelaVisita
+    ? `\n\n📋 *TABELA DE VISITA TÉCNICA — SD MÓVEIS PROJETADOS:*\n• Visita Técnica: *R$ 150,00*\n• Orçamento com leitura de projeto:\n  - Até 3 ambientes: *R$ 150,00*\n  - Apto completo: *R$ 300,00*\n• Criar projeto e fazer orçamento:\n  - Até 3 ambientes: *R$ 400,00*\n  - Apto completo: *R$ 700,00*\n⚠️ _Obs.: Valor da visita pago ao contratar a visita!_\n🖼️ Tabela: ${baseOrigin}${basePath}visita_tecnica_sd_moveis.jpg`
+    : '';
+
+  return `Olá ${cliente}! 😊\n\nConfirmando o seu agendamento de *${tipo}* para o dia *${dataFmt}* às *${hora}* pela *${nomeEmpresa}*.${end ? '\n📍 Local: *' + end + '*' : ''}${obs ? '\n📝 Obs: ' + obs : ''}${tabelaBloco}\n\n👉 *Escolha uma opção tocando no link:*:\n\n✅ *1. CONFIRMAR AGENDAMENTO:*\n👉 ${linkZapConfirma}\n\n🔄 *2. SOLICITAR REAGENDAMENTO:*\n👉 ${linkZapReagenda}\n\n⭐ *3. AVALIAR ATENDIMENTO:*\n👉 ${linkZapAvalia}\n\n📲 *Ou escolha pela página oficial:*\n👉 ${linkPortalConfirmacao}\n\n_Ao tocar em qualquer opção, nossa equipe é notificada na hora!_\n\nAgradecemos a preferência!\n*${nomeEmpresa}* 🏠`;
 }
 
 function iniciarLoopAlarme(ev, diffMinutos) {
@@ -37172,6 +37180,9 @@ function reagendarCompromissoAgenda(id) {
   document.getElementById('agenda-novo-tel').value = ev.tel || '';
   document.getElementById('agenda-novo-end').value = ev.end || '';
   document.getElementById('agenda-novo-tipo').value = ev.tipo || 'Medição Técnica';
+  const chkTabR = document.getElementById('agenda-enviar-tabela-visita');
+  if (chkTabR) chkTabR.checked = !!ev.enviarTabelaVisita;
+  if (typeof atualizarEstiloBtnTabelaVisitaAgenda === 'function') atualizarEstiloBtnTabelaVisitaAgenda();
   
   const hoje = new Date().toISOString().split('T')[0];
   document.getElementById('agenda-novo-data').value = hoje;
@@ -37248,6 +37259,9 @@ function abrirModalNovoCompromissoAgenda(id = null) {
         if (document.getElementById('agenda-novo-tel')) document.getElementById('agenda-novo-tel').value = ev.tel || '';
         if (document.getElementById('agenda-novo-end')) document.getElementById('agenda-novo-end').value = ev.end || '';
         if (document.getElementById('agenda-novo-tipo')) document.getElementById('agenda-novo-tipo').value = ev.tipo || 'Medição Técnica';
+        const chkTabE = document.getElementById('agenda-enviar-tabela-visita');
+        if (chkTabE) chkTabE.checked = !!ev.enviarTabelaVisita;
+        if (typeof atualizarEstiloBtnTabelaVisitaAgenda === 'function') atualizarEstiloBtnTabelaVisitaAgenda();
         if (document.getElementById('agenda-novo-data')) document.getElementById('agenda-novo-data').value = ev.data || '';
         if (document.getElementById('agenda-novo-hora')) document.getElementById('agenda-novo-hora').value = ev.hora || '09:00';
         if (document.getElementById('agenda-novo-obs')) document.getElementById('agenda-novo-obs').value = ev.obs || '';
@@ -37290,6 +37304,9 @@ function abrirModalNovoCompromissoAgenda(id = null) {
     if (document.getElementById('agenda-novo-tel')) document.getElementById('agenda-novo-tel').value = '';
     if (document.getElementById('agenda-novo-end')) document.getElementById('agenda-novo-end').value = '';
     if (document.getElementById('agenda-novo-tipo')) document.getElementById('agenda-novo-tipo').value = 'Medição Técnica';
+    const chkTabN = document.getElementById('agenda-enviar-tabela-visita');
+    if (chkTabN) chkTabN.checked = false;
+    if (typeof atualizarEstiloBtnTabelaVisitaAgenda === 'function') atualizarEstiloBtnTabelaVisitaAgenda();
     if (document.getElementById('agenda-novo-data')) document.getElementById('agenda-novo-data').value = new Date().toISOString().split('T')[0];
     if (document.getElementById('agenda-novo-hora')) document.getElementById('agenda-novo-hora').value = '09:00';
     if (document.getElementById('agenda-novo-obs')) document.getElementById('agenda-novo-obs').value = '';
@@ -37489,6 +37506,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
   const tel = document.getElementById('agenda-novo-tel').value.trim();
   const end = document.getElementById('agenda-novo-end').value.trim();
   const tipo = document.getElementById('agenda-novo-tipo').value;
+  const enviarTabelaVisita = !!(document.getElementById('agenda-enviar-tabela-visita') && document.getElementById('agenda-enviar-tabela-visita').checked);
   const data = document.getElementById('agenda-novo-data').value;
   const hora = document.getElementById('agenda-novo-hora').value;
   const obs = document.getElementById('agenda-novo-obs').value.trim();
@@ -37588,6 +37606,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
         tel,
         end,
         tipo,
+        enviarTabelaVisita,
         data,
         hora,
         obs,
@@ -37605,6 +37624,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
       tel,
       end,
       tipo,
+      enviarTabelaVisita,
       data,
       hora,
       obs,
@@ -37654,6 +37674,7 @@ function salvarNovoCompromissoAgenda(enviarWhatsApp = false, forcarConflito = fa
         id: editandoIdCompromisso || '',
         cliente,
         tipo,
+        enviarTabelaVisita,
         data,
         hora,
         end,
@@ -67484,6 +67505,43 @@ function renderDPrimeiraPanel() {
   }).join('');
 }
 window.renderDPrimeiraPanel = renderDPrimeiraPanel;
+
+function atualizarEstiloBtnTabelaVisitaAgenda() {
+  const chk = document.getElementById('agenda-enviar-tabela-visita');
+  const lbl = document.getElementById('agenda-btn-tabela-visita');
+  if (!chk || !lbl) return;
+  if (chk.checked) {
+    lbl.style.borderColor = '#22c55e';
+    lbl.style.background = 'rgba(34,197,94,0.22)';
+    lbl.style.color = '#4ade80';
+  } else {
+    lbl.style.borderColor = 'rgba(201,168,76,0.45)';
+    lbl.style.background = 'rgba(201,168,76,0.1)';
+    lbl.style.color = '#fde68a';
+  }
+}
+window.atualizarEstiloBtnTabelaVisitaAgenda = atualizarEstiloBtnTabelaVisitaAgenda;
+
+function abrirPreviewTabelaVisitaAgenda() {
+  let modal = document.getElementById('modal-preview-tabela-visita');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modal-preview-tabela-visita';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:1000005;background:rgba(0,0,0,0.86);align-items:center;justify-content:center;padding:14px;';
+    modal.innerHTML = `
+      <div style="width:100%;max-width:440px;background:#0e1020;border:1.5px solid rgba(201,168,76,0.55);border-radius:14px;padding:12px;box-shadow:0 16px 48px rgba(0,0,0,0.75);max-height:92vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13.5px;color:#fde68a;">📋 Tabela de Visita Técnica</strong>
+          <button type="button" onclick="document.getElementById('modal-preview-tabela-visita').style.display='none'" style="background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:18px;border-radius:8px;width:30px;height:30px;cursor:pointer;">×</button>
+        </div>
+        <img src="visita_tecnica_sd_moveis.jpg" alt="Tabela de Visita Técnica SD Móveis" style="width:100%;height:auto;border-radius:10px;display:block;" />
+      </div>`;
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    document.body.appendChild(modal);
+  }
+  modal.style.display = 'flex';
+}
+window.abrirPreviewTabelaVisitaAgenda = abrirPreviewTabelaVisitaAgenda;
 
 </script>
 
