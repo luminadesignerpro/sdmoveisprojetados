@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.196').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.197').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7572,7 +7572,7 @@
           </div>
           <div>
             <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor (R$) *</label>
-            <input type="text" id="dp-add-valor" inputmode="decimal" placeholder="20,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
+            <input type="text" id="dp-add-valor" inputmode="decimal" placeholder="Digite o valor (ex: 20,00)" oninput="const e=document.getElementById('dp-add-msg');if(e)e.style.display='none';this.style.borderColor='rgba(255,255,255,0.18)';" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
@@ -7597,6 +7597,7 @@
           <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Observação (opcional)</label>
           <input type="text" id="dp-add-obs" placeholder="Ex: Obra, marmita, bebida..." style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
         </div>
+        <div id="dp-add-msg" style="display:none;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.55);color:#fecaca;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:800;margin-bottom:10px;"></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
           <button type="button" onclick="dPrimeiraFecharFormAdd()" class="btn btn-sec btn-sm" style="padding:8px 14px;font-size:12px;">Cancelar</button>
           <button type="button" onclick="dPrimeiraSalvarNovoAlmoco()" class="btn btn-sm" style="padding:8px 16px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;">💾 Salvar</button>
@@ -67018,10 +67019,29 @@ function _dpSincronizarAlmocos() {
   return filtrados;
 }
 
+function _dpMostrarErroForm(msg, elFoco) {
+  const box = document.getElementById('dp-add-msg');
+  if (box) {
+    box.textContent = '⚠️ ' + msg;
+    box.style.display = 'block';
+  }
+  if (elFoco) {
+    elFoco.style.borderColor = '#ef4444';
+    try { elFoco.focus(); } catch(_) {}
+  }
+  if (typeof toast === 'function') toast(msg, 'erro');
+}
+
 function dPrimeiraAbrirFormAdd() {
   const form = document.getElementById('dp-form-add');
   if (!form) return;
   form.style.display = 'block';
+  const msg = document.getElementById('dp-add-msg');
+  if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
+  const elF = document.getElementById('dp-add-func');
+  const elV = document.getElementById('dp-add-valor');
+  if (elF) elF.style.borderColor = 'rgba(255,255,255,0.18)';
+  if (elV) elV.style.borderColor = 'rgba(255,255,255,0.18)';
   const dt = document.getElementById('dp-add-data');
   if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
   const dl = document.getElementById('dp-funcs-datalist');
@@ -67031,31 +67051,45 @@ function dPrimeiraAbrirFormAdd() {
       dl.innerHTML = funcs.map(f => `<option value="${esc(f.nome || f)}"></option>`).join('');
     } catch(_) {}
   }
-  const fInp = document.getElementById('dp-add-func');
-  if (fInp) setTimeout(() => fInp.focus(), 60);
+  if (elF) setTimeout(() => elF.focus(), 60);
 }
 window.dPrimeiraAbrirFormAdd = dPrimeiraAbrirFormAdd;
 
 function dPrimeiraFecharFormAdd() {
   const form = document.getElementById('dp-form-add');
   if (form) form.style.display = 'none';
+  const msg = document.getElementById('dp-add-msg');
+  if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
 }
 window.dPrimeiraFecharFormAdd = dPrimeiraFecharFormAdd;
 
 function dPrimeiraSalvarNovoAlmoco() {
-  const func = String((document.getElementById('dp-add-func') || {}).value || '').trim();
-  const data = String((document.getElementById('dp-add-data') || {}).value || '').trim() || new Date().toISOString().slice(0, 10);
-  const valor = _dpParseValor((document.getElementById('dp-add-valor') || {}).value || '0');
-  const forma = String((document.getElementById('dp-add-forma') || {}).value || 'Pix');
-  const status = String((document.getElementById('dp-add-status') || {}).value || 'Pendente');
-  const obs = String((document.getElementById('dp-add-obs') || {}).value || '').trim();
+  const elF = document.getElementById('dp-add-func');
+  const elD = document.getElementById('dp-add-data');
+  const elV = document.getElementById('dp-add-valor');
+  const elForma = document.getElementById('dp-add-forma');
+  const elSt = document.getElementById('dp-add-status');
+  const elO = document.getElementById('dp-add-obs');
+  const msgBox = document.getElementById('dp-add-msg');
+
+  if (msgBox) { msgBox.style.display = 'none'; msgBox.textContent = ''; }
+  if (elF) elF.style.borderColor = 'rgba(255,255,255,0.18)';
+  if (elV) elV.style.borderColor = 'rgba(255,255,255,0.18)';
+
+  const func = String(elF ? elF.value : '').trim();
+  const data = String(elD ? elD.value : '').trim() || new Date().toISOString().slice(0, 10);
+  const valorRaw = String(elV ? elV.value : '').trim();
+  const valor = _dpParseValor(valorRaw);
+  const forma = String(elForma ? elForma.value : 'Pix');
+  const status = String(elSt ? elSt.value : 'Pendente');
+  const obs = String(elO ? elO.value : '').trim();
 
   if (!func) {
-    if (typeof toast === 'function') toast('Informe o nome do funcionário/pessoa.', 'erro');
+    _dpMostrarErroForm('Informe o nome do funcionário / pessoa.', elF);
     return;
   }
-  if (valor <= 0) {
-    if (typeof toast === 'function') toast('Informe um valor válido maior que zero.', 'erro');
+  if (!valorRaw || valor <= 0) {
+    _dpMostrarErroForm('Digite o valor em R$ (ex: 20,00) antes de salvar.', elV);
     return;
   }
 
@@ -67073,14 +67107,20 @@ function dPrimeiraSalvarNovoAlmoco() {
     obra: '',
     obs
   });
-  _dpSalvarManuais(manuais);
 
-  const elF = document.getElementById('dp-add-func'); if (elF) elF.value = '';
-  const elV = document.getElementById('dp-add-valor'); if (elV) elV.value = '';
-  const elO = document.getElementById('dp-add-obs'); if (elO) elO.value = '';
+  try {
+    localStorage.setItem(DP_MANUAIS_KEY, JSON.stringify(manuais));
+  } catch (err) {
+    _dpMostrarErroForm('Não foi possível salvar no armazenamento do aparelho.', elV);
+    return;
+  }
+
+  if (elF) elF.value = '';
+  if (elV) elV.value = '';
+  if (elO) elO.value = '';
   dPrimeiraFecharFormAdd();
   renderDPrimeiraPanel();
-  if (typeof toast === 'function') toast('✅ Almoço adicionado em D primeira!', 'ok');
+  if (typeof toast === 'function') toast('✅ Almoço salvo em D primeira!', 'ok');
 }
 window.dPrimeiraSalvarNovoAlmoco = dPrimeiraSalvarNovoAlmoco;
 
