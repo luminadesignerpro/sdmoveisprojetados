@@ -21635,6 +21635,7 @@
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <strong style="font-size:14px;color:#facc15;">${_fpixFmtBRL(_fpixParseMoney(b.valor || '0'))}</strong>
                       ${renderLinhaStatus(isFalta, isPago, b.id, b.criadoEm, 'diaria')}
+                      <button type="button" onclick="sffAbrirModalEditarItem('${_fpixEsc(b.id || '')}','${_fpixEsc(b.criadoEm || '')}','diaria')" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:800;cursor:pointer;">✏️ Editar</button>
                     </div>
                   </div>
                 </div>`;
@@ -21703,6 +21704,7 @@
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <strong style="color:#f87171;font-size:14px;">${_fpixFmtBRL(_fpixParseMoney(b.almoco.valor || '0'))}</strong>
                       ${renderLinhaStatus(false, isPago, b.id, b.criadoEm, 'almoco')}
+                      <button type="button" onclick="sffAbrirModalEditarItem('${_fpixEsc(b.id || '')}','${_fpixEsc(b.criadoEm || '')}','almoco')" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;border-radius:7px;font-size:10.5px;font-weight:800;cursor:pointer;">✏️ Editar</button>
                     </div>
                   </div>`;
               }).join('')
@@ -21763,6 +21765,210 @@
           setTimeout(() => { try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) { } }, 60);
         }
       }
+
+      window._sffEditCtx = null;
+
+      function _sffGarantirModalEditarItem() {
+        let modal = document.getElementById('sff-modal-editar-item');
+        if (modal) return modal;
+        modal = document.createElement('div');
+        modal.id = 'sff-modal-editar-item';
+        modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.78);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:14px;';
+        modal.innerHTML = `
+          <div style="width:100%;max-width:440px;background:#0f111f;border:1.5px solid rgba(56,189,248,0.5);border-radius:16px;padding:16px;color:#fff;box-shadow:0 16px 48px rgba(0,0,0,0.65);max-height:90vh;overflow-y:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong id="sff-edit-titulo" style="font-size:15px;color:#7dd3fc;">✏️ Editar Registro</strong>
+              <button type="button" onclick="sffFecharModalEditarItem()" style="background:transparent;border:none;color:#94a3b8;font-size:22px;cursor:pointer;line-height:1;">×</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <div>
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Data</label>
+                <input type="text" id="sff-edit-data" placeholder="DD/MM/AAAA" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;" />
+              </div>
+              <div id="sff-edit-wrap-jornada">
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Tipo / Jornada</label>
+                <select id="sff-edit-jornada" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;">
+                  <option value="integral">☀️ Diária Integral</option>
+                  <option value="meio_manha">☀️ Meio Dia (Manhã)</option>
+                  <option value="meio_tarde">🌆 Meio Dia (Tarde)</option>
+                  <option value="hora_extra">⏰ Hora Extra</option>
+                  <option value="falta">🚫 Falta Justificada</option>
+                </select>
+              </div>
+              <div id="sff-edit-wrap-restaurante" style="display:none;">
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Restaurante</label>
+                <input type="text" id="sff-edit-restaurante" placeholder="Ex: D primeira" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;" />
+              </div>
+              <div id="sff-edit-wrap-forma" style="display:none;">
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Forma de Pagamento</label>
+                <select id="sff-edit-forma" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;">
+                  <option value="Pix">⚡ Pix</option>
+                  <option value="Dinheiro">💵 Dinheiro</option>
+                  <option value="Cartão Débito">💳 Cartão Débito</option>
+                  <option value="Cartão Crédito">💳 Cartão Crédito</option>
+                  <option value="Pago pela Empresa">🏢 Pago pela Empresa</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Cliente / Obra</label>
+                <input type="text" id="sff-edit-cliente" placeholder="Nome do cliente ou obra" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor (R$)</label>
+                <input type="text" id="sff-edit-valor" inputmode="decimal" placeholder="0,00" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Status</label>
+                <select id="sff-edit-status" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;">
+                  <option value="Pendente">⏳ Pendente</option>
+                  <option value="Pago">✅ Pago</option>
+                </select>
+              </div>
+              <div id="sff-edit-wrap-desc">
+                <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Descrição / Observação</label>
+                <input type="text" id="sff-edit-desc" placeholder="Observação opcional" style="width:100%;box-sizing:border-box;background:#080912;border:1px solid rgba(255,255,255,0.2);border-radius:9px;padding:9px 10px;color:#fff;font-size:13px;" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+              <button type="button" onclick="sffFecharModalEditarItem()" style="padding:9px 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer;">Cancelar</button>
+              <button type="button" onclick="sffSalvarEdicaoItem()" style="padding:9px 16px;border-radius:9px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#080811;font-size:12.5px;font-weight:900;cursor:pointer;">💾 Salvar Alterações</button>
+            </div>
+          </div>`;
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) sffFecharModalEditarItem(); });
+        document.body.appendChild(modal);
+        return modal;
+      }
+
+      function sffAbrirModalEditarItem(batidaId, criadoEmFallback, campo) {
+        const r = window._sffResumoAtual;
+        if (!r || !r.colab) return;
+        let registros = [];
+        try {
+          registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+          if (!Array.isArray(registros)) registros = [];
+        } catch (_) { registros = []; }
+
+        const idx = registros.findIndex(b => {
+          if (!b) return false;
+          if (batidaId && String(b.id || '') === String(batidaId)) return true;
+          if (criadoEmFallback && String(b.criadoEm || '') === String(criadoEmFallback) && _sffBatidaPertenceAoColab(b, r.colab)) return true;
+          return false;
+        });
+        if (idx === -1) return;
+        const alvo = registros[idx];
+        const ehAlmoco = campo === 'almoco';
+
+        const modal = _sffGarantirModalEditarItem();
+        window._sffEditCtx = { batidaId, criadoEmFallback, campo };
+
+        document.getElementById('sff-edit-titulo').textContent = ehAlmoco ? '✏️ Editar Almoço / Refeição' : '✏️ Editar Diária / Ponto';
+        document.getElementById('sff-edit-data').value = alvo.dataFormatada || alvo.data || '';
+        document.getElementById('sff-edit-cliente').value = alvo.cliente || '';
+        document.getElementById('sff-edit-wrap-jornada').style.display = ehAlmoco ? 'none' : 'block';
+        document.getElementById('sff-edit-wrap-desc').style.display = ehAlmoco ? 'none' : 'block';
+        document.getElementById('sff-edit-wrap-restaurante').style.display = ehAlmoco ? 'block' : 'none';
+        document.getElementById('sff-edit-wrap-forma').style.display = ehAlmoco ? 'block' : 'none';
+
+        if (ehAlmoco) {
+          const alm = alvo.almoco || {};
+          document.getElementById('sff-edit-restaurante').value = alm.restaurante || 'Restaurante';
+          const fSel = document.getElementById('sff-edit-forma');
+          const fVal = alm.forma || 'Pix';
+          if (fSel && !Array.from(fSel.options).some(o => o.value === fVal)) {
+            const opt = document.createElement('option');
+            opt.value = fVal;
+            opt.textContent = fVal;
+            fSel.appendChild(opt);
+          }
+          if (fSel) fSel.value = fVal;
+          document.getElementById('sff-edit-valor').value = String(alm.valor || '0,00');
+          document.getElementById('sff-edit-status').value = String(alm.status || '').toLowerCase().includes('pago') ? 'Pago' : 'Pendente';
+        } else {
+          const jVal = alvo.jornada || 'integral';
+          const jSel = document.getElementById('sff-edit-jornada');
+          if (jSel) jSel.value = ['integral', 'meio_manha', 'meio_tarde', 'hora_extra', 'falta'].includes(jVal) ? jVal : 'integral';
+          document.getElementById('sff-edit-valor').value = String(alvo.valor || '0,00');
+          document.getElementById('sff-edit-status').value = String(alvo.statusPagamento || '').toLowerCase().includes('pago') ? 'Pago' : 'Pendente';
+          document.getElementById('sff-edit-desc').value = alvo.descricao || '';
+        }
+
+        modal.style.display = 'flex';
+      }
+      window.sffAbrirModalEditarItem = sffAbrirModalEditarItem;
+
+      function sffFecharModalEditarItem() {
+        const modal = document.getElementById('sff-modal-editar-item');
+        if (modal) modal.style.display = 'none';
+        window._sffEditCtx = null;
+      }
+      window.sffFecharModalEditarItem = sffFecharModalEditarItem;
+
+      async function sffSalvarEdicaoItem() {
+        const ctx = window._sffEditCtx;
+        const r = window._sffResumoAtual;
+        if (!ctx || !r || !r.colab) return;
+        let registros = [];
+        try {
+          registros = JSON.parse(localStorage.getItem('sdv_batidas_ponto') || '[]');
+          if (!Array.isArray(registros)) registros = [];
+        } catch (_) { registros = []; }
+
+        const alvo = registros.find(b => {
+          if (!b) return false;
+          if (ctx.batidaId && String(b.id || '') === String(ctx.batidaId)) return true;
+          if (ctx.criadoEmFallback && String(b.criadoEm || '') === String(ctx.criadoEmFallback) && _sffBatidaPertenceAoColab(b, r.colab)) return true;
+          return false;
+        });
+        if (!alvo) {
+          sffFecharModalEditarItem();
+          return;
+        }
+
+        const dataTxt = String(document.getElementById('sff-edit-data').value || '').trim();
+        const cliTxt = String(document.getElementById('sff-edit-cliente').value || '').trim();
+        const valNum = _fpixParseMoney(document.getElementById('sff-edit-valor').value || '0');
+        const valFmt = valNum.toFixed(2).replace('.', ',');
+        const stTxt = String(document.getElementById('sff-edit-status').value || 'Pendente');
+
+        if (dataTxt) {
+          alvo.dataFormatada = dataTxt;
+          const mIso = dataTxt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+          if (mIso) alvo.data = `${mIso[3]}-${mIso[2]}-${mIso[1]}`;
+        }
+        alvo.cliente = cliTxt;
+
+        if (ctx.campo === 'almoco') {
+          if (!alvo.almoco || typeof alvo.almoco !== 'object') alvo.almoco = {};
+          alvo.almoco.restaurante = String(document.getElementById('sff-edit-restaurante').value || 'Restaurante').trim() || 'Restaurante';
+          alvo.almoco.forma = String(document.getElementById('sff-edit-forma').value || 'Pix');
+          alvo.almoco.valor = valFmt;
+          alvo.almoco.status = stTxt;
+        } else {
+          const jVal = String(document.getElementById('sff-edit-jornada').value || 'integral');
+          const mapaTxt = {
+            integral: 'Diária Integral',
+            meio_manha: 'Meio Dia (Manhã)',
+            meio_tarde: 'Meio Dia (Tarde)',
+            hora_extra: 'Hora Extra',
+            falta: 'Falta Justificada'
+          };
+          alvo.jornada = jVal;
+          alvo.jornadaTexto = mapaTxt[jVal] || 'Diária Integral';
+          alvo.valor = valFmt;
+          alvo.statusPagamento = stTxt;
+          alvo.descricao = String(document.getElementById('sff-edit-desc').value || '').trim();
+        }
+
+        localStorage.setItem('sdv_batidas_ponto', JSON.stringify(registros));
+        try { window.dispatchEvent(new Event('storage')); } catch (_) { }
+        sffFecharModalEditarItem();
+        await renderizarSetorFinanceiroFuncionarios();
+        if (typeof renderizarMeuSetorFinanceiro === 'function') { try { renderizarMeuSetorFinanceiro(); } catch (_) { } }
+        if (typeof mostrarToastNotificacao === 'function') {
+          mostrarToastNotificacao('Registro Editado', 'Alterações salvas com sucesso!', '✅');
+        }
+      }
+      window.sffSalvarEdicaoItem = sffSalvarEdicaoItem;
 
       async function sffAlternarStatusPagamentoItem(batidaId, criadoEmFallback, campo) {
         const r = window._sffResumoAtual;
