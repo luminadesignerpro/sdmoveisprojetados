@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.194').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.195').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -7548,27 +7548,167 @@
           <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;">Todo almoço registrado no restaurante <strong style="color:#fda4af;">D primeira</strong> é copiado automaticamente para este painel.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="dPrimeiraAbrirFormAdd()" class="btn btn-sm" style="padding:8px 13px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;">➕ Adicionar</button>
           <button type="button" onclick="dPrimeiraSincronizarManual()" class="btn btn-sec btn-sm" style="padding:8px 12px;font-size:11.5px;font-weight:800;border-color:rgba(251,113,133,0.5);color:#fecdd3;">🔄 Sincronizar</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
-        <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.12);border-radius:11px;padding:10px 12px;">
-          <div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Total de Almoços</div>
-          <div id="dp-kpi-qtd" style="font-size:18px;font-weight:900;color:#fff;margin-top:2px;">0</div>
+      <!-- Formulário Adicionar Almoço D primeira -->
+      <div id="dp-form-add" style="display:none;background:rgba(8,8,17,0.92);border:1.5px solid rgba(16,185,129,0.45);border-radius:14px;padding:14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:13.5px;color:#4ade80;">➕ Adicionar Almoço — D primeira</strong>
+          <button type="button" onclick="dPrimeiraFecharFormAdd()" style="background:transparent;border:none;color:#94a3b8;font-size:18px;cursor:pointer;line-height:1;">×</button>
         </div>
-        <div style="background:rgba(34,197,94,0.09);border:1px solid rgba(34,197,94,0.35);border-radius:11px;padding:10px 12px;">
-          <div style="font-size:10px;font-weight:800;color:#4ade80;text-transform:uppercase;">✅ Pagos</div>
-          <div id="dp-kpi-pago" style="font-size:18px;font-weight:900;color:#4ade80;margin-top:2px;">R$ 0,00</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Funcionário / Pessoa *</label>
+            <input type="text" id="dp-add-func" list="dp-funcs-datalist" placeholder="Ex: João Pablo" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
+            <datalist id="dp-funcs-datalist"></datalist>
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Data *</label>
+            <input type="date" id="dp-add-data" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Valor (R$) *</label>
+            <input type="text" id="dp-add-valor" inputmode="decimal" placeholder="20,00" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
+          </div>
         </div>
-        <div style="background:rgba(234,179,8,0.09);border:1px solid rgba(234,179,8,0.35);border-radius:11px;padding:10px 12px;">
-          <div style="font-size:10px;font-weight:800;color:#fde047;text-transform:uppercase;">⏳ Pendentes</div>
-          <div id="dp-kpi-pendente" style="font-size:18px;font-weight:900;color:#fde047;margin-top:2px;">R$ 0,00</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Forma de Pagamento</label>
+            <select id="dp-add-forma" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;">
+              <option value="Pix">⚡ Pix</option>
+              <option value="Dinheiro">💵 Dinheiro</option>
+              <option value="Cartão Débito">💳 Cartão Débito</option>
+              <option value="Cartão Crédito">💳 Cartão Crédito</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Status</label>
+            <select id="dp-add-status" style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;">
+              <option value="Pendente">⏳ Pendente</option>
+              <option value="Pago">✅ Pago</option>
+            </select>
+          </div>
         </div>
-        <div style="background:rgba(251,113,133,0.1);border:1px solid rgba(251,113,133,0.38);border-radius:11px;padding:10px 12px;">
-          <div style="font-size:10px;font-weight:800;color:#fda4af;text-transform:uppercase;">Valor Total</div>
-          <div id="dp-kpi-total" style="font-size:18px;font-weight:900;color:#fecdd3;margin-top:2px;">R$ 0,00</div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block;font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:3px;text-transform:uppercase;">Observação (opcional)</label>
+          <input type="text" id="dp-add-obs" placeholder="Ex: Obra, marmita, bebida..." style="width:100%;box-sizing:border-box;background:#0e1020;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;" />
         </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="dPrimeiraFecharFormAdd()" class="btn btn-sec btn-sm" style="padding:8px 14px;font-size:12px;">Cancelar</button>
+          <button type="button" onclick="dPrimeiraSalvarNovoAlmoco()" class="btn btn-sm" style="padding:8px 16px;font-size:12px;font-weight:900;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;">💾 Salvar</button>
+        </div>
+      </div>
+
+      <!-- Resumo Financeiro estilo Portal do Cliente (Imagem 2) -->
+      <div style="background:rgba(10,11,20,0.88);border:1.5px solid rgba(201,168,76,0.38);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px 14px;">
+          <div style="font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.04em;">Valor Total</div>
+          <div id="dp-kpi-total" style="font-size:24px;font-weight:900;color:#fde68a;margin-top:2px;">R$ 0,00</div>
+          <div id="dp-kpi-qtd-sub" style="font-size:11.5px;color:#94a3b8;margin-top:2px;">0 almoço(s) registrado(s)</div>
+        </div>
+        <div style="background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.32);border-radius:12px;padding:12px 14px;">
+          <div style="font-size:10.5px;font-weight:800;color:#4ade80;text-transform:uppercase;letter-spacing:0.04em;">Valor Pago</div>
+          <div id="dp-kpi-pago" style="font-size:24px;font-weight:900;color:#4ade80;margin-top:2px;">R$ 0,00</div>
+          <div id="dp-kpi-pago-sub" style="font-size:11.5px;color:#4ade80;margin-top:2px;font-weight:700;">Quitado</div>
+        </div>
+        <div style="background:rgba(234,179,8,0.06);border:1px solid rgba(234,179,8,0.3);border-radius:12px;padding:12px 14px;">
+          <div style="font-size:10.5px;font-weight:800;color:#fde047;text-transform:uppercase;letter-spacing:0.04em;">Saldo Restante a Pagar</div>
+          <div id="dp-kpi-pendente" style="font-size:24px;font-weight:900;color:#fff;margin-top:2px;">R$ 0,00</div>
+          <div id="dp-kpi-pend-sub" style="font-size:11.5px;color:#fde047;margin-top:2px;font-weight:700;">Pendente de pagamento</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px 14px;">
+          <div style="font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Forma de Pagamento</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+            <button type="button" id="dp-forma-btn-pix" onclick="dPrimeiraSelecionarForma('pix')" style="padding:9px 6px;border-radius:10px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.2);color:#4ade80;font-size:12px;font-weight:900;cursor:pointer;">⚡ PIX</button>
+            <button type="button" id="dp-forma-btn-dinheiro" onclick="dPrimeiraSelecionarForma('dinheiro')" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer;">💵 Dinheiro</button>
+            <button type="button" id="dp-forma-btn-cartao" onclick="dPrimeiraSelecionarForma('cartao')" style="padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer;">💳 Cartão</button>
+          </div>
+          <div id="dp-forma-sub" style="font-size:11px;color:#94a3b8;margin-top:7px;">Restaurante D primeira · Selecionado: <strong style="color:#fff;">PIX</strong></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:5px;">
+            <strong style="color:#fff;">Progresso do Pagamento</strong>
+            <strong id="dp-progresso-txt" style="color:#4ade80;">0% Pago</strong>
+          </div>
+          <div style="width:100%;height:9px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+            <div id="dp-progresso-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#4ade80);border-radius:999px;transition:width 0.3s ease;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Forma de Pagamento + Comprovante estilo Portal do Cliente (Imagem 3) -->
+      <div style="background:linear-gradient(160deg,rgba(16,185,129,0.1),rgba(10,12,22,0.96));border:1.5px solid rgba(34,197,94,0.38);border-radius:16px;padding:15px;margin-bottom:14px;">
+        <!-- Bloco PIX -->
+        <div id="dp-bloco-pix">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(34,197,94,0.2);border:1px solid rgba(34,197,94,0.5);display:flex;align-items:center;justify-content:center;font-size:18px;">⚡</div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:900;color:#fff;">Pagamento via PIX</div>
+              <div style="font-size:11px;color:#94a3b8;">Restaurante D primeira · Chave Oficial</div>
+            </div>
+            <button type="button" onclick="dPrimeiraEditarChavePix()" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10.5px;font-weight:800;cursor:pointer;">✏️ Chave</button>
+          </div>
+          <div style="background:rgba(0,0,0,0.42);border:1px dashed rgba(34,197,94,0.5);border-radius:12px;padding:12px;margin-bottom:12px;">
+            <div style="font-size:10px;font-weight:800;color:#4ade80;text-transform:uppercase;">Chave PIX Oficial:</div>
+            <div id="dp-pix-chave-txt" style="font-size:18px;font-weight:900;color:#fff;letter-spacing:0.03em;margin:3px 0;">85985749686</div>
+            <div id="dp-pix-fav-txt" style="font-size:11px;color:#cbd5e1;margin-bottom:9px;">Favorecido: D primeira</div>
+            <button type="button" onclick="dPrimeiraCopiarChavePix()" style="width:100%;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:13px;font-weight:900;cursor:pointer;">📋 Copiar Chave PIX</button>
+          </div>
+        </div>
+
+        <!-- Bloco Dinheiro -->
+        <div id="dp-bloco-dinheiro" style="display:none;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(234,179,8,0.2);border:1px solid rgba(234,179,8,0.5);display:flex;align-items:center;justify-content:center;font-size:18px;">💵</div>
+            <div>
+              <div style="font-size:15px;font-weight:900;color:#fff;">Pagamento em Dinheiro</div>
+              <div style="font-size:11px;color:#94a3b8;">Informe o valor pago em espécie para quitar pendentes</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="dp-pag-dinheiro-val" inputmode="decimal" placeholder="Valor em R$ (ex: 20,00)" style="flex:1;min-width:140px;background:#080811;border:1px solid rgba(234,179,8,0.45);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;outline:none;" />
+            <button type="button" onclick="dPrimeiraQuitarPorForma('Dinheiro')" style="padding:9px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#ca8a04,#eab308);color:#080811;font-size:12px;font-weight:900;cursor:pointer;">✅ Registrar Dinheiro</button>
+          </div>
+        </div>
+
+        <!-- Bloco Cartão -->
+        <div id="dp-bloco-cartao" style="display:none;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.5);display:flex;align-items:center;justify-content:center;font-size:18px;">💳</div>
+            <div>
+              <div style="font-size:15px;font-weight:900;color:#fff;">Pagamento no Cartão</div>
+              <div style="font-size:11px;color:#94a3b8;">Escolha Débito ou Crédito e registre o pagamento</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" id="dp-cartao-debito" onclick="dPrimeiraSelecionarTipoCartao('Cartão Débito')" style="flex:1;padding:7px;border-radius:8px;border:1.5px solid #38bdf8;background:rgba(56,189,248,0.22);color:#bae6fd;font-size:11.5px;font-weight:800;cursor:pointer;">Débito</button>
+            <button type="button" id="dp-cartao-credito" onclick="dPrimeiraSelecionarTipoCartao('Cartão Crédito')" style="flex:1;padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;">Crédito</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="dp-pag-cartao-val" inputmode="decimal" placeholder="Valor em R$ (ex: 20,00)" style="flex:1;min-width:140px;background:#080811;border:1px solid rgba(56,189,248,0.45);border-radius:9px;padding:9px 11px;color:#fff;font-size:13px;outline:none;" />
+            <button type="button" onclick="dPrimeiraQuitarPorForma(_dpTipoCartao)" style="padding:9px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#080811;font-size:12px;font-weight:900;cursor:pointer;">✅ Registrar Cartão</button>
+          </div>
+        </div>
+
+        <!-- Enviar & Ler Comprovante -->
+        <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px;margin-bottom:10px;">
+          <div style="font-size:13px;font-weight:900;color:#fff;margin-bottom:3px;">🧾 Enviar &amp; Ler Comprovante</div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:9px;">Busque o arquivo PDF ou foto do comprovante para anexar e registrar o pagamento.</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <button type="button" onclick="document.getElementById('dp-inp-pdf').click()" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(59,130,246,0.5);background:rgba(30,58,138,0.42);color:#dbeafe;font-size:12.5px;font-weight:800;cursor:pointer;">📁 Buscar Arquivo (PDF)</button>
+            <button type="button" onclick="document.getElementById('dp-inp-foto').click()" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(234,179,8,0.5);background:rgba(113,63,18,0.35);color:#fef08a;font-size:12.5px;font-weight:800;cursor:pointer;">🖼️ Buscar Foto</button>
+            <button type="button" onclick="document.getElementById('dp-inp-camera').click()" style="width:100%;padding:10px;border-radius:10px;border:1px solid rgba(34,197,94,0.5);background:rgba(20,83,45,0.45);color:#bbf7d0;font-size:12.5px;font-weight:800;cursor:pointer;">📸 Tirar Foto</button>
+          </div>
+          <input type="file" id="dp-inp-pdf" accept="application/pdf,.pdf" style="display:none;" onchange="dPrimeiraAoAnexarComprovante(event)" />
+          <input type="file" id="dp-inp-foto" accept="image/*" style="display:none;" onchange="dPrimeiraAoAnexarComprovante(event)" />
+          <input type="file" id="dp-inp-camera" accept="image/*" capture="environment" style="display:none;" onchange="dPrimeiraAoAnexarComprovante(event)" />
+          <div id="dp-comprovante-preview" style="display:none;margin-top:9px;background:rgba(255,255,255,0.04);border:1px solid rgba(34,197,94,0.35);border-radius:9px;padding:8px 10px;font-size:11.5px;color:#cbd5e1;"></div>
+        </div>
+
+        <button type="button" onclick="dPrimeiraEnviarWhatsApp()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(34,197,94,0.55);background:rgba(20,83,45,0.55);color:#dcfce7;font-size:13px;font-weight:900;cursor:pointer;">📱 Enviar Comprovante no WhatsApp</button>
       </div>
 
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
@@ -66771,10 +66911,15 @@ async function renderFotosContasPanel() {
 window.renderFotosContasPanel = renderFotosContasPanel;
 
 // ══════════════════════════════════════════════
-//  PAINEL D PRIMEIRA — CÓPIA AUTOMÁTICA DOS ALMOÇOS DO RESTAURANTE "D PRIMEIRA"
+//  PAINEL D PRIMEIRA — CÓPIA AUTOMÁTICA + ADICIONAR + FORMA DE PAGAMENTO (PIX / DINHEIRO / CARTÃO)
 // ══════════════════════════════════════════════
 const DP_STORAGE_KEY = 'sdv_d_primeira_almocos';
+const DP_MANUAIS_KEY = 'sdv_d_primeira_manuais';
+const DP_PIX_CFG_KEY = 'sdv_d_primeira_pix_cfg';
+const DP_COMP_KEY = 'sdv_d_primeira_comprovante';
 let _dpFiltroAtual = 'todos';
+let _dpFormaAtiva = 'pix';
+let _dpTipoCartao = 'Cartão Débito';
 
 function _dpNormTexto(str) {
   return String(str || '')
@@ -66785,10 +66930,40 @@ function _dpNormTexto(str) {
     .trim();
 }
 
+function _dpParseValor(v) {
+  const s = String(v || '0').replace(/[^\d,\.]/g, '').trim();
+  if (!s) return 0;
+  if (s.includes(',')) return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+  return parseFloat(s) || 0;
+}
+
 function _dpEhRestauranteDPrimeira(reg) {
   if (!reg) return false;
   const alvo = _dpNormTexto((reg.restauranteNome || '') + ' ' + (reg.local || ''));
   return alvo.includes('d primeira') || alvo.includes('dprimeira');
+}
+
+function _dpCarregarManuais() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(DP_MANUAIS_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(_) {
+    return [];
+  }
+}
+
+function _dpSalvarManuais(arr) {
+  try {
+    localStorage.setItem(DP_MANUAIS_KEY, JSON.stringify(Array.isArray(arr) ? arr : []));
+  } catch(_) {}
+}
+
+function _dpObterPixCfg() {
+  try {
+    const cfg = JSON.parse(localStorage.getItem(DP_PIX_CFG_KEY) || 'null');
+    if (cfg && cfg.chave) return cfg;
+  } catch(_) {}
+  return { chave: '85985749686', favorecido: 'D primeira' };
 }
 
 function _dpSincronizarAlmocos() {
@@ -66799,7 +66974,7 @@ function _dpSincronizarAlmocos() {
       : [];
   } catch(_) {}
 
-  const filtrados = (Array.isArray(regs) ? regs : [])
+  const auto = (Array.isArray(regs) ? regs : [])
     .filter(_dpEhRestauranteDPrimeira)
     .map(r => {
       const restNome = (typeof _extrairNomeRestauranteLimpo === 'function'
@@ -66820,6 +66995,15 @@ function _dpSincronizarAlmocos() {
       };
     });
 
+  const manuais = _dpCarregarManuais().map(m => ({
+    ...m,
+    origem: 'dp_manual',
+    restaurante: 'D primeira',
+    valor: Number(m.valor || 0),
+    isPago: String(m.statusPagamento || '').toLowerCase().includes('pago')
+  }));
+
+  const filtrados = [...manuais, ...auto];
   filtrados.sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
 
   try {
@@ -66828,6 +67012,255 @@ function _dpSincronizarAlmocos() {
 
   return filtrados;
 }
+
+function dPrimeiraAbrirFormAdd() {
+  const form = document.getElementById('dp-form-add');
+  if (!form) return;
+  form.style.display = 'block';
+  const dt = document.getElementById('dp-add-data');
+  if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+  const dl = document.getElementById('dp-funcs-datalist');
+  if (dl && typeof obterFuncionariosCadastrados === 'function') {
+    try {
+      const funcs = obterFuncionariosCadastrados() || [];
+      dl.innerHTML = funcs.map(f => `<option value="${esc(f.nome || f)}"></option>`).join('');
+    } catch(_) {}
+  }
+  const fInp = document.getElementById('dp-add-func');
+  if (fInp) setTimeout(() => fInp.focus(), 60);
+}
+window.dPrimeiraAbrirFormAdd = dPrimeiraAbrirFormAdd;
+
+function dPrimeiraFecharFormAdd() {
+  const form = document.getElementById('dp-form-add');
+  if (form) form.style.display = 'none';
+}
+window.dPrimeiraFecharFormAdd = dPrimeiraFecharFormAdd;
+
+function dPrimeiraSalvarNovoAlmoco() {
+  const func = String((document.getElementById('dp-add-func') || {}).value || '').trim();
+  const data = String((document.getElementById('dp-add-data') || {}).value || '').trim() || new Date().toISOString().slice(0, 10);
+  const valor = _dpParseValor((document.getElementById('dp-add-valor') || {}).value || '0');
+  const forma = String((document.getElementById('dp-add-forma') || {}).value || 'Pix');
+  const status = String((document.getElementById('dp-add-status') || {}).value || 'Pendente');
+  const obs = String((document.getElementById('dp-add-obs') || {}).value || '').trim();
+
+  if (!func) {
+    if (typeof toast === 'function') toast('Informe o nome do funcionário/pessoa.', 'erro');
+    return;
+  }
+  if (valor <= 0) {
+    if (typeof toast === 'function') toast('Informe um valor válido maior que zero.', 'erro');
+    return;
+  }
+
+  const manuais = _dpCarregarManuais();
+  manuais.unshift({
+    id: 'dp_man_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    origem: 'dp_manual',
+    restaurante: 'D primeira',
+    funcNome: func,
+    data,
+    forma,
+    valor,
+    isPago: status.toLowerCase().includes('pago'),
+    statusPagamento: status,
+    obra: '',
+    obs
+  });
+  _dpSalvarManuais(manuais);
+
+  const elF = document.getElementById('dp-add-func'); if (elF) elF.value = '';
+  const elV = document.getElementById('dp-add-valor'); if (elV) elV.value = '';
+  const elO = document.getElementById('dp-add-obs'); if (elO) elO.value = '';
+  dPrimeiraFecharFormAdd();
+  renderDPrimeiraPanel();
+  if (typeof toast === 'function') toast('✅ Almoço adicionado em D primeira!', 'ok');
+}
+window.dPrimeiraSalvarNovoAlmoco = dPrimeiraSalvarNovoAlmoco;
+
+function dPrimeiraExcluirManual(id) {
+  if (!confirm('Deseja excluir este lançamento manual de D primeira?')) return;
+  const manuais = _dpCarregarManuais().filter(m => m.id !== id);
+  _dpSalvarManuais(manuais);
+  renderDPrimeiraPanel();
+  if (typeof toast === 'function') toast('🗑️ Lançamento excluído.', 'ok');
+}
+window.dPrimeiraExcluirManual = dPrimeiraExcluirManual;
+
+function dPrimeiraSelecionarForma(forma) {
+  _dpFormaAtiva = forma || 'pix';
+  renderDPrimeiraPanel();
+}
+window.dPrimeiraSelecionarForma = dPrimeiraSelecionarForma;
+
+function dPrimeiraSelecionarTipoCartao(tipo) {
+  _dpTipoCartao = tipo || 'Cartão Débito';
+  const bDeb = document.getElementById('dp-cartao-debito');
+  const bCred = document.getElementById('dp-cartao-credito');
+  if (bDeb) {
+    const at = _dpTipoCartao === 'Cartão Débito';
+    bDeb.style.border = at ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.18)';
+    bDeb.style.background = at ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.04)';
+    bDeb.style.color = at ? '#bae6fd' : '#cbd5e1';
+  }
+  if (bCred) {
+    const at = _dpTipoCartao === 'Cartão Crédito';
+    bCred.style.border = at ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.18)';
+    bCred.style.background = at ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.04)';
+    bCred.style.color = at ? '#bae6fd' : '#cbd5e1';
+  }
+}
+window.dPrimeiraSelecionarTipoCartao = dPrimeiraSelecionarTipoCartao;
+
+function dPrimeiraEditarChavePix() {
+  const atual = _dpObterPixCfg();
+  const novaChave = prompt('Digite a Chave PIX do restaurante D primeira:', atual.chave || '');
+  if (novaChave === null) return;
+  const novoFav = prompt('Nome do favorecido:', atual.favorecido || 'D primeira');
+  if (novoFav === null) return;
+  const cfg = { chave: novaChave.trim() || atual.chave, favorecido: novoFav.trim() || 'D primeira' };
+  try { localStorage.setItem(DP_PIX_CFG_KEY, JSON.stringify(cfg)); } catch(_) {}
+  renderDPrimeiraPanel();
+  if (typeof toast === 'function') toast('✅ Chave PIX atualizada!', 'ok');
+}
+window.dPrimeiraEditarChavePix = dPrimeiraEditarChavePix;
+
+function dPrimeiraCopiarChavePix() {
+  const cfg = _dpObterPixCfg();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cfg.chave).then(() => {
+      if (typeof toast === 'function') toast('📋 Chave PIX copiada!', 'ok');
+    }).catch(() => {
+      prompt('Copie a Chave PIX:', cfg.chave);
+    });
+  } else {
+    prompt('Copie a Chave PIX:', cfg.chave);
+  }
+}
+window.dPrimeiraCopiarChavePix = dPrimeiraCopiarChavePix;
+
+function dPrimeiraQuitarPorForma(formaNome) {
+  const isCartao = String(formaNome || '').toLowerCase().includes('cart');
+  const inp = document.getElementById(isCartao ? 'dp-pag-cartao-val' : 'dp-pag-dinheiro-val');
+  const valInformado = _dpParseValor(inp ? inp.value : '');
+  const todos = _dpSincronizarAlmocos();
+  const pendentes = todos.filter(i => !i.isPago);
+  if (!pendentes.length) {
+    if (typeof toast === 'function') toast('✅ Não há almoços pendentes para quitar.', 'ok');
+    return;
+  }
+  const totPend = pendentes.reduce((s, i) => s + i.valor, 0);
+  const valorQuitar = valInformado > 0 ? valInformado : totPend;
+  let restante = valorQuitar;
+  let qtdQuitados = 0;
+
+  const manuais = _dpCarregarManuais();
+  for (const it of pendentes) {
+    if (restante + 0.001 < it.valor) continue;
+    if (it.origem === 'dp_manual') {
+      const m = manuais.find(x => x.id === it.id);
+      if (m) {
+        m.statusPagamento = 'Pago';
+        m.isPago = true;
+        m.forma = formaNome;
+      }
+    } else if (typeof alternarStatusAlmocoRelatorio === 'function') {
+      alternarStatusAlmocoRelatorio(it.id);
+    }
+    restante -= it.valor;
+    qtdQuitados++;
+  }
+  _dpSalvarManuais(manuais);
+  if (inp) inp.value = '';
+  renderDPrimeiraPanel();
+  if (typeof renderFinanceiro === 'function') {
+    try { renderFinanceiro(); } catch(_) {}
+  }
+  if (qtdQuitados > 0) {
+    if (typeof toast === 'function') toast(`✅ ${qtdQuitados} almoço(s) marcado(s) como PAGO (${formaNome})!`, 'ok');
+  } else {
+    if (typeof toast === 'function') toast('Valor informado é menor que qualquer almoço pendente.', 'erro');
+  }
+}
+window.dPrimeiraQuitarPorForma = dPrimeiraQuitarPorForma;
+
+function dPrimeiraAoAnexarComprovante(ev) {
+  const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+  if (!file) return;
+  const info = {
+    nome: file.name || 'comprovante',
+    tipo: file.type || '',
+    data: new Date().toLocaleString('pt-BR'),
+    forma: _dpFormaAtiva === 'dinheiro' ? 'Dinheiro' : (_dpFormaAtiva === 'cartao' ? _dpTipoCartao : 'PIX'),
+    preview: ''
+  };
+  if (info.tipo.startsWith('image/') && file.size < 450000) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      info.preview = String(reader.result || '');
+      try { localStorage.setItem(DP_COMP_KEY, JSON.stringify(info)); } catch(_) {}
+      _dpRenderizarPreviewComprovante();
+    };
+    reader.readAsDataURL(file);
+  } else {
+    try { localStorage.setItem(DP_COMP_KEY, JSON.stringify(info)); } catch(_) {}
+    _dpRenderizarPreviewComprovante();
+  }
+  ev.target.value = '';
+  if (typeof toast === 'function') toast('🧾 Comprovante anexado em D primeira!', 'ok');
+}
+window.dPrimeiraAoAnexarComprovante = dPrimeiraAoAnexarComprovante;
+
+function dPrimeiraRemoverComprovante() {
+  try { localStorage.removeItem(DP_COMP_KEY); } catch(_) {}
+  _dpRenderizarPreviewComprovante();
+}
+window.dPrimeiraRemoverComprovante = dPrimeiraRemoverComprovante;
+
+function _dpRenderizarPreviewComprovante() {
+  const box = document.getElementById('dp-comprovante-preview');
+  if (!box) return;
+  let info = null;
+  try { info = JSON.parse(localStorage.getItem(DP_COMP_KEY) || 'null'); } catch(_) {}
+  if (!info || !info.nome) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+        ${info.preview ? `<img src="${info.preview}" alt="Comprovante" style="width:42px;height:42px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.2);" />` : '<span style="font-size:20px;">📄</span>'}
+        <div style="min-width:0;">
+          <div style="font-weight:800;color:#4ade80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.nome)}</div>
+          <div style="font-size:10px;color:#94a3b8;">${esc(info.forma || 'PIX')} · ${esc(info.data || '')}</div>
+        </div>
+      </div>
+      <button type="button" onclick="dPrimeiraRemoverComprovante()" style="background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:800;cursor:pointer;">🗑️</button>
+    </div>`;
+}
+
+function dPrimeiraEnviarWhatsApp() {
+  const todos = _dpSincronizarAlmocos();
+  const fmt = (v) => (typeof fmtMoedaFin === 'function')
+    ? fmtMoedaFin(v)
+    : ('R$ ' + Number(v || 0).toFixed(2).replace('.', ','));
+  const totPago = todos.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totPend = todos.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totGeral = totPago + totPend;
+  const formaLabel = _dpFormaAtiva === 'dinheiro' ? 'Dinheiro' : (_dpFormaAtiva === 'cartao' ? _dpTipoCartao : 'PIX');
+  const txt = `*Restaurante D primeira — Resumo*\n` +
+    `🍽️ Total de almoços: ${todos.length}\n` +
+    `💰 Valor Total: ${fmt(totGeral)}\n` +
+    `✅ Valor Pago: ${fmt(totPago)}\n` +
+    `⏳ Saldo Pendente: ${fmt(totPend)}\n` +
+    `💳 Forma de Pagamento: ${formaLabel}`;
+  const url = `https://wa.me/?text=${encodeURIComponent(txt)}`;
+  window.open(url, '_blank');
+}
+window.dPrimeiraEnviarWhatsApp = dPrimeiraEnviarWhatsApp;
 
 function dPrimeiraSetFiltro(f) {
   _dpFiltroAtual = f || 'todos';
@@ -66844,9 +67277,18 @@ function dPrimeiraSincronizarManual() {
 }
 window.dPrimeiraSincronizarManual = dPrimeiraSincronizarManual;
 
-function dPrimeiraAlternarStatus(id) {
+function dPrimeiraAlternarStatus(id, origem) {
   if (!id) return;
-  if (typeof alternarStatusAlmocoRelatorio === 'function') {
+  if (origem === 'dp_manual') {
+    const manuais = _dpCarregarManuais();
+    const item = manuais.find(m => m.id === id);
+    if (item) {
+      const novoPago = !String(item.statusPagamento || '').toLowerCase().includes('pago');
+      item.isPago = novoPago;
+      item.statusPagamento = novoPago ? 'Pago' : 'Pendente';
+      _dpSalvarManuais(manuais);
+    }
+  } else if (typeof alternarStatusAlmocoRelatorio === 'function') {
     alternarStatusAlmocoRelatorio(id);
   }
   _dpSincronizarAlmocos();
@@ -66866,17 +67308,56 @@ function renderDPrimeiraPanel() {
   const totPago = todos.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
   const totPend = todos.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
   const totGeral = totPago + totPend;
+  const pct = totGeral > 0 ? Math.min(100, Math.round((totPago / totGeral) * 100)) : 0;
 
   const badge = document.getElementById('dp-total-badge');
   if (badge) badge.textContent = `${todos.length} almoço(s)`;
-  const kQtd = document.getElementById('dp-kpi-qtd');
-  if (kQtd) kQtd.textContent = String(todos.length);
+  const kQtdSub = document.getElementById('dp-kpi-qtd-sub');
+  if (kQtdSub) kQtdSub.textContent = `${todos.length} almoço(s) registrado(s)`;
   const kPago = document.getElementById('dp-kpi-pago');
   if (kPago) kPago.textContent = fmt(totPago);
+  const kPagoSub = document.getElementById('dp-kpi-pago-sub');
+  if (kPagoSub) kPagoSub.textContent = totPago > 0 ? 'Pago' : 'Pendente';
   const kPend = document.getElementById('dp-kpi-pendente');
   if (kPend) kPend.textContent = fmt(totPend);
+  const kPendSub = document.getElementById('dp-kpi-pend-sub');
+  if (kPendSub) kPendSub.textContent = totPend > 0 ? 'Pendente de pagamento' : 'Quitado';
   const kTot = document.getElementById('dp-kpi-total');
   if (kTot) kTot.textContent = fmt(totGeral);
+  const progTxt = document.getElementById('dp-progresso-txt');
+  if (progTxt) progTxt.textContent = `${pct}% Pago`;
+  const progBar = document.getElementById('dp-progresso-bar');
+  if (progBar) progBar.style.width = `${pct}%`;
+
+  const pixCfg = _dpObterPixCfg();
+  const chaveEl = document.getElementById('dp-pix-chave-txt');
+  if (chaveEl) chaveEl.textContent = pixCfg.chave;
+  const favEl = document.getElementById('dp-pix-fav-txt');
+  if (favEl) favEl.textContent = `Favorecido: ${pixCfg.favorecido}`;
+
+  // Botões de forma de pagamento (PIX / Dinheiro / Cartão)
+  const styles = {
+    pix: { id: 'dp-forma-btn-pix', bloco: 'dp-bloco-pix', cor: '#22c55e', bg: 'rgba(34,197,94,0.2)', txt: '#4ade80', label: 'PIX' },
+    dinheiro: { id: 'dp-forma-btn-dinheiro', bloco: 'dp-bloco-dinheiro', cor: '#eab308', bg: 'rgba(234,179,8,0.2)', txt: '#fde047', label: 'Dinheiro' },
+    cartao: { id: 'dp-forma-btn-cartao', bloco: 'dp-bloco-cartao', cor: '#38bdf8', bg: 'rgba(56,189,248,0.2)', txt: '#7dd3fc', label: _dpTipoCartao }
+  };
+  Object.keys(styles).forEach(k => {
+    const s = styles[k];
+    const btn = document.getElementById(s.id);
+    const blk = document.getElementById(s.bloco);
+    const at = _dpFormaAtiva === k;
+    if (btn) {
+      btn.style.border = at ? `1.5px solid ${s.cor}` : '1px solid rgba(255,255,255,0.16)';
+      btn.style.background = at ? s.bg : 'rgba(255,255,255,0.04)';
+      btn.style.color = at ? s.txt : '#cbd5e1';
+      btn.style.fontWeight = at ? '900' : '800';
+    }
+    if (blk) blk.style.display = at ? 'block' : 'none';
+  });
+  const fSub = document.getElementById('dp-forma-sub');
+  if (fSub) fSub.innerHTML = `Restaurante D primeira · Selecionado: <strong style="color:#fff;">${esc((styles[_dpFormaAtiva] || styles.pix).label)}</strong>`;
+  dPrimeiraSelecionarTipoCartao(_dpTipoCartao);
+  _dpRenderizarPreviewComprovante();
 
   const bTodos = document.getElementById('dp-filtro-todos');
   const bPago = document.getElementById('dp-filtro-pago');
@@ -66917,6 +67398,7 @@ function renderDPrimeiraPanel() {
 
   cont.innerHTML = filtrados.map(it => {
     const idEsc = esc(it.id).replace(/'/g, "\\'");
+    const origEsc = esc(it.origem || '').replace(/'/g, "\\'");
     return `
       <div style="background:${it.isPago ? 'rgba(34,197,94,0.08)' : 'rgba(255,255,255,0.035)'};border:1px solid ${it.isPago ? 'rgba(34,197,94,0.45)' : 'rgba(250,204,21,0.35)'};border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div style="flex:1;min-width:170px;">
@@ -66927,11 +67409,12 @@ function renderDPrimeiraPanel() {
           <div style="font-size:11px;color:var(--muted);margin-top:3px;">📅 ${esc(it.data || 'Sem data')} · ${esc(it.forma || 'Pix')}${it.obra ? ` · 🏗️ ${esc(it.obra)}` : ''}</div>
           ${it.obs ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">📝 ${esc(it.obs)}</div>` : ''}
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:14.5px;color:${it.isPago ? '#4ade80' : '#fde047'};">${fmt(it.valor)}</strong>
-          <button type="button" onclick="dPrimeiraAlternarStatus('${idEsc}')" style="padding:5px 10px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.22)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
+          <button type="button" onclick="dPrimeiraAlternarStatus('${idEsc}','${origEsc}')" style="padding:5px 10px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.22)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
             ${it.isPago ? '↩️ Pendente' : '✅ Marcar Pago'}
           </button>
+          ${it.origem === 'dp_manual' ? `<button type="button" onclick="dPrimeiraExcluirManual('${idEsc}')" style="padding:5px 8px;border-radius:7px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:11px;cursor:pointer;" title="Excluir lançamento manual">🗑️</button>` : ''}
         </div>
       </div>`;
   }).join('');
