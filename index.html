@@ -69,7 +69,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js?v=9.5.193').then(r => { r.update(); return r; })
+        navigator.serviceWorker.register('/sw.js?v=9.5.194').then(r => { r.update(); return r; })
           .then(function(reg){
             console.log('SW registrado com sucesso:', reg.scope);
             try {
@@ -2115,6 +2115,7 @@
     <button type="button" id="tab-portal-ponto" class="tab" onclick="abrirPortalDoPonto()" title="Acessar Funcionários"><span>🌐</span><span>Funcionários</span></button>
     <button type="button" id="tab-msg-funcionarios" class="tab" onclick="abrirModalMsgsFuncionarios()" title="Mensagens dos Funcionários"><span>👷💬</span><span>Mensagem dos Funcionários</span><span id="badge-msgs-funcs" style="display:none;position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:999px;font-weight:900;line-height:1.2;">0</span></button>
     <button type="button" id="tab-material" class="tab" data-tab="material" onclick="goTab('material')" title="Material — Controle entre Empresas (SD Móveis / TC Móveis)"><span>🧱</span><span>Material</span></button>
+    <button type="button" id="tab-d-primeira" class="tab" data-tab="d-primeira" onclick="goTab('d-primeira')" title="D primeira — Almoços do Restaurante D primeira"><span>🍽️</span><span>D primeira</span></button>
     <button type="button" id="tab-fotos" class="tab" data-tab="fotos" onclick="goTab('fotos')" title="Fotos de Todos os E-mails e Verificação de Repetidas"><span>🖼️</span><span>Fotos</span></button>
   </div>
 
@@ -7528,6 +7529,59 @@
     <div class="card">
       <div class="card-title" style="margin-bottom:10px;">📋 Extrato Financeiro — Minha Casa</div>
       <div id="mc-lista-lancamentos" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- ══════════════════════════════════════════ -->
+  <!-- PANEL: D PRIMEIRA (ALMOÇOS DO RESTAURANTE D PRIMEIRA) -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="panel-d-primeira" class="panel">
+    <div style="background:linear-gradient(135deg,rgba(251,113,133,0.16),rgba(14,16,30,0.96));border:1.5px solid rgba(251,113,133,0.42);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div>
+          <div style="font-size:11px;font-weight:900;color:#fda4af;letter-spacing:0.08em;text-transform:uppercase;">Almoço / Restaurante</div>
+          <h2 style="font-size:21px;font-weight:900;color:#fff;margin:2px 0 4px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>🍽️</span> <span>D primeira</span>
+            <span id="dp-total-badge" style="font-size:11.5px;background:rgba(251,113,133,0.2);border:1px solid rgba(251,113,133,0.5);color:#fecdd3;padding:2px 9px;border-radius:999px;">0 almoço(s)</span>
+          </h2>
+          <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;">Todo almoço registrado no restaurante <strong style="color:#fda4af;">D primeira</strong> é copiado automaticamente para este painel.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="dPrimeiraSincronizarManual()" class="btn btn-sec btn-sm" style="padding:8px 12px;font-size:11.5px;font-weight:800;border-color:rgba(251,113,133,0.5);color:#fecdd3;">🔄 Sincronizar</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
+        <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.12);border-radius:11px;padding:10px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Total de Almoços</div>
+          <div id="dp-kpi-qtd" style="font-size:18px;font-weight:900;color:#fff;margin-top:2px;">0</div>
+        </div>
+        <div style="background:rgba(34,197,94,0.09);border:1px solid rgba(34,197,94,0.35);border-radius:11px;padding:10px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#4ade80;text-transform:uppercase;">✅ Pagos</div>
+          <div id="dp-kpi-pago" style="font-size:18px;font-weight:900;color:#4ade80;margin-top:2px;">R$ 0,00</div>
+        </div>
+        <div style="background:rgba(234,179,8,0.09);border:1px solid rgba(234,179,8,0.35);border-radius:11px;padding:10px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#fde047;text-transform:uppercase;">⏳ Pendentes</div>
+          <div id="dp-kpi-pendente" style="font-size:18px;font-weight:900;color:#fde047;margin-top:2px;">R$ 0,00</div>
+        </div>
+        <div style="background:rgba(251,113,133,0.1);border:1px solid rgba(251,113,133,0.38);border-radius:11px;padding:10px 12px;">
+          <div style="font-size:10px;font-weight:800;color:#fda4af;text-transform:uppercase;">Valor Total</div>
+          <div id="dp-kpi-total" style="font-size:18px;font-weight:900;color:#fecdd3;margin-top:2px;">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <button type="button" id="dp-filtro-todos" onclick="dPrimeiraSetFiltro('todos')" style="padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1.5px solid #fb7185;background:rgba(251,113,133,0.22);color:#fff;">Todos</button>
+        <button type="button" id="dp-filtro-pago" onclick="dPrimeiraSetFiltro('pago')" style="padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.08);color:#4ade80;">✅ Pago</button>
+        <button type="button" id="dp-filtro-pendente" onclick="dPrimeiraSetFiltro('pendente')" style="padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid rgba(234,179,8,0.45);background:rgba(234,179,8,0.08);color:#fde047;">⏳ Pendente</button>
+      </div>
+
+      <input type="text" id="dp-busca-inp" oninput="renderDPrimeiraPanel()" placeholder="🔍 Buscar por funcionário, data ou forma de pagamento..." style="width:100%;background:#080811;border:1px solid rgba(251,113,133,0.35);border-radius:9px;padding:8px 11px;color:#fff;font-size:12px;outline:none;" />
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <div id="dp-lista-container" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
 
@@ -13370,7 +13424,7 @@ function goTab(t, bypassAuth = false) {
   if (abaAtiva && t !== 'orcamento' && typeof salvarRascunhoOrcamento === 'function') {
     salvarRascunhoOrcamento();
   }
-  ['orcamento','historico','financeiro','estoque','detector','nota-fiscal','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material','fotos'].forEach(p => {
+  ['orcamento','historico','financeiro','estoque','detector','nota-fiscal','agenda','agenda-pessoal','produtos','empresa','clientes','ponto','contratos','usuarios','licenca','camera','relatorio','cronograma','ferramentas','veiculos','projetos','catalogo','catalogo-preco','minha-casa','material','d-primeira','fotos'].forEach(p => {
     const pan = document.getElementById('panel-'+p);
     if (pan) pan.classList.toggle('active', p===t);
     const tab = document.getElementById('tab-'+p);
@@ -13416,6 +13470,7 @@ function goTab(t, bypassAuth = false) {
   }
   if (t==='minha-casa') { if (typeof renderMinhaCasa === 'function') renderMinhaCasa(); }
   if (t==='material')   { if (typeof renderMaterialEmpresas === 'function') renderMaterialEmpresas(); }
+  if (t==='d-primeira') { if (typeof renderDPrimeiraPanel === 'function') renderDPrimeiraPanel(); }
   if (t==='fotos')      { if (typeof renderFotosContasPanel === 'function') renderFotosContasPanel(); }
 
   // Rola para o topo do painel correspondente
@@ -41429,9 +41484,14 @@ function restaurarOrdemAbasSalva() {
     } else if (!saved.includes('tab-material')) {
       saved.push('tab-material');
     }
+    if (!saved.includes('tab-d-primeira')) {
+      const idxMatDp = saved.indexOf('tab-material');
+      if (idxMatDp !== -1) saved.splice(idxMatDp + 1, 0, 'tab-d-primeira');
+      else saved.push('tab-d-primeira');
+    }
     if (!saved.includes('tab-fotos')) {
-      const idxMat = saved.indexOf('tab-material');
-      if (idxMat !== -1) saved.splice(idxMat + 1, 0, 'tab-fotos');
+      const idxDp = saved.indexOf('tab-d-primeira');
+      if (idxDp !== -1) saved.splice(idxDp + 1, 0, 'tab-fotos');
       else saved.push('tab-fotos');
     }
 
@@ -41475,6 +41535,7 @@ const ABAS_PADRAO_INFO = {
   'tab-portal-ponto': { icone: '🌐', nome: 'Funcionários' },
   'tab-msg-funcionarios': { icone: '👷💬', nome: 'Mensagem dos Funcionários' },
   'tab-material': { icone: '🧱', nome: 'Material' },
+  'tab-d-primeira': { icone: '🍽️', nome: 'D primeira' },
   'tab-fotos': { icone: '🖼️', nome: 'Fotos' }
 };
 
@@ -41703,7 +41764,7 @@ function restaurarOrdemAbasPadrao() {
     'tab-estoque', 'tab-ferramentas', 'tab-catalogo-preco', 'tab-clientes',
     'tab-empresa', 'tab-veiculos', 'tab-camera', 'tab-projetos',
     'tab-portal-cliente', 'btn-central-mensagens', 'tab-portal-empresa', 'tab-portal-ponto',
-    'tab-msg-funcionarios', 'tab-material', 'tab-fotos'
+    'tab-msg-funcionarios', 'tab-material', 'tab-d-primeira', 'tab-fotos'
   ];
   const container = document.querySelector('.tabs');
   if (container) {
@@ -66708,6 +66769,174 @@ async function renderFotosContasPanel() {
   _fotosRenderizarGrid();
 }
 window.renderFotosContasPanel = renderFotosContasPanel;
+
+// ══════════════════════════════════════════════
+//  PAINEL D PRIMEIRA — CÓPIA AUTOMÁTICA DOS ALMOÇOS DO RESTAURANTE "D PRIMEIRA"
+// ══════════════════════════════════════════════
+const DP_STORAGE_KEY = 'sdv_d_primeira_almocos';
+let _dpFiltroAtual = 'todos';
+
+function _dpNormTexto(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function _dpEhRestauranteDPrimeira(reg) {
+  if (!reg) return false;
+  const alvo = _dpNormTexto((reg.restauranteNome || '') + ' ' + (reg.local || ''));
+  return alvo.includes('d primeira') || alvo.includes('dprimeira');
+}
+
+function _dpSincronizarAlmocos() {
+  let regs = [];
+  try {
+    regs = (typeof carregarRegistrosAlmocoCompletos === 'function')
+      ? carregarRegistrosAlmocoCompletos()
+      : [];
+  } catch(_) {}
+
+  const filtrados = (Array.isArray(regs) ? regs : [])
+    .filter(_dpEhRestauranteDPrimeira)
+    .map(r => {
+      const restNome = (typeof _extrairNomeRestauranteLimpo === 'function'
+        ? _extrairNomeRestauranteLimpo(r.restauranteNome || r.local)
+        : (r.restauranteNome || r.local || 'D primeira')) || 'D primeira';
+      return {
+        id: r.id || '',
+        origem: String(r.id || '').startsWith('ponto_alm_') ? 'ponto_almoco' : 'almoco_reg',
+        restaurante: restNome,
+        funcNome: r.funcNome || 'Colaborador',
+        data: r.dataFmt || r.data || '',
+        forma: r.formaPagamento || r.forma || 'Pix',
+        valor: Number(r.valor || 0),
+        isPago: String(r.statusPagamento || '').toLowerCase().includes('pago'),
+        statusPagamento: r.statusPagamento || 'Pendente',
+        obra: r.obra || r.cliente || '',
+        obs: r.obs || ''
+      };
+    });
+
+  filtrados.sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+
+  try {
+    localStorage.setItem(DP_STORAGE_KEY, JSON.stringify(filtrados));
+  } catch(_) {}
+
+  return filtrados;
+}
+
+function dPrimeiraSetFiltro(f) {
+  _dpFiltroAtual = f || 'todos';
+  renderDPrimeiraPanel();
+}
+window.dPrimeiraSetFiltro = dPrimeiraSetFiltro;
+
+function dPrimeiraSincronizarManual() {
+  const lista = _dpSincronizarAlmocos();
+  renderDPrimeiraPanel();
+  if (typeof toast === 'function') {
+    toast(`🔄 ${lista.length} almoço(s) do restaurante D primeira sincronizado(s)!`, 'ok');
+  }
+}
+window.dPrimeiraSincronizarManual = dPrimeiraSincronizarManual;
+
+function dPrimeiraAlternarStatus(id) {
+  if (!id) return;
+  if (typeof alternarStatusAlmocoRelatorio === 'function') {
+    alternarStatusAlmocoRelatorio(id);
+  }
+  _dpSincronizarAlmocos();
+  renderDPrimeiraPanel();
+  if (typeof renderFinanceiro === 'function') {
+    try { renderFinanceiro(); } catch(_) {}
+  }
+}
+window.dPrimeiraAlternarStatus = dPrimeiraAlternarStatus;
+
+function renderDPrimeiraPanel() {
+  const todos = _dpSincronizarAlmocos();
+  const fmt = (v) => (typeof fmtMoedaFin === 'function')
+    ? fmtMoedaFin(v)
+    : ('R$ ' + Number(v || 0).toFixed(2).replace('.', ','));
+
+  const totPago = todos.filter(i => i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totPend = todos.filter(i => !i.isPago).reduce((s, i) => s + i.valor, 0);
+  const totGeral = totPago + totPend;
+
+  const badge = document.getElementById('dp-total-badge');
+  if (badge) badge.textContent = `${todos.length} almoço(s)`;
+  const kQtd = document.getElementById('dp-kpi-qtd');
+  if (kQtd) kQtd.textContent = String(todos.length);
+  const kPago = document.getElementById('dp-kpi-pago');
+  if (kPago) kPago.textContent = fmt(totPago);
+  const kPend = document.getElementById('dp-kpi-pendente');
+  if (kPend) kPend.textContent = fmt(totPend);
+  const kTot = document.getElementById('dp-kpi-total');
+  if (kTot) kTot.textContent = fmt(totGeral);
+
+  const bTodos = document.getElementById('dp-filtro-todos');
+  const bPago = document.getElementById('dp-filtro-pago');
+  const bPend = document.getElementById('dp-filtro-pendente');
+  if (bTodos) {
+    bTodos.style.border = _dpFiltroAtual === 'todos' ? '1.5px solid #fb7185' : '1px solid rgba(255,255,255,0.2)';
+    bTodos.style.background = _dpFiltroAtual === 'todos' ? 'rgba(251,113,133,0.22)' : 'rgba(255,255,255,0.05)';
+  }
+  if (bPago) {
+    bPago.style.border = _dpFiltroAtual === 'pago' ? '1.5px solid #22c55e' : '1px solid rgba(34,197,94,0.35)';
+    bPago.style.background = _dpFiltroAtual === 'pago' ? 'rgba(34,197,94,0.22)' : 'rgba(34,197,94,0.06)';
+  }
+  if (bPend) {
+    bPend.style.border = _dpFiltroAtual === 'pendente' ? '1.5px solid #eab308' : '1px solid rgba(234,179,8,0.35)';
+    bPend.style.background = _dpFiltroAtual === 'pendente' ? 'rgba(234,179,8,0.22)' : 'rgba(234,179,8,0.06)';
+  }
+
+  const buscaEl = document.getElementById('dp-busca-inp');
+  const buscaNorm = _dpNormTexto(buscaEl ? buscaEl.value : '');
+
+  const filtrados = todos.filter(it => {
+    if (_dpFiltroAtual === 'pago' && !it.isPago) return false;
+    if (_dpFiltroAtual === 'pendente' && it.isPago) return false;
+    if (buscaNorm) {
+      const hay = _dpNormTexto(`${it.restaurante} ${it.funcNome} ${it.data} ${it.forma} ${it.obra} ${it.obs}`);
+      if (!hay.includes(buscaNorm)) return false;
+    }
+    return true;
+  });
+
+  const cont = document.getElementById('dp-lista-container');
+  if (!cont) return;
+
+  if (!filtrados.length) {
+    cont.innerHTML = `<div class="empty">Nenhum almoço do restaurante <strong>D primeira</strong> encontrado para este filtro.</div>`;
+    return;
+  }
+
+  cont.innerHTML = filtrados.map(it => {
+    const idEsc = esc(it.id).replace(/'/g, "\\'");
+    return `
+      <div style="background:${it.isPago ? 'rgba(34,197,94,0.08)' : 'rgba(255,255,255,0.035)'};border:1px solid ${it.isPago ? 'rgba(34,197,94,0.45)' : 'rgba(250,204,21,0.35)'};border-radius:10px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:170px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:13px;font-weight:800;color:#fff;">${esc(it.restaurante)} · ${esc(it.funcNome)}</span>
+            <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:${it.isPago ? 'rgba(34,197,94,0.22)' : 'rgba(250,204,21,0.16)'};border:1px solid ${it.isPago ? '#22c55e' : '#eab308'};color:${it.isPago ? '#4ade80' : '#fde047'};">${it.isPago ? '✅ PAGO' : '⏳ PENDENTE'}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">📅 ${esc(it.data || 'Sem data')} · ${esc(it.forma || 'Pix')}${it.obra ? ` · 🏗️ ${esc(it.obra)}` : ''}</div>
+          ${it.obs ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">📝 ${esc(it.obs)}</div>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:14.5px;color:${it.isPago ? '#4ade80' : '#fde047'};">${fmt(it.valor)}</strong>
+          <button type="button" onclick="dPrimeiraAlternarStatus('${idEsc}')" style="padding:5px 10px;border-radius:7px;border:1px solid ${it.isPago ? 'rgba(255,255,255,0.22)' : '#22c55e'};background:${it.isPago ? 'rgba(255,255,255,0.08)' : 'rgba(34,197,94,0.2)'};color:${it.isPago ? '#cbd5e1' : '#4ade80'};font-size:11px;font-weight:800;cursor:pointer;">
+            ${it.isPago ? '↩️ Pendente' : '✅ Marcar Pago'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+window.renderDPrimeiraPanel = renderDPrimeiraPanel;
 
 </script>
 
